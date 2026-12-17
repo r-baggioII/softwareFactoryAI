@@ -1,0 +1,39 @@
+id: m18012
+issue: 18011
+pull_request: 18012
+base_commit: 36f0723258038e550d7a98eb6de74d3d16f46ed6
+fix_commit: 127d901eb1f970ad6e46cdd6b7a06b184e8ddbcd
+package: packages/plugins/draft-order
+relevant_files:
+- packages/plugins/draft-order/src/admin/components/inputs/number-input.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/plugins/draft-order/src/admin/components/inputs/__tests__/number-input.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Draft order quantities cannot go above 100
+  description: 'We sell in bulk. In draft orders I can''t set a quantity above 100: typing a bigger
+    number does nothing and the plus button is disabled, with no explanation.'
+  affected_area: Admin dashboard, draft orders, quantity field
+  reproduction_steps:
+  - Edit a draft order
+  - Type 150 as the quantity of an item
+  acceptance_criteria:
+  - id: AC1
+    given: a quantity field without a defined maximum
+    when: I type 150
+    then: the quantity becomes 150
+  - id: AC2
+    given: a quantity field without a defined maximum that is at 100
+    when: I press the plus button
+    then: the quantity becomes 101
+  - id: AC3
+    given: a quantity field with a defined maximum
+    when: I type a number above it
+    then: the number is not accepted
+  out_of_scope:
+  - Checking the quantity against available stock

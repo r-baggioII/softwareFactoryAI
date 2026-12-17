@@ -1,0 +1,38 @@
+id: m17438
+issue: 17172
+pull_request: 17438
+base_commit: f7d822b12fcb09120b5c8392f9a5ad10bfcdeb22
+fix_commit: 33deceee8465af8e04f0cfa77090c2208db51658
+package: packages/admin/dashboard
+relevant_files:
+- packages/admin/dashboard/src/components/utilities/keybound-form/keybound-form.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/admin/dashboard/src/components/utilities/keybound-form/__tests__/keybound-form.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Enter does not work on buttons in modals and drawers
+  description: I use the keyboard. In the modals and drawers of the admin, when I move to Cancel,
+    Save or the close button and press Enter, nothing happens. Space does work.
+  affected_area: Admin dashboard, forms in modals and drawers
+  reproduction_steps:
+  - Open a form in a drawer
+  - Move to the Cancel button with Tab
+  - Press Enter
+  acceptance_criteria:
+  - id: AC1
+    given: a button or a link in the form has focus
+    when: I press Enter
+    then: it is activated as usual
+  - id: AC2
+    given: a text field has focus
+    when: I press Enter
+    then: the form is not submitted, as today
+  - id: AC3
+    given: any field or button has focus
+    when: I press Cmd+Enter or Ctrl+Enter
+    then: the form is submitted

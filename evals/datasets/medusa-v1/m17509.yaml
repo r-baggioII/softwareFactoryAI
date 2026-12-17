@@ -1,0 +1,38 @@
+id: m17509
+issue: 17506
+pull_request: 17509
+base_commit: 80deffc6ffdbd39d49036749a9806667d4235050
+fix_commit: c7dd4e573792ae0a0ba9039b0afd5855604e8199
+package: packages/modules/inventory
+relevant_files:
+- packages/modules/inventory/src/services/inventory-module.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/inventory/integration-tests/__tests__/inventory-module-service.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Restoring a reservation that was not deleted reserves the stock again
+  description: When we restore reservations and some of them were never deleted, the reserved stock
+    goes up each time, although nothing new was reserved.
+  affected_area: Inventory, reservations
+  reproduction_steps:
+  - Reserve 2 units of an item
+  - Restore that reservation without deleting it
+  - Look at the reserved quantity
+  acceptance_criteria:
+  - id: AC1
+    given: a reservation that is not deleted
+    when: I restore it, once or several times
+    then: the reserved quantity does not change
+  - id: AC2
+    given: a mix of deleted and active reservations
+    when: I restore them together
+    then: the reserved quantity grows only by the deleted ones, and only once
+  - id: AC3
+    given: active reservations
+    when: I restore them by order line
+    then: the reserved quantity does not change

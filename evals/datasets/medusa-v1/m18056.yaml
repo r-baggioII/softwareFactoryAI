@@ -1,0 +1,34 @@
+id: m18056
+issue: 18054
+pull_request: 18056
+base_commit: 897f89cf688cb3041a298c88df6ac8161ce86a27
+fix_commit: a55de464e0a7787ccac9de7bdea0563637f03bb8
+package: packages/design-system/ui
+relevant_files:
+- packages/design-system/ui/src/components/drawer/drawer.tsx
+- packages/design-system/ui/src/components/focus-modal/focus-modal.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/design-system/ui/src/components/drawer/drawer.spec.tsx
+  - packages/design-system/ui/src/components/focus-modal/focus-modal.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: change
+  title: Name the close button of drawers and modals for screen readers
+  description: Our colleagues who use a screen reader hear only 'button' on the X that closes drawers
+    and full-screen modals. It needs a name.
+  affected_area: UI components, Drawer and FocusModal
+  acceptance_criteria:
+  - id: AC1
+    given: a drawer with a header is open
+    when: a screen reader reaches the X button
+    then: it announces 'Close'
+  - id: AC2
+    given: a focus modal with a header is open
+    when: a screen reader reaches the X button
+    then: it announces 'Close'
+  out_of_scope:
+  - Changing how the button looks

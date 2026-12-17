@@ -1,0 +1,63 @@
+.DEFAULT_GOAL := help
+UV := .tools/bin/uv
+RUN := set -a && . ./.env && set +a &&
+COMPOSE := docker compose
+
+.PHONY: help bootstrap up down classifier-up migrate seed api token demo schemas lint typecheck test check dataset-check
+
+help: ## List the commands
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+
+$(UV):
+	python3 -m venv .tools
+	.tools/bin/pip -q install uv==0.13.17
+
+bootstrap: $(UV) ## Install dependencies, generate local secrets, install git hooks
+	$(UV) sync --all-packages
+	cd packages/schemas && npm ci --no-fund --no-audit
+	$(UV) run pre-commit install
+	./scripts/bootstrap-env.sh
+
+up: ## Start Postgres, Redis, Langfuse and LiteLLM
+	$(COMPOSE) up -d --wait
+
+down: ## Stop the stack and keep its data
+	$(COMPOSE) --profile classifier down
+
+classifier-up: ## Download (once) and start the local classifier model
+	./scripts/fetch-classifier-model.sh
+	$(COMPOSE) --profile classifier up -d --wait classifier
+
+migrate: $(UV) ## Apply database migrations
+	@$(RUN) $(UV) run alembic -c apps/api/alembic.ini upgrade head
+
+seed: migrate ## Create the demo tenant and its repository
+	@$(RUN) $(UV) run sfai-dev-seed
+
+api: seed ## Run the API on http://127.0.0.1:18000
+	@$(RUN) $(UV) run uvicorn sfai_api.main:app --host 127.0.0.1 --port 18000 --reload --reload-dir apps --reload-dir packages
+
+token: $(UV) ## Print a 12 hour development token for the demo tenant
+	@$(RUN) $(UV) run sfai-dev-token
+
+demo: ## Create a Work Item with curl and wait for its trace in Langfuse
+	@./scripts/demo-m0.sh
+
+schemas: $(UV) ## Regenerate the JSON Schema and TypeScript types
+	$(UV) run sfai-export-schemas packages/schemas/schema.json
+	cd packages/schemas && npm run -s generate && npm run -s typecheck
+
+lint: $(UV) ## Check style and formatting
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
+
+typecheck: $(UV) ## Check types
+	$(UV) run mypy packages/schemas/src apps/api/src evals/runners
+
+test: $(UV) ## Run the tests (needs `make up`)
+	$(UV) run pytest
+
+check: lint typecheck test ## Everything CI runs on Python code
+
+dataset-check: $(UV) ## Replay every eval task: hidden tests must fail before the fix and pass after
+	$(UV) run sfai-validate-dataset $(ARGS)

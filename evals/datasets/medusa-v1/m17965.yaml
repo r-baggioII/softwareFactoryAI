@@ -1,0 +1,35 @@
+id: m17965
+issue: 17964
+pull_request: 17965
+base_commit: 922900146df75106bfb132699b1f4f3aaa4f6a0b
+fix_commit: 8a43169b555ce1f7b3358ebd50016e076f57f3ba
+package: packages/modules/promotion
+relevant_files:
+- packages/modules/promotion/src/utils/compute-actions/build-promotion-rule-query-filter-from-context.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/promotion/integration-tests/__tests__/services/promotion-module/compute-actions.spec.ts
+labels:
+  complexity: M
+  risk: low
+spec:
+  type: bug
+  title: Promotions with a 'not equal' rule are skipped when the attribute is missing
+  description: I have an automatic promotion for items that are NOT marked as a bundle. It never applies
+    to carts where the items have no bundle mark at all, although those are exactly the carts I want.
+  affected_area: Promotions, automatic promotions
+  reproduction_steps:
+  - 'Create an automatic promotion with a rule: attribute ''not equal'' to a value'
+  - Use a cart that does not have that attribute
+  acceptance_criteria:
+  - id: AC1
+    given: an automatic promotion whose rules are all 'not equal'
+    when: the cart has none of those attributes
+    then: the promotion is applied
+  - id: AC2
+    given: an automatic promotion with any other kind of rule
+    when: the cart does not have that attribute
+    then: the promotion is still not applied
+  out_of_scope:
+  - Changing the other rule operators

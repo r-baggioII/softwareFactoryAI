@@ -1,0 +1,70 @@
+# Software Factory AI
+
+Clients of a software factory ask for changes to their software by voice, and get back a
+reviewed pull request.
+
+[PROJECT_SPEC.md](PROJECT_SPEC.md) describes the whole system. This repository is at
+**milestone M0, foundations**: the data contracts, an API that stores Work Items, tracing,
+the model gateway and an eval dataset. No agent writes code yet.
+
+## Start
+
+You need Docker with Compose, Python 3.12, Node 22, `jq`, `make`, about 12 GB of free disk and
+3 GB of free memory.
+
+1. Put a [Google AI Studio](https://aistudio.google.com/) key in `.env`:
+
+   ```
+   GEMINI_API_KEY=...
+   ```
+
+2. Install, start the services and run the API:
+
+   ```bash
+   make bootstrap   # dependencies, local secrets in .env, git hooks
+   make up          # Postgres, Redis, Langfuse, LiteLLM
+   make api         # migrates, adds a demo tenant, serves the API
+   ```
+
+3. In another terminal, create a Work Item and follow it to its trace:
+
+   ```bash
+   make demo
+   ```
+
+The last line is a link to the trace. Sign in to Langfuse as `dev@sfai.test` with the
+`LANGFUSE_USER_PASSWORD` from `.env`.
+
+| Service | Address |
+| --- | --- |
+| API and its docs | http://127.0.0.1:18000/docs |
+| Langfuse | http://localhost:13000 |
+| LiteLLM | http://127.0.0.1:14000 |
+| Postgres | `127.0.0.1:15432` |
+
+Everything listens on this machine only. `make down` stops it and keeps the data.
+
+## Commands
+
+`make` lists them all. The usual ones:
+
+| Command | What it does |
+| --- | --- |
+| `make check` | Lint, type check and tests. The tests need `make up`. |
+| `make schemas` | Regenerates the TypeScript types after a change in `packages/schemas`. |
+| `make classifier-up` | Downloads (1.28 GB, once) and starts the local classifier model. |
+| `make dataset-check` | Replays the eval tasks. See [evals](evals/README.md). |
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| [packages/schemas](packages/schemas) | Data contracts: Pydantic models and generated TypeScript |
+| [apps/api](apps/api) | FastAPI service |
+| [evals](evals) | Eval dataset and its validator |
+| [platform](platform) | LiteLLM and Postgres settings, sandbox image |
+| [docs/adr](docs/adr) | Decisions and their reasons |
+
+The client's software used for development is a fork of Medusa,
+[r-baggioII/medusa](https://github.com/r-baggioII/medusa). Parts of Medusa are not open source;
+read [ADR 1](docs/adr/0001-target-application-medusa.md) before running more of it.

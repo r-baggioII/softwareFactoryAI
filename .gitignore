@@ -1,0 +1,24 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.tools/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+.coverage
+
+# Node
+node_modules/
+
+# Local working data (target clones, models, eval runs)
+.work/
+models/
+evals/reports/*.local.*

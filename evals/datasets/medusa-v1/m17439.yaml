@@ -1,0 +1,35 @@
+id: m17439
+issue: 17289
+pull_request: 17439
+base_commit: 5aebc3e4a163c0e401d8794b2e961021eea5aea0
+fix_commit: f7d822b12fcb09120b5c8392f9a5ad10bfcdeb22
+package: packages/modules/pricing
+relevant_files:
+- packages/modules/pricing/src/services/pricing-module.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/pricing/integration-tests/__tests__/services/pricing-module/price-list.spec.ts
+labels:
+  complexity: M
+  risk: low
+spec:
+  type: bug
+  title: Updating several prices at once changes only one
+  description: 'We update two prices of the same price list, each with its own id: one for 1 to 9
+    units, one for 10 or more. Only one changes, and there is no error.'
+  affected_area: Pricing, price lists
+  reproduction_steps:
+  - Create a price list with two prices for the same product and currency, for different quantities
+  - Update the amount of both by id, without sending the quantities again
+  acceptance_criteria:
+  - id: AC1
+    given: two prices in a price list that differ only in quantity range
+    when: I update both by id, sending only the new amounts
+    then: both amounts change
+  - id: AC2
+    given: the same update
+    when: I look at the quantity ranges
+    then: they have not changed
+  out_of_scope:
+  - Creating new prices

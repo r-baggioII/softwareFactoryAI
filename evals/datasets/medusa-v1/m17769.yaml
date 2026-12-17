@@ -1,0 +1,32 @@
+id: m17769
+issue: 17768
+pull_request: 17769
+base_commit: 90901f39c53ec1ee719dfda825ec576613bf5a1b
+fix_commit: 1dd67d91267f97f7ca3185166dda12eb28291276
+package: packages/admin/dashboard
+relevant_files:
+- packages/admin/dashboard/src/routes/products/product-media/components/edit-product-media-form/edit-product-media-form.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/admin/dashboard/src/routes/products/product-media/components/edit-product-media-form/edit-product-media-form.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Save stays enabled while product photos upload
+  description: When I edit the photos of a product and press Save, nothing changes on screen while
+    they upload. People press Save again and the photos are uploaded twice.
+  affected_area: Admin dashboard, product media form
+  reproduction_steps:
+  - Open a product and edit its media
+  - Add a large image and press Save
+  - Press Save again while it uploads
+  acceptance_criteria:
+  - id: AC1
+    given: photos are uploading after I pressed Save
+    when: I look at the Save button
+    then: it shows that it is loading and cannot be pressed again
+  out_of_scope:
+  - Removing duplicates that already exist

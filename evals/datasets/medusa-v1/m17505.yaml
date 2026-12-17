@@ -1,0 +1,32 @@
+id: m17505
+issue: 17504
+pull_request: 17505
+base_commit: 3ea5528cf17452ed73d6dd5db1120edf51dd1066
+fix_commit: 80deffc6ffdbd39d49036749a9806667d4235050
+package: packages/core/js-sdk
+relevant_files:
+- packages/core/js-sdk/src/admin/upload.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/core/js-sdk/src/__tests__/admin-upload.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Uploading files from a server script fails
+  description: We use your JavaScript SDK in a server script to upload product images. The same call
+    works in the browser, but in Node.js it stops with 'FileList is not defined' before sending anything.
+  affected_area: JavaScript SDK, admin uploads
+  reproduction_steps:
+  - In a Node.js script, call sdk.admin.upload.create with a list of files
+  acceptance_criteria:
+  - id: AC1
+    given: a Node.js script
+    when: I call sdk.admin.upload.create with files
+    then: one POST request to /admin/uploads is sent with the files as multipart form data
+  - id: AC2
+    given: files given as File objects or as name and content
+    when: I upload them
+    then: both kinds are sent with their names and contents

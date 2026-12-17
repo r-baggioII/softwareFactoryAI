@@ -1,0 +1,36 @@
+id: m17888
+issue: 17886
+pull_request: 17888
+base_commit: dadde585513b18e8da3b746a1b137b467da4433b
+fix_commit: 63b9624a124001966a1b47c68e5dc7652d697de9
+package: packages/admin/dashboard
+relevant_files:
+- packages/admin/dashboard/src/routes/inventory/inventory-list/components/inventory-table-adapter.tsx
+- packages/admin/dashboard/src/routes/locations/location-list/location-table-adapter.tsx
+- packages/admin/dashboard/src/routes/reservations/reservation-list/components/reservation-list-table/reservation-table-adapter.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/admin/dashboard/src/hooks/table/__tests__/use-table-configuration.spec.tsx
+  - packages/admin/dashboard/src/lib/table/__tests__/table-adapters-placeholder-data.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Search box loses focus while typing in some lists
+  description: In Inventory, Reservations and Locations, if I pause for a moment while typing a search,
+    the cursor leaves the box and I lose letters. In Products this does not happen.
+  affected_area: Admin dashboard, inventory, reservations and locations lists (with view configurations
+    enabled)
+  reproduction_steps:
+  - Open the Inventory list
+  - Type two letters in the search box, pause, then keep typing
+  acceptance_criteria:
+  - id: AC1
+    given: the Inventory, Reservations or Locations list is showing rows
+    when: a new search is loading
+    then: the previous rows and their count stay visible until the new ones arrive, so the search
+      box keeps focus
+  out_of_scope:
+  - Changing what the search looks for

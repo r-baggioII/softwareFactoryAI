@@ -1,0 +1,49 @@
+# The LLM gateway. Callers ask for a tier (small, medium, frontier, classifier)
+# and never for a provider model, so moving a tier to a local model later means
+# changing its entry here and nothing else. See docs/adr/0003.
+#
+# Gemini runs on the AI Studio free tier: the low rpm and tpm values and the
+# absence of retries keep a runaway loop from using up the daily quota.
+model_list:
+  - model_name: small
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+      rpm: 5
+      tpm: 100000
+  - model_name: medium
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      rpm: 3
+      tpm: 100000
+  - model_name: frontier
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY
+      rpm: 2
+      tpm: 100000
+  # Runs on this machine: no quota, no cost, nothing leaves the laptop.
+  - model_name: classifier
+    litellm_params:
+      model: openai/classifier
+      api_base: http://classifier:8080/v1
+      api_key: local
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+
+router_settings:
+  # usage-based routing is what makes the router enforce rpm and tpm above.
+  routing_strategy: usage-based-routing-v2
+  optional_pre_call_checks: ["enforce_model_rate_limits"]
+  num_retries: 0
+
+litellm_settings:
+  # Newer Gemini models reject temperature, which most clients send by default.
+  drop_params: true
+  num_retries: 0
+  request_timeout: 300
+  callbacks: ["langfuse_otel"]
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

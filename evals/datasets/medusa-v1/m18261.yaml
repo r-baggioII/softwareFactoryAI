@@ -1,0 +1,41 @@
+id: m18261
+issue: 18260
+pull_request: 18261
+base_commit: 3057df70fd19c72c502b14c2c1b6f99df265f58a
+fix_commit: 3e0780afc6dbae70de7f6c5d294aa6f73a4159a5
+package: packages/modules/payment
+relevant_files:
+- packages/modules/payment/src/services/payment-module.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/payment/integration-tests/__tests__/services/payment-module/index.spec.ts
+labels:
+  complexity: S
+  risk: high
+spec:
+  type: bug
+  title: Refunded total stays at zero after retrying a refund
+  description: If something fails right after the payment provider makes a refund, we retry it with
+    the same idempotency key. The refund shows as succeeded, but the refunded total of the payment
+    collection stays at 0.
+  affected_area: Payments, refunds
+  reproduction_steps:
+  - Refund a captured payment using an idempotency key
+  - Have saving the collection totals fail just after the provider refunds
+  - Retry the refund with the same idempotency key
+  acceptance_criteria:
+  - id: AC1
+    given: a refund succeeded at the provider but the collection totals were not saved
+    when: the same refund is retried
+    then: the collection's refunded amount equals the refund
+  - id: AC2
+    given: the same situation
+    when: the refund is retried
+    then: the provider is not called a second time and only one refund exists
+  - id: AC3
+    given: a partial refund
+    when: it is retried in the same way
+    then: the refunded amount equals the partial amount
+  out_of_scope:
+  - Changing how refunds are requested from the provider

@@ -1,0 +1,40 @@
+id: m18203
+issue: 18202
+pull_request: 18203
+base_commit: 64ac900d28160755f4647e31efb44d9dce5aaa1a
+fix_commit: a36c64aea5bcdf9ff3844fcc7ab8f0d9610a3098
+package: packages/core/utils
+relevant_files:
+- packages/core/utils/src/totals/credit-lines/index.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/core/utils/src/totals/credit-lines/__tests__/index.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Very small credits are ignored in totals
+  description: A credit of one cent, or a fraction of a cent, is saved on the cart but not taken off
+    the total. Our tax amounts keep more than two decimals, so these small credits are real.
+  affected_area: Cart and order totals
+  reproduction_steps:
+  - Create a cart in EUR with one item of 10
+  - Add a credit line of 0.01
+  - Look at the total
+  acceptance_criteria:
+  - id: AC1
+    given: a credit line of exactly 0.01 in a two-decimal currency
+    when: totals are calculated
+    then: the credit line total and subtotal are 0.01
+  - id: AC2
+    given: a credit line of 0.0058, positive or negative
+    when: totals are calculated
+    then: the credit line total and subtotal keep that exact value and sign
+  - id: AC3
+    given: credit lines that cancel each other out except for a floating point residue
+    when: totals are calculated
+    then: the credit line total is 0
+  out_of_scope:
+  - Changing how other totals are rounded

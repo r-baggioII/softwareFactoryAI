@@ -1,0 +1,34 @@
+id: m17640
+issue: 17639
+pull_request: 17640
+base_commit: 954edc77b2009a4a5c8e08536ac7c094b9e565f0
+fix_commit: 86b1067632c481d351d9c455f9f65c46086876f9
+package: packages/cli/medusa-cli
+relevant_files:
+- packages/cli/medusa-cli/src/index.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/cli/medusa-cli/src/__tests__/index.test.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Command line tool never stops when its output is closed
+  description: When the program reading the output of a medusa command finishes first, the command
+    keeps running forever and uses a whole CPU core. We found several in our build servers.
+  affected_area: Command line tool
+  reproduction_steps:
+  - Run a medusa command and pipe its output to something that exits early, such as head
+  - Check the running processes
+  acceptance_criteria:
+  - id: AC1
+    given: the output was closed (EPIPE or ERR_STREAM_DESTROYED)
+    when: the resulting error reaches the command's global error handlers, as an exception or a rejected
+      promise
+    then: the process exits with code 1 and does not try to write the error
+  - id: AC2
+    given: any other unexpected error
+    when: it reaches the same handlers
+    then: it is printed as before and the process is not stopped by the handler

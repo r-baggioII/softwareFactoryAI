@@ -1,0 +1,55 @@
+id: m17599
+issue: 17598
+pull_request: 17599
+base_commit: 63a9811a38b8b3a7b5ee4d6d31c25c1cfc77940e
+fix_commit: 81992a451685bb7e5cca99315a7196d7db906bf3
+package: packages/modules/promotion
+relevant_files:
+- packages/modules/promotion/src/services/promotion-module.ts
+- packages/modules/promotion/src/utils/compute-actions/buy-get.ts
+- packages/modules/promotion/src/utils/compute-actions/line-items.ts
+- packages/modules/promotion/src/utils/compute-actions/shipping-methods.ts
+- packages/modules/promotion/src/utils/compute-actions/usage.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/promotion/integration-tests/__tests__/services/promotion-module/compute-actions.spec.ts
+labels:
+  complexity: M
+  risk: low
+spec:
+  type: bug
+  title: Checkout fails when a promotion goes over its campaign budget
+  description: Our campaign has a spending limit. A cart with several items gets a discount that together
+    goes over the limit, the customer sees the discounted price, and then the order is refused at
+    the last step.
+  affected_area: Promotions, campaigns with a spend budget
+  reproduction_steps:
+  - Create a campaign with a spend budget of 100
+  - Add a promotion that would take 75 off each of two items
+  - Apply it to a cart with both items
+  acceptance_criteria:
+  - id: AC1
+    given: the discounts of a promotion, added up over the whole cart, go over what is left of the
+      campaign's spend budget
+    when: discounts are calculated
+    then: no discount from that promotion is applied and the result says the campaign budget was exceeded
+  - id: AC2
+    given: the promotion applies to shipping, or is a buy-get promotion
+    when: discounts are calculated
+    then: the same rule applies
+  - id: AC3
+    given: several promotions share a campaign
+    when: discounts are calculated
+    then: a promotion that does not fit is skipped, and others that do fit are still applied
+  - id: AC4
+    given: the budget limits how much each customer can spend
+    when: discounts for one customer go over that limit
+    then: no discount that exceeds it is applied
+  - id: AC5
+    given: the discounts fit in the budget
+    when: discounts are calculated
+    then: they are applied as today
+  out_of_scope:
+  - Giving a partial discount up to the limit
+  - Budgets that limit the number of uses

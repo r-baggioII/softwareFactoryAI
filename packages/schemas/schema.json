@@ -1,0 +1,387 @@
+{
+  "$defs": {
+    "AcceptanceCriterion": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^AC[1-9][0-9]*$",
+          "type": "string"
+        },
+        "given": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "when": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "then": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "then"
+      ],
+      "title": "AcceptanceCriterion",
+      "type": "object"
+    },
+    "AuditEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "tenant_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "actor_type": {
+          "enum": [
+            "user",
+            "agent",
+            "system"
+          ],
+          "type": "string"
+        },
+        "actor_id": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "trace_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "prev_hash": {
+          "type": "string"
+        },
+        "hash": {
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tenant_id",
+        "actor_type",
+        "actor_id",
+        "action",
+        "target",
+        "payload",
+        "trace_id",
+        "prev_hash",
+        "hash",
+        "created_at"
+      ],
+      "title": "AuditEvent",
+      "type": "object"
+    },
+    "Classification": {
+      "additionalProperties": false,
+      "properties": {
+        "complexity": {
+          "$ref": "#/$defs/Complexity"
+        },
+        "risk": {
+          "$ref": "#/$defs/Risk"
+        },
+        "model_tier": {
+          "enum": [
+            "small",
+            "medium",
+            "frontier"
+          ],
+          "type": "string"
+        },
+        "human_review_required": {
+          "type": "boolean"
+        },
+        "rationale": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "complexity",
+        "risk",
+        "model_tier",
+        "human_review_required",
+        "rationale"
+      ],
+      "title": "Classification",
+      "type": "object"
+    },
+    "Complexity": {
+      "enum": [
+        "S",
+        "M",
+        "L"
+      ],
+      "title": "Complexity",
+      "type": "string"
+    },
+    "Risk": {
+      "enum": [
+        "low",
+        "high"
+      ],
+      "title": "Risk",
+      "type": "string"
+    },
+    "Spec": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/SpecType"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "acceptance_criteria": {
+          "items": {
+            "$ref": "#/$defs/AcceptanceCriterion"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "out_of_scope": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "affected_area": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reproduction_steps": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "attachments": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "language": {
+          "default": "en",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "title",
+        "description",
+        "acceptance_criteria"
+      ],
+      "title": "Spec",
+      "type": "object"
+    },
+    "SpecType": {
+      "enum": [
+        "bug",
+        "change",
+        "feature"
+      ],
+      "title": "SpecType",
+      "type": "string"
+    },
+    "WorkItem": {
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "tenant_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "repo": {
+          "type": "string"
+        },
+        "created_by": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/WorkItemState"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        },
+        "spec_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "classification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Classification"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pr_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "preview_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "iterations": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "budget_usd": {
+          "type": "string"
+        },
+        "spent_usd": {
+          "default": "0",
+          "type": "string"
+        },
+        "trace_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "tenant_id",
+        "repo",
+        "created_by",
+        "state",
+        "spec",
+        "spec_version",
+        "budget_usd",
+        "trace_id",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "WorkItem",
+      "type": "object"
+    },
+    "WorkItemCreate": {
+      "additionalProperties": false,
+      "description": "Body of ``POST /workitems``.\n\nTenant and author are absent on purpose: they come from the auth token only.",
+      "properties": {
+        "repo": {
+          "pattern": "^[\\w.-]+/[\\w.-]+$",
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "#/$defs/Spec"
+        }
+      },
+      "required": [
+        "repo",
+        "spec"
+      ],
+      "title": "WorkItemCreate",
+      "type": "object"
+    },
+    "WorkItemState": {
+      "enum": [
+        "draft",
+        "spec_confirmed",
+        "awaiting_scope_approval",
+        "developing",
+        "needs_input",
+        "qa",
+        "pr_ready",
+        "changes_requested",
+        "merged",
+        "accepted",
+        "done",
+        "escalated",
+        "cancelled",
+        "failed"
+      ],
+      "title": "WorkItemState",
+      "type": "string"
+    }
+  },
+  "title": "SfaiSchemas"
+}

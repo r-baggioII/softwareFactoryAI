@@ -1,0 +1,36 @@
+id: m17337
+issue: 17336
+pull_request: 17337
+base_commit: 3281feffe1b2b60d2a0eaf3bb436a43b8db611c5
+fix_commit: b3db8ecc2888a84897528636027af8dc446d4ae6
+package: packages/modules/auth
+relevant_files:
+- packages/modules/auth/src/services/auth-module.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/auth/integration-tests/__tests__/auth-module-service/auth-identity.spec.ts
+labels:
+  complexity: S
+  risk: high
+spec:
+  type: bug
+  title: Updating one login changes a different one
+  description: A person can have two logins from the same provider, for example two accounts. When
+    we update one, the other is changed instead.
+  affected_area: Authentication, login identities
+  reproduction_steps:
+  - Create a person with two identities of the same provider, a and b
+  - Update the data of b
+  - Look at both
+  acceptance_criteria:
+  - id: AC1
+    given: a person with two identities of the same provider
+    when: I update one, identified by its entity id
+    then: only that one changes
+  - id: AC2
+    given: the same update
+    when: I look at what it returns
+    then: both identities are there, with only the right one updated
+  out_of_scope:
+  - Merging duplicated logins

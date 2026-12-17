@@ -1,0 +1,15 @@
+{
+  "name": "@sfai/schemas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript types generated from the Pydantic models. Do not edit ts/index.ts.",
+  "types": "./ts/index.ts",
+  "scripts": {
+    "generate": "json2ts --unreachableDefinitions --additionalProperties=false -i schema.json -o ts/index.ts",
+    "typecheck": "tsc --noEmit --strict ts/index.ts"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "^16.0.0",
+    "typescript": "^6.0.0"
+  }
+}

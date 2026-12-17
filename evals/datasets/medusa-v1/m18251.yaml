@@ -1,0 +1,35 @@
+id: m18251
+issue: 17723
+pull_request: 18251
+base_commit: e2b6addbf91234ea1c2a40ede62c938f4542355d
+fix_commit: f6afc07ffdd649c21872885d79e6aaab0426f962
+package: packages/admin/dashboard
+relevant_files:
+- packages/admin/dashboard/src/hooks/api/inventory.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/admin/dashboard/src/hooks/api/__tests__/inventory.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Stock quantities do not refresh after editing them
+  description: On an inventory item I change the stock of a location and save. The save works, but
+    the Locations table keeps showing the old number until I reload the page.
+  affected_area: Admin dashboard, inventory item page
+  reproduction_steps:
+  - Open an inventory item
+  - Edit the stocked quantity of its locations and save
+  - Look at the Locations table
+  acceptance_criteria:
+  - id: AC1
+    when: I save a change to the stock of several locations at once
+    then: the Locations table shows the new quantities without reloading
+  - id: AC2
+    when: I update the stock of one location
+    then: the Locations table refreshes
+  - id: AC3
+    when: I remove a location
+    then: the Locations table refreshes

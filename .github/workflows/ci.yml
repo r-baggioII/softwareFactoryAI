@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: sfai
+          POSTGRES_PASSWORD: sfai
+          POSTGRES_DB: sfai_test
+        ports: ["15432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sfai -d sfai_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+      - run: uv sync --all-packages --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy packages/schemas/src apps/api/src evals/runners
+      - run: uv run pytest
+
+  schemas:
+    name: TypeScript types match the Pydantic models
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-fund --no-audit
+        working-directory: packages/schemas
+      - run: uv run --package sfai-schemas sfai-export-schemas packages/schemas/schema.json
+      - run: npm run generate && npm run typecheck
+        working-directory: packages/schemas
+      - run: git diff --exit-code packages/schemas
+
+  stack:
+    name: Compose file and shell scripts are valid
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          echo "GEMINI_API_KEY=placeholder" > .env
+          ./scripts/bootstrap-env.sh > /dev/null
+          docker compose --profile classifier config --quiet
+      - run: shellcheck --severity=warning scripts/*.sh evals/runners/medusa/*.sh

@@ -1,0 +1,28 @@
+id: m17818
+issue: 17816
+pull_request: 17818
+base_commit: 182cf748cb162ec177df8d9e912319a77ee83111
+fix_commit: 19a7e083dcb8727cfe3e1c0a1cfdfb4b86595d33
+package: packages/design-system/ui
+relevant_files:
+- packages/design-system/ui/src/utils/toast.tsx
+hidden_tests:
+  runner: vitest
+  files:
+  - packages/design-system/ui/src/utils/toast.spec.tsx
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: change
+  title: Tell us when a toast closes
+  description: In our admin extensions we need to run some code when a toast is dismissed or closes
+    by itself. The options exist in the toast library underneath, but ours ignores them.
+  affected_area: UI components, toast
+  acceptance_criteria:
+  - id: AC1
+    when: I pass onDismiss and onAutoClose to a toast
+    then: they are called when the toast is dismissed or closes by itself
+  - id: AC2
+    when: I pass them to the variants (info, success, warning, error, loading) or to a promise toast
+    then: they work in the same way

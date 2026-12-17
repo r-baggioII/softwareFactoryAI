@@ -1,0 +1,35 @@
+id: m17443
+issue: 17325
+pull_request: 17443
+base_commit: 1c41c095f67ea6ad1e5ff869a629bf579d72363f
+fix_commit: 6e82fd9e45b385bd533d73056ac470772063ccaf
+package: packages/modules/promotion
+relevant_files:
+- packages/modules/promotion/src/utils/compute-actions/buy-get.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/promotion/integration-tests/__tests__/services/promotion-module/compute-actions.spec.ts
+  - packages/modules/promotion/src/utils/compute-actions/__tests__/buy-get.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Buy-get promotions discount items that should never be discounted
+  description: We mark gift cards as not discountable. A 'buy a shirt, get a gift card free' rule
+    still discounts them. Normal promotions respect the mark.
+  affected_area: Promotions, buy-get promotions
+  reproduction_steps:
+  - Mark a product as not discountable
+  - Create a buy-get promotion whose reward is that product
+  - Add both products to the cart
+  acceptance_criteria:
+  - id: AC1
+    given: the reward item is not discountable
+    when: the promotion is calculated
+    then: it gets no discount
+  - id: AC2
+    given: the item that qualifies for the promotion is not discountable but the reward is
+    when: the promotion is calculated
+    then: the reward is discounted

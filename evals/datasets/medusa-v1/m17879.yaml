@@ -1,0 +1,35 @@
+id: m17879
+issue: 17877
+pull_request: 17879
+base_commit: bd8287817309258918bd151fd52a4292d8b48bd7
+fix_commit: 71d020e6715b6708c3d3e10da4fc40d206310f6f
+package: packages/modules/product
+relevant_files:
+- packages/modules/product/src/services/product-module-service.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/product/integration-tests/__tests__/product-module-service/product-options.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Shared option cannot be removed from a product when only some values are linked
+  description: We link a shared option such as Size to a product using only some of its values. Removing
+    that same link fails with an error, and the option stays on the product.
+  affected_area: Products, shared product options
+  reproduction_steps:
+  - Link a shared option to a product with only some of its values
+  - Remove the link by sending the same option, product and values
+  acceptance_criteria:
+  - id: AC1
+    given: an option linked to a product with some of its values
+    when: the link is removed by sending the same information used to create it
+    then: the option is no longer on the product
+  - id: AC2
+    given: the product has other options
+    when: the link is removed
+    then: the other options are unchanged
+  out_of_scope:
+  - Deleting the shared option itself

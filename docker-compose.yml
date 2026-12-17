@@ -1,0 +1,198 @@
+# Local stack until Kubernetes (M5). Every port is bound to 127.0.0.1 and uses a
+# 1xxxx number, so it does not clash with a Postgres or Redis you already run.
+#
+#   make up              core stack
+#   make classifier-up   adds the local classifier model (CPU only, capped)
+name: sfai
+
+x-langfuse-env: &langfuse-env
+  NEXTAUTH_URL: http://localhost:13000
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run make bootstrap}@postgres:5432/langfuse
+  SALT: ${LANGFUSE_SALT:?run make bootstrap}
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:?run make bootstrap}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run make bootstrap}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run make bootstrap}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run make bootstrap}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${REDIS_PASSWORD:?run make bootstrap}
+
+x-langfuse-deps: &langfuse-deps
+  postgres: { condition: service_healthy }
+  redis: { condition: service_healthy }
+  clickhouse: { condition: service_healthy }
+  minio: { condition: service_healthy }
+
+services:
+  # One server, three databases: sfai (ours), langfuse and litellm.
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    mem_limit: 768m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make bootstrap}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./platform/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["127.0.0.1:15432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sfai"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?run make bootstrap}
+    # Langfuse's queues need noeviction.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --maxmemory 200mb --maxmemory-policy noeviction"]
+    volumes: [redis:/data]
+    ports: ["127.0.0.1:16379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3
+    restart: unless-stopped
+    user: "101:101"
+    mem_limit: 1536m
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run make bootstrap}
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - clickhouse-logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:28f164c066f5ed71e8735361910308da83c38782dd239e9a1218f515063a4f9c
+    restart: unless-stopped
+    mem_limit: 384m
+    entrypoint: sh
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run make bootstrap}
+    volumes: [minio:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  langfuse-web:
+    image: docker.langfuse.com/langfuse/langfuse:4.99.0
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on: *langfuse-deps
+    ports: ["127.0.0.1:13000:3000"]
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:?run make bootstrap}
+      # Creates the organization, project, API keys and login on first start.
+      LANGFUSE_INIT_ORG_ID: sfai
+      LANGFUSE_INIT_ORG_NAME: Software Factory AI
+      LANGFUSE_INIT_PROJECT_ID: sfai
+      LANGFUSE_INIT_PROJECT_NAME: software-factory-ai
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?run make bootstrap}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?run make bootstrap}
+      LANGFUSE_INIT_USER_EMAIL: dev@sfai.test
+      LANGFUSE_INIT_USER_NAME: dev
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_USER_PASSWORD:?run make bootstrap}
+
+  langfuse-worker:
+    image: docker.langfuse.com/langfuse/langfuse-worker:4.99.0
+    restart: unless-stopped
+    mem_limit: 1g
+    depends_on: *langfuse-deps
+    environment: *langfuse-env
+
+  # The only service that holds provider keys.
+  litellm:
+    image: litellm/litellm:v1.114.0
+    restart: unless-stopped
+    mem_limit: 1536m
+    depends_on:
+      postgres: { condition: service_healthy }
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?add your Gemini key to .env}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make bootstrap}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run make bootstrap}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run make bootstrap}@postgres:5432/litellm
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:?run make bootstrap}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:?run make bootstrap}
+      LANGFUSE_OTEL_HOST: http://langfuse-web:3000
+    volumes: ["./platform/litellm/config.yaml:/app/config.yaml:ro"]
+    ports: ["127.0.0.1:14000:4000"]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:4000/health/liveliness')"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  # Local model for the classifier. Opt-in, and capped at 4 threads and 2.5 GB
+  # so the laptop stays usable. See docs/adr/0004.
+  classifier:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
+    profiles: [classifier]
+    restart: unless-stopped
+    cpus: 4
+    mem_limit: 2560m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --model
+      - /models/Qwen3.5-2B-Q4_K_M.gguf
+      - --alias
+      - classifier
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --threads
+      - "4"
+      - --jinja
+      - --reasoning-budget
+      - "0"
+    volumes: ["./models:/models:ro"]
+    ports: ["127.0.0.1:18080:8080"]
+
+volumes:
+  postgres:
+  redis:
+  clickhouse:
+  clickhouse-logs:
+  minio:

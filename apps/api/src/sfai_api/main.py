@@ -1,0 +1,31 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from sfai_api.settings import get_settings
+from sfai_api.telemetry import configure_telemetry
+from sfai_api.work_items import router
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    provider = configure_telemetry(get_settings())
+    yield
+    provider.shutdown()
+
+
+app = FastAPI(
+    title="Software Factory AI",
+    version="0.1.0",
+    lifespan=lifespan,
+    # FastAPI's own request spans would add a Langfuse trace for every GET and
+    # health check. We want exactly one trace per Work Item (docs/adr/0005).
+    telemetry={"tracing": False, "metrics": False, "logs": False},
+)
+app.include_router(router)
+
+
+@app.get("/healthz", tags=["health"])
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}

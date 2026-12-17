@@ -1,0 +1,41 @@
+id: m18128
+issue: 18127
+pull_request: 18128
+base_commit: db8de990b6870aa0b3b1dec081cfe44fe9b6002b
+fix_commit: 4b745ab6e5a7f122cbbf615a02b55783bbf1436f
+package: packages/modules/providers/file-local
+relevant_files:
+- packages/modules/providers/file-local/src/services/local-file.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/providers/file-local/integration-tests/__tests__/services.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Private files in subfolders cannot be read or deleted
+  description: We store private files in a separate folder. If the file name includes a subfolder,
+    such as invoices/order-123.pdf, the upload works but afterwards the file can't be opened, downloaded
+    or deleted.
+  affected_area: Local file storage
+  reproduction_steps:
+  - Configure a private upload folder different from the public one
+  - Upload a private file named invoices/test.txt
+  - Try to read it, then delete it
+  acceptance_criteria:
+  - id: AC1
+    given: a private file uploaded to a subfolder
+    when: I read it, whole or as a stream
+    then: I get its original content
+  - id: AC2
+    given: the same file
+    when: I ask for its download link
+    then: I get the same link the upload returned
+  - id: AC3
+    given: the same file
+    when: I delete it
+    then: it is removed from the private folder
+  out_of_scope:
+  - Moving files that are already stored

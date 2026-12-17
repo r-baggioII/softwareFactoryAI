@@ -1,0 +1,36 @@
+id: m17545
+issue: 17544
+pull_request: 17545
+base_commit: c61fea69bf0f42e0a4579f21e9e7f1549a9d5943
+fix_commit: 2b1234bd1dc79b75a31293c13b1837e971e74d6c
+package: packages/modules/payment
+relevant_files:
+- packages/modules/payment/src/loaders/providers.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/payment/integration-tests/__tests__/loaders/providers.spec.ts
+labels:
+  complexity: S
+  risk: high
+spec:
+  type: bug
+  title: Payment providers we removed still look enabled
+  description: We removed a payment provider from our configuration and restarted, but it is still
+    listed as enabled.
+  affected_area: Payments, provider configuration
+  reproduction_steps:
+  - Start the store with a payment provider configured
+  - Remove it from the configuration and restart
+  - List the enabled payment providers
+  acceptance_criteria:
+  - id: AC1
+    given: a stored payment provider that is no longer configured
+    when: the store starts
+    then: that provider is marked as disabled
+  - id: AC2
+    given: providers that are still configured
+    when: the store starts
+    then: they stay enabled
+  out_of_scope:
+  - Deleting the stored provider

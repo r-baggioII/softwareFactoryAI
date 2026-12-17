@@ -1,0 +1,23 @@
+{
+  "repo": "r-baggioII/medusa",
+  "spec": {
+    "type": "bug",
+    "title": "Product media can be saved while images are still uploading",
+    "description": "When I add photos to a product and press Save before the upload finishes, the new photos are lost. Save should wait for the upload.",
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "given": "an image is uploading in the product media form",
+        "when": "I look at the Save button",
+        "then": "it is disabled until the upload finishes"
+      }
+    ],
+    "reproduction_steps": [
+      "Open a product and edit its media",
+      "Add a large image",
+      "Press Save before the upload finishes"
+    ],
+    "out_of_scope": ["Changing the maximum image size"],
+    "affected_area": "Admin dashboard, product media form"
+  }
+}

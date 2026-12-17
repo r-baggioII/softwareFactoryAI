@@ -1,0 +1,35 @@
+id: m18189
+issue: 18188
+pull_request: 18189
+base_commit: df1d9ac2b59e3488484a732edcddbd80a323c270
+fix_commit: e45008dc5c89ebb418cc6730aad1cec0b8aab56c
+package: packages/modules/order
+relevant_files:
+- packages/modules/order/src/utils/base-repository-find.ts
+hidden_tests:
+  runner: jest
+  files:
+  - packages/modules/order/integration-tests/__tests__/create-order.spec.ts
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Order lists lose most fields when paginated with items
+  description: When we ask for a page of orders including their items, each order comes back with
+    only its id and items. Status, dates and metadata are missing, with no error. Without pagination
+    everything is there.
+  affected_area: Orders, reading lists of orders
+  reproduction_steps:
+  - Create an order with metadata and an item
+  - List orders with their items, asking for a limited page
+  - Look at the fields of the order
+  acceptance_criteria:
+  - id: AC1
+    given: no specific fields are requested
+    when: I list a page of orders with their items
+    then: every order field is returned, the same as without pagination
+  - id: AC2
+    given: the same request
+    when: I also ask for the count
+    then: the count is correct

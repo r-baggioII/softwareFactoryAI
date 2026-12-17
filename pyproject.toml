@@ -1,0 +1,51 @@
+[project]
+name = "software-factory-ai"
+version = "0.1.0"
+description = "Voice request to reviewed pull request, for software factory clients"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/schemas", "apps/api", "evals"]
+
+[tool.uv.sources]
+sfai-schemas = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28",
+  "mypy>=2.5",
+  "pre-commit>=4.7",
+  "pytest>=9.2",
+  "ruff>=0.17",
+  "types-PyYAML",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".work", ".tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+# FastAPI declares dependencies in argument defaults.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/versions/**" = ["E501"]
+"**/tests/**" = ["S101", "S105", "S106"]
+# Settings must be in the environment before sfai_api is imported.
+"apps/api/tests/conftest.py" = ["E402", "S105"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ['^\.work/', '^\.tools/', '/tests/', '/migrations/']
+
+[tool.pytest.ini_options]
+addopts = "-q --import-mode=importlib"
+testpaths = ["packages", "apps", "evals"]
