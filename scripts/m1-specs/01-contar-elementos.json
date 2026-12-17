@@ -1,0 +1,34 @@
+{
+  "repo": "r-baggioII/whiteabord",
+  "spec": {
+    "type": "feature",
+    "title": "Mostrar cuántos elementos tiene cada tablero",
+    "description": "En la lista de tableros quiero ver cuántos elementos tiene cada uno, para saber cuáles están vacíos sin abrirlos.",
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "given": "un tablero propio con 3 elementos",
+        "when": "miro su tarjeta en la lista de tableros",
+        "then": "la tarjeta dice «3 elementos»"
+      },
+      {
+        "id": "AC2",
+        "given": "un tablero con un solo elemento",
+        "when": "miro su tarjeta",
+        "then": "dice «1 elemento»"
+      },
+      {
+        "id": "AC3",
+        "given": "un tablero vacío",
+        "when": "miro su tarjeta",
+        "then": "dice «Vacío»"
+      }
+    ],
+    "out_of_scope": [
+      "Los tableros compartidos conmigo",
+      "El modo con Supabase"
+    ],
+    "affected_area": "Lista de tableros",
+    "language": "es"
+  }
+}

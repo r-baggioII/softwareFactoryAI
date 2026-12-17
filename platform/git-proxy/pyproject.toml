@@ -1,0 +1,22 @@
+[project]
+name = "sfai-git-proxy"
+version = "0.1.0"
+description = "The only holder of GitHub credentials: git over HTTP for sandboxes, draft PRs"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.168",
+  "httpx>=0.28",
+  "pydantic-settings>=2.16",
+  "pyyaml>=6.0",
+  "uvicorn>=0.58",
+]
+
+[project.scripts]
+sfai-git-proxy = "sfai_git_proxy.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sfai_git_proxy"]

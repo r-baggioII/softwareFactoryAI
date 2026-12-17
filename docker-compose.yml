@@ -147,6 +147,7 @@ services:
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:?add your Gemini key to .env}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make bootstrap}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run make bootstrap}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run make bootstrap}@postgres:5432/litellm
@@ -155,12 +156,39 @@ services:
       LANGFUSE_OTEL_HOST: http://langfuse-web:3000
     volumes: ["./platform/litellm/config.yaml:/app/config.yaml:ro"]
     ports: ["127.0.0.1:14000:4000"]
+    # Sandboxes reach the gateway on the sandbox network, which has no route out.
+    networks: [default, sandbox]
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:4000/health/liveliness')"]
       interval: 10s
       timeout: 5s
       retries: 20
       start_period: 60s
+
+  # Holds the GitHub credential. Sandboxes clone and push here; it pushes only
+  # ai/<id> branches to GitHub and opens draft PRs. See platform/git-proxy.
+  git-proxy:
+    build:
+      context: .
+      dockerfile: platform/git-proxy/Dockerfile
+    image: sfai/git-proxy:dev
+    restart: unless-stopped
+    mem_limit: 512m
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SFAI_GIT_PROXY_ADMIN_TOKEN: ${SFAI_GIT_PROXY_ADMIN_TOKEN:?run make bootstrap}
+      SFAI_GIT_PROXY_GITHUB_TOKEN: ${SFAI_GITHUB_TOKEN:-}
+    volumes: ["git-proxy:/data"]
+    ports: ["127.0.0.1:18081:8080"]
+    networks: [default, sandbox]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   # Local model for the classifier. Opt-in, and capped at 4 threads and 2.5 GB
   # so the laptop stays usable. See docs/adr/0004.
@@ -190,9 +218,16 @@ services:
     volumes: ["./models:/models:ro"]
     ports: ["127.0.0.1:18080:8080"]
 
+networks:
+  default:
+  # Dev and QA sandboxes run here. It is internal: no internet, only the gateways.
+  sandbox:
+    internal: true
+
 volumes:
   postgres:
   redis:
   clickhouse:
   clickhouse-logs:
   minio:
+  git-proxy:

@@ -9,7 +9,9 @@ resolution-markers = [
 [manifest]
 members = [
     "sfai-api",
+    "sfai-developer",
     "sfai-evals",
+    "sfai-git-proxy",
     "sfai-schemas",
     "software-factory-ai",
 ]
@@ -1281,18 +1283,64 @@ requires-dist = [
 ]
 
 [[package]]
+name = "sfai-developer"
+version = "0.1.0"
+source = { editable = "agents/developer" }
+dependencies = [
+    { name = "httpx" },
+    { name = "opentelemetry-api" },
+    { name = "pydantic-settings" },
+    { name = "sfai-api" },
+    { name = "sfai-git-proxy" },
+    { name = "sfai-schemas" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "opentelemetry-api", specifier = ">=1.46" },
+    { name = "pydantic-settings", specifier = ">=2.16" },
+    { name = "sfai-api", editable = "apps/api" },
+    { name = "sfai-git-proxy", editable = "platform/git-proxy" },
+    { name = "sfai-schemas", editable = "packages/schemas" },
+]
+
+[[package]]
 name = "sfai-evals"
 version = "0.1.0"
 source = { editable = "evals" }
 dependencies = [
     { name = "pyyaml" },
+    { name = "sfai-developer" },
     { name = "sfai-schemas" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "sfai-developer", editable = "agents/developer" },
     { name = "sfai-schemas", editable = "packages/schemas" },
+]
+
+[[package]]
+name = "sfai-git-proxy"
+version = "0.1.0"
+source = { editable = "platform/git-proxy" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pydantic-settings" },
+    { name = "pyyaml" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.168" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pydantic-settings", specifier = ">=2.16" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "uvicorn", specifier = ">=0.58" },
 ]
 
 [[package]]

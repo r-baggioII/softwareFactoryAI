@@ -1,0 +1,221 @@
+import json
+import socket
+import subprocess
+import threading
+import time
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+import pytest
+import uvicorn
+from sfai_git_proxy.app import create_app
+from sfai_git_proxy.github import GitHub
+from sfai_git_proxy.rules import blocked_globs, blocked_paths
+from sfai_git_proxy.settings import Settings
+
+REPO = "acme/board"
+ADMIN = "a" * 40
+RULES = Path(__file__).parents[1] / "rules.yaml"
+
+
+def git(*args: str, cwd: Path) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
+
+
+def try_git(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
+
+
+class FakeGitHub:
+    def __init__(self) -> None:
+        self.prs: list[dict[str, object]] = []
+        self.calls: list[tuple[str, str]] = []
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        self.calls.append((request.method, request.url.path))
+        assert request.headers["authorization"] == "Bearer gh-token"
+        if request.method == "GET":
+            head = request.url.params["head"].split(":", 1)[1]
+            return httpx.Response(200, json=[p for p in self.prs if p["head"] == head])
+        body = json.loads(request.content)
+        if request.method == "POST":
+            pr = {
+                "number": len(self.prs) + 1,
+                "html_url": f"https://gh/pr/{len(self.prs) + 1}",
+                **body,
+            }
+            self.prs.append(pr)
+            return httpx.Response(201, json=pr)
+        number = int(request.url.path.rsplit("/", 1)[1])
+        pr = self.prs[number - 1]
+        pr.update(body)
+        return httpx.Response(200, json=pr)
+
+
+@pytest.fixture
+def upstream(tmp_path: Path) -> Path:
+    bare = tmp_path / "upstream" / f"{REPO}.git"
+    bare.mkdir(parents=True)
+    git("init", "--quiet", "--bare", "--initial-branch=main", cwd=bare)
+    work = tmp_path / "seed"
+    git("clone", "--quiet", str(bare), str(work), cwd=tmp_path)
+    (work / "web").mkdir()
+    (work / "web" / "app.js").write_text("console.log(1)\n")
+    (work / ".github").mkdir()
+    (work / ".github" / "ci.yml").write_text("on: push\n")
+    git("add", ".", cwd=work)
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", cwd=work)
+    git("push", "-q", "origin", "HEAD:main", cwd=work)
+    return bare
+
+
+@pytest.fixture
+def proxy(tmp_path: Path, upstream: Path):
+    port = _free_port()
+    settings = Settings(
+        admin_token=ADMIN,
+        github_token="gh-token",
+        upstream_url=f"file://{tmp_path}/upstream/{{repo}}.git",
+        public_url=f"http://127.0.0.1:{port}",
+        data_dir=tmp_path / "data",
+        rules_file=RULES,
+    )
+    fake = FakeGitHub()
+    app = create_app(
+        settings, GitHub("gh-token", "https://api.test", httpx.MockTransport(fake.handler))
+    )
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.05)
+    client = httpx.Client(
+        base_url=settings.public_url, headers={"Authorization": f"Bearer {ADMIN}"}
+    )
+    yield client, fake
+    server.should_exit = True
+    thread.join(5)
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+def _clone(client: httpx.Client, tmp_path: Path, workitem_id=None) -> tuple[Path, dict[str, str]]:
+    run = client.post("/runs", json={"workitem_id": str(workitem_id or uuid4()), "repo": REPO})
+    assert run.status_code == 201, run.text
+    data = run.json()
+    url = data["clone_url"].replace("http://", f"http://x:{data['token']}@")
+    dest = tmp_path / f"clone-{data['branch'][3:11]}"
+    git("clone", "--quiet", url, str(dest), cwd=tmp_path)
+    git("checkout", "-qb", data["branch"], cwd=dest)
+    return dest, data
+
+
+def _commit(repo: Path, path: str, text: str) -> None:
+    target = repo / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text)
+    git("add", "-A", cwd=repo)
+    git("-c", "user.name=a", "-c", "user.email=a@a", "commit", "-qm", f"edit {path}", cwd=repo)
+
+
+def test_push_to_own_branch_reaches_upstream_and_opens_a_draft(proxy, tmp_path, upstream) -> None:
+    client, fake = proxy
+    repo, run = _clone(client, tmp_path)
+    _commit(repo, "web/app.js", "console.log(2)\n")
+    git("push", "-q", "origin", f"HEAD:refs/heads/{run['branch']}", cwd=repo)
+    assert (
+        git("rev-parse", run["branch"], cwd=upstream).strip()
+        == git("rev-parse", "HEAD", cwd=repo).strip()
+    )
+
+    wid = run["branch"][3:]
+    pr = client.post(f"/runs/{wid}/pull-request", json={"title": "Fix", "body": "Spec"})
+    assert pr.json() == {"number": 1, "url": "https://gh/pr/1", "draft": True}
+    assert fake.prs[0]["draft"] is True and fake.prs[0]["base"] == "main"
+    again = client.post(f"/runs/{wid}/pull-request", json={"title": "Fix v2", "body": "Spec"})
+    assert again.json()["number"] == 1 and len(fake.prs) == 1
+    assert fake.prs[0]["title"] == "Fix v2"
+
+
+def test_push_to_main_or_another_branch_is_refused(proxy, tmp_path, upstream) -> None:
+    client, _ = proxy
+    repo, _ = _clone(client, tmp_path)
+    _commit(repo, "web/app.js", "console.log(3)\n")
+    for ref in ("refs/heads/main", f"refs/heads/ai/{uuid4()}", "refs/tags/v1"):
+        result = try_git("push", "origin", f"HEAD:{ref}", cwd=repo)
+        assert result.returncode != 0
+        assert "may push only to" in result.stderr
+    assert "console.log(1)" in git("show", "main:web/app.js", cwd=upstream)
+
+
+def test_blocked_paths_are_refused(proxy, tmp_path, upstream) -> None:
+    client, _ = proxy
+    repo, run = _clone(client, tmp_path)
+    _commit(repo, ".github/ci.yml", "on: [push, pull_request]\n")
+    result = try_git("push", "origin", f"HEAD:refs/heads/{run['branch']}", cwd=repo)
+    assert result.returncode != 0
+    assert "need a human: .github/ci.yml" in result.stderr
+    assert try_git("rev-parse", "--verify", run["branch"], cwd=upstream).returncode != 0
+
+
+def test_credentials_are_checked(proxy, tmp_path) -> None:
+    client, _ = proxy
+    _, run = _clone(client, tmp_path)
+    bad = run["clone_url"].replace("http://", "http://x:wrong@")
+    assert try_git("ls-remote", bad, cwd=tmp_path).returncode != 0
+    assert try_git("ls-remote", run["clone_url"], cwd=tmp_path).returncode != 0
+    other = (
+        run["clone_url"].replace(REPO, "acme/other").replace("http://", f"http://x:{run['token']}@")
+    )
+    assert try_git("ls-remote", other, cwd=tmp_path).returncode != 0
+
+    assert client.delete(f"/runs/{run['branch'][3:]}").status_code == 204
+    revoked = run["clone_url"].replace("http://", f"http://x:{run['token']}@")
+    assert try_git("ls-remote", revoked, cwd=tmp_path).returncode != 0
+
+
+def test_admin_api_needs_the_admin_token(proxy) -> None:
+    client, _ = proxy
+    body = {"workitem_id": str(uuid4()), "repo": REPO}
+    assert (
+        client.post("/runs", json=body, headers={"Authorization": "Bearer nope"}).status_code == 401
+    )
+    assert (
+        client.post(f"/runs/{uuid4()}/pull-request", json={"title": "t", "body": ""}).status_code
+        == 404
+    )
+
+
+def test_pull_request_needs_a_push_first(proxy, tmp_path) -> None:
+    client, _ = proxy
+    _, run = _clone(client, tmp_path)
+    pr = client.post(f"/runs/{run['branch'][3:]}/pull-request", json={"title": "t", "body": ""})
+    assert pr.status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("path", "blocked"),
+    [
+        (".github/workflows/ci.yml", True),
+        ("package.json", True),
+        ("web/package.json", True),
+        ("web/js/config.js", True),
+        ("realtime/src/index.js", True),
+        ("install.sh", True),
+        ("scripts/x.sh", False),
+        ("web/js/app.js", False),
+        ("tests/app.spec.mjs", False),
+        (".env.local", True),
+        ("api/migrations/0001.sql", True),
+    ],
+)
+def test_rules_for_whiteboard(path: str, blocked: bool) -> None:
+    globs = blocked_globs(RULES, "r-baggioII/whiteabord")
+    assert bool(blocked_paths([path], globs)) is blocked

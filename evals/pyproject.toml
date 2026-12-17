@@ -3,7 +3,7 @@ name = "sfai-evals"
 version = "0.1.0"
 description = "Eval datasets and runners"
 requires-python = ">=3.12"
-dependencies = ["pyyaml>=6.0", "sfai-schemas"]
+dependencies = ["pyyaml>=6.0", "sfai-developer", "sfai-schemas"]
 
 [project.scripts]
 sfai-validate-dataset = "sfai_evals.validate:main"

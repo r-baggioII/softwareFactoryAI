@@ -7,9 +7,25 @@ from pathlib import Path
 from pydantic import BaseModel
 from pydantic.json_schema import models_json_schema
 
-from sfai_schemas import AuditEvent, Classification, Spec, WorkItem, WorkItemCreate
+from sfai_schemas import (
+    AgentRun,
+    AuditEvent,
+    Classification,
+    DeveloperResult,
+    Spec,
+    WorkItem,
+    WorkItemCreate,
+)
 
-EXPORTED: tuple[type[BaseModel], ...] = (Spec, Classification, WorkItem, WorkItemCreate, AuditEvent)
+EXPORTED: tuple[type[BaseModel], ...] = (
+    Spec,
+    Classification,
+    WorkItem,
+    WorkItemCreate,
+    AuditEvent,
+    DeveloperResult,
+    AgentRun,
+)
 
 
 def _drop_property_titles(node: object) -> None:

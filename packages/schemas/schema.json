@@ -41,6 +41,100 @@
       "title": "AcceptanceCriterion",
       "type": "object"
     },
+    "AgentKind": {
+      "enum": [
+        "developer",
+        "qa"
+      ],
+      "title": "AgentKind",
+      "type": "string"
+    },
+    "AgentRun": {
+      "description": "A row of ``agent_runs``.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "workitem_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "tenant_id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "agent": {
+          "$ref": "#/$defs/AgentKind"
+        },
+        "iteration": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "model_tier": {
+          "enum": [
+            "small",
+            "medium",
+            "frontier",
+            "classifier"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunOutcome"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeveloperResult"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cost_usd": {
+          "default": "0",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "workitem_id",
+        "tenant_id",
+        "agent",
+        "iteration",
+        "model_tier",
+        "started_at"
+      ],
+      "title": "AgentRun",
+      "type": "object"
+    },
     "AuditEvent": {
       "additionalProperties": false,
       "properties": {
@@ -146,12 +240,130 @@
       "title": "Complexity",
       "type": "string"
     },
+    "DeveloperResult": {
+      "additionalProperties": false,
+      "description": "The Developer Agent's output artifact.",
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/RunOutcome"
+        },
+        "branch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "commits": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "pr_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "changed_files": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "default": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": "0"
+          }
+        },
+        "classification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Classification"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "model_tier": {
+          "enum": [
+            "small",
+            "medium",
+            "frontier",
+            "classifier"
+          ],
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "outcome",
+        "model_tier"
+      ],
+      "title": "DeveloperResult",
+      "type": "object"
+    },
     "Risk": {
       "enum": [
         "low",
         "high"
       ],
       "title": "Risk",
+      "type": "string"
+    },
+    "RunOutcome": {
+      "description": "How a run ended. Only ``pushed`` leaves a branch for review.",
+      "enum": [
+        "pushed",
+        "no_changes",
+        "rejected",
+        "timed_out",
+        "budget_exceeded",
+        "error"
+      ],
+      "title": "RunOutcome",
       "type": "string"
     },
     "Spec": {
@@ -230,6 +442,53 @@
       ],
       "title": "SpecType",
       "type": "string"
+    },
+    "TestSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "passed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failures": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "passed",
+        "failed"
+      ],
+      "title": "TestSummary",
+      "type": "object"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd": {
+          "default": "0",
+          "type": "string"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
     },
     "WorkItem": {
       "properties": {

@@ -12,7 +12,15 @@ RUN apt-get update \
 COPY package.json package-lock.json /opt/sfai/deps/
 RUN cd /opt/sfai/deps && npm ci --no-fund --no-audit && npm cache clean --force
 
+# The coding agent. It talks to the LLM gateway only; see platform/sandbox-images/README.md.
+ARG OPENCODE_VERSION=1.19.6
+RUN npm install -g --no-fund --no-audit opencode-ai@${OPENCODE_VERSION} && npm cache clean --force
+
 ENV HOME=/work/home \
+    OPENCODE_DISABLE_AUTOUPDATE=1 \
+    OPENCODE_DISABLE_MODELS_FETCH=1 \
+    OPENCODE_DISABLE_LSP_DOWNLOAD=1 \
+    OPENCODE_DISABLE_DEFAULT_PLUGINS=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 

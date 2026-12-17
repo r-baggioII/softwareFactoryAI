@@ -7,6 +7,18 @@
 
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "AgentKind".
+ */
+export type AgentKind = "developer" | "qa";
+/**
+ * How a run ended. Only ``pushed`` leaves a branch for review.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "RunOutcome".
+ */
+export type RunOutcome = "pushed" | "no_changes" | "rejected" | "timed_out" | "budget_exceeded" | "error";
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Complexity".
  */
 export type Complexity = "S" | "M" | "L";
@@ -54,6 +66,69 @@ export interface AcceptanceCriterion {
   then: string;
 }
 /**
+ * A row of ``agent_runs``.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "AgentRun".
+ */
+export interface AgentRun {
+  id: string;
+  workitem_id: string;
+  tenant_id: string;
+  agent: AgentKind;
+  iteration: number;
+  model_tier: "small" | "medium" | "frontier" | "classifier";
+  outcome?: RunOutcome | null;
+  result?: DeveloperResult | null;
+  cost_usd?: string;
+  started_at: string;
+  finished_at?: string | null;
+}
+/**
+ * The Developer Agent's output artifact.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "DeveloperResult".
+ */
+export interface DeveloperResult {
+  outcome: RunOutcome;
+  branch?: string | null;
+  commits?: string[];
+  pr_url?: string | null;
+  summary?: string;
+  changed_files?: string[];
+  tests?: TestSummary | null;
+  usage?: Usage;
+  classification?: Classification | null;
+  model_tier: "small" | "medium" | "frontier" | "classifier";
+  error?: string | null;
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "TestSummary".
+ */
+export interface TestSummary {
+  passed: number;
+  failed: number;
+  failures?: string[];
+}
+export interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cost_usd?: string;
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "Classification".
+ */
+export interface Classification {
+  complexity: Complexity;
+  risk: Risk;
+  model_tier: "small" | "medium" | "frontier";
+  human_review_required: boolean;
+  rationale: string;
+}
+/**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "AuditEvent".
  */
@@ -74,17 +149,6 @@ export interface AuditEvent {
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
- * via the `definition` "Classification".
- */
-export interface Classification {
-  complexity: Complexity;
-  risk: Risk;
-  model_tier: "small" | "medium" | "frontier";
-  human_review_required: boolean;
-  rationale: string;
-}
-/**
- * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Spec".
  */
 export interface Spec {
@@ -100,6 +164,15 @@ export interface Spec {
   reproduction_steps?: string[];
   attachments?: string[];
   language?: string;
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "Usage".
+ */
+export interface Usage1 {
+  input_tokens?: number;
+  output_tokens?: number;
+  cost_usd?: string;
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema

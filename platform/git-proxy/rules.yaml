@@ -1,0 +1,29 @@
+# Paths an agent may never change (spec §7.8 and §11): CI, infrastructure, secrets,
+# dependency manifests and database migrations. A human makes those changes.
+# Globs match from the repository root; `**` matches any number of folders.
+blocked:
+  - ".github/**"
+  - "**/.env"
+  - "**/.env.*"
+  - "**/*.pem"
+  - "**/*.key"
+  - "**/Dockerfile"
+  - "**/docker-compose*.yml"
+  - "infra/**"
+  - "**/package.json"
+  - "**/package-lock.json"
+  - "**/yarn.lock"
+  - "**/pnpm-lock.yaml"
+  - "**/pyproject.toml"
+  - "**/uv.lock"
+  - "**/requirements*.txt"
+  - "**/migrations/**"
+
+repos:
+  r-baggioII/whiteabord:
+    blocked:
+      - "web/js/config.js"   # backend URL and keys
+      - "realtime/**"        # Cloudflare Worker: infrastructure
+      - "supabase/**"        # database schema and policies
+      - "vercel.json"        # deployment
+      - "*.sh"               # install and run scripts

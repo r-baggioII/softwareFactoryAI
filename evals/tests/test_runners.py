@@ -41,4 +41,3 @@ def test_setup_needs_exactly_one_match(tmp_path) -> None:
     target.write_text(f"{edit.old}\n{edit.old}\n")
     with pytest.raises(ValueError, match="2 times"):
         apply_setup(task, tmp_path)
-

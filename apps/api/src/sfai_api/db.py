@@ -85,6 +85,28 @@ class WorkItemRow(Base):
     )
 
 
+class AgentRunRow(Base):
+    """One agent run on a Work Item: tier, cost and what it handed back."""
+
+    __tablename__ = "agent_runs"
+    __table_args__ = (
+        CheckConstraint("agent IN ('developer', 'qa')", name="agent_runs_agent_check"),
+        Index("ix_agent_runs_tenant_workitem", "tenant_id", "workitem_id", "started_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
+    workitem_id: Mapped[UUID] = mapped_column(ForeignKey("work_items.id"))
+    agent: Mapped[str] = mapped_column(String(16))
+    iteration: Mapped[int]
+    model_tier: Mapped[str] = mapped_column(String(16))
+    outcome: Mapped[str | None] = mapped_column(String(32))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 @lru_cache
 def get_engine() -> Engine:
     return create_engine(get_settings().database_url.get_secret_value(), pool_pre_ping=True)

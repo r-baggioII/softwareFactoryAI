@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token demo schemas lint typecheck test check sandbox-image dataset-check
+.PHONY: help bootstrap up down classifier-up migrate seed api token demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -43,6 +43,9 @@ token: $(UV) ## Print a 12 hour development token for the demo tenant
 demo: ## Create a Work Item with curl and wait for its trace in Langfuse
 	@./scripts/demo-m0.sh
 
+demo-m1: ## M1: run the Developer Agent on the Specs in scripts/m1-specs (calls Gemini)
+	./scripts/demo-m1.sh
+
 schemas: $(UV) ## Regenerate the JSON Schema and TypeScript types
 	$(UV) run sfai-export-schemas packages/schemas/schema.json
 	cd packages/schemas && npm run -s generate && npm run -s typecheck
@@ -52,7 +55,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src apps/api/src evals/runners
+	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

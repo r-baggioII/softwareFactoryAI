@@ -4,8 +4,10 @@ Clients of a software factory ask for changes to their software by voice, and ge
 reviewed pull request.
 
 [PROJECT_SPEC.md](PROJECT_SPEC.md) describes the whole system. This repository is at
-**milestone M0, foundations**: the data contracts, an API that stores Work Items, tracing,
-the model gateway and an eval dataset. No agent writes code yet.
+**milestone M1, walking skeleton**: the data contracts, an API that stores Work Items, tracing,
+the model gateway, an eval dataset, and a Developer Agent that implements a Spec in an isolated
+container and opens a draft pull request through the Git proxy. There is no Expander,
+Classifier, QA Agent or Orchestrator yet.
 
 ## Start
 
@@ -17,6 +19,10 @@ You need Docker with Compose, Python 3.12, Node 22, `jq`, `make`, about 12 GB of
    ```
    GEMINI_API_KEY=...
    ```
+
+   For the Developer Agent, also add a fine-grained GitHub token limited to the target repo,
+   with Contents and Pull requests set to read and write (`SFAI_GITHUB_TOKEN=...`), and
+   optionally a [Groq](https://console.groq.com/keys) key (`GROQ_API_KEY=...`).
 
 2. Install, start the services and run the API:
 
@@ -54,6 +60,7 @@ Everything listens on this machine only. `make down` stops it and keeps the data
 | `make schemas` | Regenerates the TypeScript types after a change in `packages/schemas`. |
 | `make classifier-up` | Downloads (1.28 GB, once) and starts the local classifier model. |
 | `make sandbox-image` | Builds the target app's sandbox image. |
+| `make demo-m1` | Runs the Developer Agent on the Specs in `scripts/m1-specs` (calls Gemini). |
 | `make dataset-check` | Replays the eval tasks. See [evals](evals/README.md). |
 
 ## Where things are
@@ -62,8 +69,9 @@ Everything listens on this machine only. `make down` stops it and keeps the data
 | --- | --- |
 | [packages/schemas](packages/schemas) | Data contracts: Pydantic models and generated TypeScript |
 | [apps/api](apps/api) | FastAPI service |
+| [agents/developer](agents/developer) | Developer Agent: sandbox, OpenCode, tests, draft PR |
 | [evals](evals) | Eval dataset and its validator |
-| [platform](platform) | LiteLLM and Postgres settings, the target app's sandbox image |
+| [platform](platform) | LiteLLM and Postgres settings, the target app's sandbox image, the [Git proxy](platform/git-proxy) |
 | [docs/adr](docs/adr) | Decisions and their reasons |
 
 The client's software used for development is

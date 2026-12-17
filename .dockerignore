@@ -1,0 +1,13 @@
+# Images built from the repo root (git proxy, agents) need only sources and the lock.
+*
+!pyproject.toml
+!uv.lock
+!packages/schemas/pyproject.toml
+!packages/schemas/src
+!apps/api/pyproject.toml
+!evals/pyproject.toml
+!platform/git-proxy
+!agents
+**/__pycache__
+**/.pytest_cache
+**/tests

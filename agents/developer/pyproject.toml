@@ -1,0 +1,23 @@
+[project]
+name = "sfai-developer"
+version = "0.1.0"
+description = "Developer Agent: drives OpenCode in a sandbox and hands back a branch"
+requires-python = ">=3.12"
+dependencies = [
+  "httpx>=0.28",
+  "opentelemetry-api>=1.46",
+  "pydantic-settings>=2.16",
+  "sfai-api",
+  "sfai-git-proxy",
+  "sfai-schemas",
+]
+
+[project.scripts]
+sfai-dev-run = "sfai_developer.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sfai_developer"]

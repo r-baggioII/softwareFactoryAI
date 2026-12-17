@@ -1,0 +1,30 @@
+{
+  "repo": "r-baggioII/whiteabord",
+  "spec": {
+    "type": "feature",
+    "title": "Duplicar un tablero desde la lista",
+    "description": "Quiero poder hacer una copia de un tablero propio desde su tarjeta en la lista, para usarlo como plantilla sin tocar el original.",
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "when": "miro la tarjeta de un tablero propio",
+        "then": "tiene un botón «Duplicar» (atributo data-act=\"duplicate\") junto a los demás botones"
+      },
+      {
+        "id": "AC2",
+        "when": "hago clic en «Duplicar»",
+        "then": "aparece en la lista un tablero nuevo llamado «Copia de <nombre original>» con los mismos elementos"
+      },
+      {
+        "id": "AC3",
+        "then": "el tablero original no cambia"
+      },
+      {
+        "id": "AC4",
+        "then": "los tableros compartidos conmigo no tienen el botón"
+      }
+    ],
+    "affected_area": "Lista de tableros",
+    "language": "es"
+  }
+}

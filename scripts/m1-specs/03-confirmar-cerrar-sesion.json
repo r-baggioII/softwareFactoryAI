@@ -1,0 +1,31 @@
+{
+  "repo": "r-baggioII/whiteabord",
+  "spec": {
+    "type": "change",
+    "title": "Pedir confirmación antes de cerrar sesión desde el menú",
+    "description": "Desde el menú de la cuenta dentro de un tablero, a veces cierro sesión sin querer. Quiero que pregunte antes.",
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "given": "un tablero abierto",
+        "when": "elijo «Cerrar sesión» en el menú de la cuenta",
+        "then": "aparece el diálogo de confirmación de la app con el título «¿Cerrar sesión?»"
+      },
+      {
+        "id": "AC2",
+        "when": "confirmo",
+        "then": "se cierra la sesión y vuelvo a la pantalla de ingreso"
+      },
+      {
+        "id": "AC3",
+        "when": "cancelo",
+        "then": "sigo en el tablero con la sesión abierta"
+      }
+    ],
+    "out_of_scope": [
+      "El botón «Cerrar sesión» de la lista de tableros"
+    ],
+    "affected_area": "Menú de la cuenta en el editor",
+    "language": "es"
+  }
+}

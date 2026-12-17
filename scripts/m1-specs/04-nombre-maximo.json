@@ -1,0 +1,28 @@
+{
+  "repo": "r-baggioII/whiteabord",
+  "spec": {
+    "type": "bug",
+    "title": "Un tablero puede tener un nombre larguísimo que rompe la lista",
+    "description": "Si a un tablero se le pone un nombre muy largo, la tarjeta en la lista se deforma. El nombre debería tener como máximo 80 caracteres.",
+    "reproduction_steps": [
+      "Abrir un tablero",
+      "Pegar un texto de 300 caracteres en el nombre y presionar Enter",
+      "Volver a la lista: la tarjeta se ve rota"
+    ],
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "when": "escribo o pego en el nombre del tablero dentro del editor",
+        "then": "no se pueden ingresar más de 80 caracteres"
+      },
+      {
+        "id": "AC2",
+        "given": "un tablero guardado con un nombre de más de 80 caracteres",
+        "when": "lo abro",
+        "then": "el nombre se muestra cortado a 80 caracteres"
+      }
+    ],
+    "affected_area": "Editor: nombre del tablero",
+    "language": "es"
+  }
+}

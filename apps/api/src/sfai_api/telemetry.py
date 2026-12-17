@@ -15,11 +15,11 @@ logger = logging.getLogger(__name__)
 tracer = trace.get_tracer("sfai.api")
 
 
-def configure_telemetry(settings: Settings) -> TracerProvider:
+def configure_telemetry(settings: Settings, service_name: str = "sfai-api") -> TracerProvider:
     """Without Langfuse settings spans are still created, so trace ids stay valid."""
     provider = TracerProvider(
         resource=Resource.create(
-            {"service.name": "sfai-api", "deployment.environment.name": settings.environment}
+            {"service.name": service_name, "deployment.environment.name": settings.environment}
         )
     )
     if settings.langfuse_host and settings.langfuse_public_key and settings.langfuse_secret_key:

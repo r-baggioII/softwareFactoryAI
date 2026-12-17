@@ -31,12 +31,30 @@ model_list:
       api_key: local
       input_cost_per_token: 0
       output_cost_per_token: 0
+  # Groq free plan: 8k tokens per minute and 100 requests per day per model. Too small
+  # for the coding agent (its first prompt alone is ~6.5k tokens), fine for short
+  # structured calls. Used only as the classifier's fallback when the local model is off.
+  - model_name: classifier-cloud
+    litellm_params:
+      model: groq/openai/gpt-oss-20b
+      api_key: os.environ/GROQ_API_KEY
+      rpm: 25
+      tpm: 8000
+  - model_name: classifier-cloud
+    litellm_params:
+      model: groq/qwen/qwen3.8-27b
+      api_key: os.environ/GROQ_API_KEY
+      rpm: 25
+      tpm: 8000
 
 router_settings:
   # usage-based routing is what makes the router enforce rpm and tpm above.
   routing_strategy: usage-based-routing-v2
   optional_pre_call_checks: ["enforce_model_rate_limits"]
   num_retries: 0
+  # A fallback is one more call, not a retry loop: if the local classifier is down
+  # or busy, the request goes to Groq once.
+  fallbacks: [{"classifier": ["classifier-cloud"]}]
 
 litellm_settings:
   # Newer Gemini models reject temperature, which most clients send by default.
