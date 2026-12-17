@@ -1,0 +1,32 @@
+id: wb-019
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: 'y: redo, d: duplicate, a: selectAll,'
+  new: 'y: redo, d: duplicate,'
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Ctrl+A no selecciona todo el tablero
+  description: En el editor, Ctrl+A (Cmd+A en Mac) tendría que seleccionar todos los elementos del tablero, como
+    dice la ayuda y el menú contextual. No hace nada.
+  acceptance_criteria:
+  - id: AC1
+    then: Ctrl+A selecciona todos los elementos del tablero.
+  - id: AC2
+    then: Cmd+A hace lo mismo en Mac.
+  - id: AC3
+    then: Mientras se escribe en un texto, Ctrl+A sigue seleccionando el texto y no los elementos.
+  language: es
+  reproduction_steps:
+  - Abrir un tablero con varios elementos.
+  - Presionar Ctrl+A.
+  - No se selecciona nada.
+  affected_area: 'Editor: selección'

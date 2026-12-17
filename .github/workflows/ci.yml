@@ -73,4 +73,4 @@ jobs:
           echo "GEMINI_API_KEY=placeholder" > .env
           ./scripts/bootstrap-env.sh > /dev/null
           docker compose --profile classifier config --quiet
-      - run: shellcheck --severity=warning scripts/*.sh evals/runners/medusa/*.sh
+      - run: shellcheck --severity=warning scripts/*.sh

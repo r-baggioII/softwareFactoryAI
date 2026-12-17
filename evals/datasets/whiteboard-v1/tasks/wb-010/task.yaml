@@ -1,0 +1,32 @@
+id: wb-010
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: const nz = clamp(S.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+  new: const nz = S.zoom * factor;
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: El zoom no tiene límite
+  description: 'Con Ctrl++ o la rueda del mouse se puede acercar o alejar sin límite: el tablero se vuelve un punto
+    o un borrón y cuesta volver. El zoom tiene que quedar entre 10 % y 600 %.'
+  acceptance_criteria:
+  - id: AC1
+    then: Acercar nunca pasa de 600 %.
+  - id: AC2
+    then: Alejar nunca baja de 10 %.
+  - id: AC3
+    then: El indicador de zoom muestra el valor real.
+  language: es
+  reproduction_steps:
+  - Abrir un tablero.
+  - Presionar Ctrl++ veinte veces.
+  - El indicador muestra más de 600 %.
+  affected_area: 'Editor: zoom'

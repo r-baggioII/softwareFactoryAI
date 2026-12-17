@@ -1,0 +1,33 @@
+id: wb-011
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/backend.js
+  old: if (b.owner_id !== this.user.id && email !== this.user.email) throw
+  new: if (b.owner_id !== this.user.id && email === this.user.email) throw
+relevant_files:
+- web/js/backend.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: high
+spec:
+  type: bug
+  title: Una persona invitada puede quitar a otras de un tablero ajeno
+  description: 'En modo local, una persona invitada a un tablero puede quitarle el acceso a otras personas invitadas,
+    algo que solo puede hacer quien creó el tablero. Y al revés: no puede salir ella misma del tablero.'
+  acceptance_criteria:
+  - id: AC1
+    then: Quien creó el tablero puede quitar a cualquier persona invitada.
+  - id: AC2
+    then: Una persona invitada puede salir del tablero (quitarse a sí misma).
+  - id: AC3
+    then: Una persona invitada no puede quitar a otra; recibe el error «Solo quien creó el tablero puede quitar
+      personas.».
+  language: es
+  reproduction_steps:
+  - Crear un tablero con la cuenta A e invitar a B y a C.
+  - Ingresar como B y quitar a C desde «Compartir».
+  - C pierde el acceso.
+  affected_area: Compartir tableros

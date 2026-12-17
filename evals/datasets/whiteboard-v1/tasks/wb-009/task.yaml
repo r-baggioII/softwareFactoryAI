@@ -1,0 +1,31 @@
+id: wb-009
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: "      c.src = idmap[d.src] || null;\n      c.dst = idmap[d.dst] || null;"
+  new: "      c.src = d.src;\n      c.dst = d.dst;"
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Las flechas duplicadas siguen conectadas a las figuras originales
+  description: Al duplicar (Ctrl+D) o copiar y pegar figuras unidas por una flecha, la flecha nueva sigue enganchada
+    a las figuras originales en lugar de a las copias. Si se mueve la copia, su flecha se queda apuntando a las
+    originales.
+  acceptance_criteria:
+  - id: AC1
+    then: Una flecha duplicada junto con sus dos figuras conecta las dos copias.
+  - id: AC2
+    then: Una flecha duplicada sin sus figuras queda suelta, sin conectar a ninguna figura.
+  language: es
+  reproduction_steps:
+  - Crear dos rectángulos unidos por una flecha.
+  - Seleccionar todo y presionar Ctrl+D.
+  - 'Mover las copias: la flecha nueva sigue unida a las originales.'
+  affected_area: 'Editor: copiar y pegar'

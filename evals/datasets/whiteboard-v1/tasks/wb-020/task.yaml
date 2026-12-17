@@ -1,0 +1,26 @@
+id: wb-020
+kind: feature
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: '''0'': () => setZoom(1), ''1'': fitContent,'
+  new: '''1'': fitContent,'
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: feature
+  title: Atajo Ctrl+0 para volver al zoom 100 %
+  description: Queremos un atajo de teclado para volver rápido al tamaño real del tablero después de acercar o alejar.
+  acceptance_criteria:
+  - id: AC1
+    then: En el editor, Ctrl+0 (Cmd+0 en Mac) pone el zoom en 100 %.
+  - id: AC2
+    then: El indicador de zoom muestra 100 %.
+  - id: AC3
+    then: El zoom se hace alrededor del centro de la pantalla.
+  language: es

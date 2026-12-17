@@ -1,0 +1,33 @@
+id: wb-022
+kind: feature
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/shell.js
+  old: "    updateTrashCount();\n  }\n\n  async function updateTrashCount() {\n    const n = await backend.listTrash().then(list\
+    \ => list.length, () => 0);\n    $('#trash-count').textContent = n;\n    $('#trash-count').classList.toggle('hidden',\
+    \ !n);\n    $('#trash-link').title = n ? `${n} ${n === 1 ? 'tablero' : 'tableros'} en la papelera` : 'La papelera\
+    \ está vacía';\n  }\n"
+  new: '  }
+
+    '
+relevant_files:
+- web/js/shell.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: feature
+  title: Mostrar cuántos tableros hay en la papelera
+  description: En la lista de tableros, el enlace «Papelera» no dice si hay algo adentro. Queremos que muestre la
+    cantidad.
+  acceptance_criteria:
+  - id: AC1
+    then: El enlace Papelera muestra la cantidad de tableros en la papelera en el elemento con id trash-count.
+  - id: AC2
+    then: Si la papelera está vacía, trash-count queda oculto.
+  - id: AC3
+    then: El título del enlace dice «1 tablero en la papelera», «N tableros en la papelera» o «La papelera está
+      vacía».
+  language: es

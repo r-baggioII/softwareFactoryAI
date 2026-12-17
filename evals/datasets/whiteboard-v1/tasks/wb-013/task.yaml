@@ -1,0 +1,33 @@
+id: wb-013
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/model.js
+  old: 'it.h = it.fixed_h ? Math.max(it.h, th + 8) : th + 8;'
+  new: it.h = th + 8;
+relevant_files:
+- web/js/model.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Un cuadro de texto al que se le eligió la altura se achica solo
+  description: 'Los cuadros de texto libre se ajustan a la altura del texto, salvo que la persona les haya cambiado
+    la altura a mano: ahí tienen que mantenerla (si el texto no entra, crecen). Hoy se achican al alto del texto
+    apenas se edita el texto o se cambia el estilo.'
+  acceptance_criteria:
+  - id: AC1
+    then: Un cuadro de texto con altura elegida a mano conserva esa altura si el texto entra.
+  - id: AC2
+    then: Si el texto no entra, el cuadro crece lo necesario.
+  - id: AC3
+    then: Un cuadro de texto sin altura elegida se ajusta al texto.
+  language: es
+  reproduction_steps:
+  - Crear un texto libre y estirarlo hacia abajo.
+  - Cambiar el tamaño de letra.
+  - El cuadro vuelve a la altura del texto.
+  affected_area: 'Editor: texto'

@@ -1,0 +1,31 @@
+id: wb-001
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/backend.js
+  old: return USER_COLORS[h % USER_COLORS.length];
+  new: return USER_COLORS[h % (USER_COLORS.length - 1)];
+relevant_files:
+- web/js/backend.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: El violeta oscuro nunca aparece en los colores de tableros y personas
+  description: 'Cada tablero y cada persona conectada recibe un color de una paleta de 8 colores, elegido según
+    su id. El último color de la paleta (violeta oscuro, #5f3dc4) nunca se asigna, así que los demás colores se
+    repiten más de lo que deberían.'
+  acceptance_criteria:
+  - id: AC1
+    then: Los 8 colores de la paleta se pueden asignar.
+  - id: AC2
+    then: El mismo id recibe siempre el mismo color.
+  language: es
+  reproduction_steps:
+  - Crear muchos tableros nuevos.
+  - Mirar los colores de las miniaturas en la lista.
+  - El violeta oscuro no aparece nunca.
+  affected_area: Lista de tableros

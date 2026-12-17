@@ -1,23 +1,25 @@
 {
-  "repo": "r-baggioII/medusa",
+  "repo": "r-baggioII/whiteabord",
   "spec": {
-    "type": "bug",
-    "title": "Product media can be saved while images are still uploading",
-    "description": "When I add photos to a product and press Save before the upload finishes, the new photos are lost. Save should wait for the upload.",
+    "type": "feature",
+    "title": "Mostrar cuántos elementos tiene cada tablero",
+    "description": "En la lista de tableros quiero ver cuántos elementos tiene cada uno, para saber cuáles están vacíos sin abrirlos.",
     "acceptance_criteria": [
       {
         "id": "AC1",
-        "given": "an image is uploading in the product media form",
-        "when": "I look at the Save button",
-        "then": "it is disabled until the upload finishes"
+        "given": "un tablero con 3 elementos",
+        "when": "miro su tarjeta en la lista de tableros",
+        "then": "dice «3 elementos»"
+      },
+      {
+        "id": "AC2",
+        "given": "un tablero vacío",
+        "when": "miro su tarjeta",
+        "then": "dice «Vacío»"
       }
     ],
-    "reproduction_steps": [
-      "Open a product and edit its media",
-      "Add a large image",
-      "Press Save before the upload finishes"
-    ],
-    "out_of_scope": ["Changing the maximum image size"],
-    "affected_area": "Admin dashboard, product media form"
+    "out_of_scope": ["Contar elementos de tableros compartidos conmigo"],
+    "affected_area": "Lista de tableros",
+    "language": "es"
   }
 }

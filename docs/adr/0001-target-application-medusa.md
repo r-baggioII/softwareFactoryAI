@@ -1,6 +1,6 @@
 # 1. Medusa is the client's software
 
-Date: 2026-12-16 · Status: accepted
+Date: 2026-12-16 · Status: superseded by [ADR 7](0007-target-application-whiteboard.md)
 
 ## Context
 

@@ -1,0 +1,31 @@
+id: wb-002
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/backend.js
+  old: const displayName = (name, email) => (name && name.trim()) || String(email || '').split('@')[0];
+  new: const displayName = (name, email) => name || String(email || '').split('@')[0];
+relevant_files:
+- web/js/backend.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Un nombre con solo espacios deja a la persona sin nombre visible
+  description: Al registrarse, si el nombre se deja vacío se usa la parte del email antes de la arroba. Pero si
+    se escriben solo espacios, la cuenta queda con un nombre en blanco, y los espacios de los costados de un nombre
+    normal tampoco se quitan.
+  acceptance_criteria:
+  - id: AC1
+    then: Si el nombre tiene solo espacios, se usa la parte del email antes de la arroba.
+  - id: AC2
+    then: Los espacios al principio y al final del nombre se quitan.
+  language: es
+  reproduction_steps:
+  - Ir a Registrarse.
+  - Escribir tres espacios en Nombre, un email y una contraseña válidos.
+  - La lista de tableros muestra un nombre en blanco arriba a la derecha.
+  affected_area: Registro

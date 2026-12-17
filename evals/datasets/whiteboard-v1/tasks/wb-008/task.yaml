@@ -1,0 +1,33 @@
+id: wb-008
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: "    for (const it of S.items) {\n      if (it.type === 'connector' && (doomed.has(it.src) || doomed.has(it.dst)))\
+    \ doomed.add(it.id);\n    }\n"
+  new: ''
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Al borrar una figura, sus flechas quedan sueltas en el tablero
+  description: Si se borra una figura que tiene flechas conectadas, las flechas quedan en el tablero apuntando al
+    lugar donde estaba la figura. Deberían borrarse con ella.
+  acceptance_criteria:
+  - id: AC1
+    then: Al borrar una figura se borran las flechas que salen de ella o llegan a ella.
+  - id: AC2
+    then: Las flechas entre otras figuras no se tocan.
+  - id: AC3
+    then: Deshacer vuelve a traer la figura y sus flechas.
+  language: es
+  reproduction_steps:
+  - Crear dos rectángulos y unirlos con una flecha.
+  - Seleccionar uno y presionar Supr.
+  - La flecha sigue en el tablero.
+  affected_area: 'Editor: flechas'

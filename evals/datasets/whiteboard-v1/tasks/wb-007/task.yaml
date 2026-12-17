@@ -1,0 +1,30 @@
+id: wb-007
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: S.items = sel.concat(S.items.filter(it => !S.sel.has(it.id)));
+  new: S.items = S.items.filter(it => !S.sel.has(it.id)).concat(sel);
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Enviar al fondo trae los elementos al frente
+  description: «Enviar al fondo» (Ctrl+[ o el botón de la barra) tendría que dejar los elementos seleccionados detrás
+    de todos los demás, pero hace lo mismo que «Traer al frente».
+  acceptance_criteria:
+  - id: AC1
+    then: Los elementos seleccionados quedan detrás de todos los demás.
+  - id: AC2
+    then: Entre ellos conservan el orden que tenían.
+  language: es
+  reproduction_steps:
+  - Crear dos rectángulos superpuestos.
+  - Seleccionar el de arriba y presionar Ctrl+[.
+  - Sigue arriba.
+  affected_area: 'Editor: orden'

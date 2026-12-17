@@ -1,0 +1,50 @@
+id: wb-021
+kind: feature
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/index.html
+  old: "\n      <button class=\"ghost danger-ghost\" id=\"empty-trash-btn\">Vaciar papelera</button>"
+  new: ''
+- file: web/js/shell.js
+  old: '    $(''#empty-trash-btn'').classList.add(''hidden'');
+
+    '
+  new: ''
+- file: web/js/shell.js
+  old: '    $(''#empty-trash-btn'').classList.toggle(''hidden'', !trashList.length);
+
+    '
+  new: ''
+- file: web/js/shell.js
+  old: "      if (e.target.closest('#empty-trash-btn')) {\n        const n = trashList.length;\n        const ok\
+    \ = await ask({\n          title: '¿Vaciar la papelera?',\n          body: `Se van a eliminar definitivamente\
+    \ ${n === 1 ? 'el tablero' : `los ${n} tableros`} de la papelera, para vos y para todas las personas que tenían\
+    \ acceso. Esto no se puede deshacer.`,\n          ok: 'Vaciar papelera', danger: true,\n        });\n      \
+    \  if (!ok) return;\n        for (const b of trashList) await backend.deleteBoard(b.id);\n        await route();\n\
+    \        snackbar('La papelera quedó vacía.');\n        return;\n      }\n"
+  new: ''
+relevant_files:
+- web/index.html
+- web/js/shell.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: M
+  risk: low
+spec:
+  type: feature
+  title: Botón para vaciar la papelera
+  description: Hoy los tableros de la papelera se pueden eliminar definitivamente de a uno. Queremos un botón «Vaciar
+    papelera» en la pantalla de la papelera para eliminarlos todos juntos.
+  acceptance_criteria:
+  - id: AC1
+    then: La pantalla de la papelera tiene un botón «Vaciar papelera» con id empty-trash-btn, visible solo cuando
+      hay tableros en la papelera.
+  - id: AC2
+    then: Antes de vaciar, se pide confirmación con el diálogo de confirmación de la app (botones confirm-ok y confirm-cancel).
+  - id: AC3
+    then: Al confirmar, se eliminan definitivamente todos los tableros de la papelera y se muestra «La papelera
+      quedó vacía.».
+  - id: AC4
+    then: Al cancelar, no se elimina nada.
+  language: es

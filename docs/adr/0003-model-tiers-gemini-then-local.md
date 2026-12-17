@@ -30,7 +30,7 @@ owner's decision takes precedence.
 - LiteLLM reports what each call would cost at paid prices, so budgets can be tested even
   though nothing is charged.
 - **Google may use free tier content to improve its products.** That is acceptable for
-  Medusa, which is public. It is not acceptable for a real client's code.
+  whiteboard, which is public. It is not acceptable for a real client's code.
 - An agent makes many calls per task, so the daily quota may allow only a few M1 runs a day.
 - This laptop has no usable GPU. A local model able to do the Developer Agent's work needs
   other hardware.

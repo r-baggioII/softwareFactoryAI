@@ -1,0 +1,30 @@
+id: wb-024
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: '    pasteData(selectionData(), 24);'
+  new: '    pasteData(selectionData(), 0);'
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Duplicar deja la copia exactamente encima del original
+  description: Al duplicar (Ctrl+D o el botón de la barra), la copia queda justo encima del original y parece que
+    no pasó nada. Hay que arrastrarla para darse cuenta de que existe.
+  acceptance_criteria:
+  - id: AC1
+    then: La copia queda corrida 24 píxeles a la derecha y 24 hacia abajo respecto del original.
+  - id: AC2
+    then: La copia queda seleccionada y el original no.
+  language: es
+  reproduction_steps:
+  - Crear un rectángulo y seleccionarlo.
+  - Presionar Ctrl+D.
+  - No se ve ningún cambio, pero al moverlo aparece el original debajo.
+  affected_area: 'Editor: copiar y pegar'

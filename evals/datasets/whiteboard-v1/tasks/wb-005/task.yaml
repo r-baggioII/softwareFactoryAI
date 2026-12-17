@@ -1,0 +1,30 @@
+id: wb-005
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/app.js
+  old: "    for (const it of sel) delete it.group;\n    commit();\n    toast('Grupo separado');"
+  new: "    delete sel[0].group;\n    commit();\n    toast('Grupo separado');"
+relevant_files:
+- web/js/app.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Desagrupar deja agrupados a los demás elementos
+  description: Con un grupo seleccionado, Ctrl+Shift+G tiene que separarlo. Hoy solo sale del grupo el primer elemento;
+    los demás siguen agrupados entre sí.
+  acceptance_criteria:
+  - id: AC1
+    then: Después de desagrupar, ninguno de los elementos seleccionados pertenece a un grupo.
+  - id: AC2
+    then: Deshacer vuelve a dejar el grupo como estaba.
+  language: es
+  reproduction_steps:
+  - Agrupar tres rectángulos con Ctrl+G.
+  - Seleccionar el grupo y presionar Ctrl+Shift+G.
+  - 'Hacer clic en uno de los dos últimos: se siguen seleccionando juntos.'
+  affected_area: 'Editor: grupos'

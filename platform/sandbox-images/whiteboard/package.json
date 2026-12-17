@@ -1,0 +1,8 @@
+{
+  "name": "sfai-whiteboard-deps",
+  "private": true,
+  "description": "Test dependencies of the target repo, installed in the sandbox image.",
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

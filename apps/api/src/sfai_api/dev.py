@@ -12,7 +12,7 @@ from sfai_api.settings import Settings, get_settings
 
 DEMO_TENANT_ID = UUID("00000000-0000-4000-8000-000000000001")
 DEMO_USER_ID = UUID("00000000-0000-4000-8000-000000000002")
-DEMO_REPO = "r-baggioII/medusa"
+DEMO_REPO = "r-baggioII/whiteabord"
 
 
 def make_token(
@@ -46,7 +46,7 @@ def seed(session: Session) -> None:
                 tenant_id=DEMO_TENANT_ID,
                 full_name=DEMO_REPO,
                 default_branch="develop",
-                test_command="yarn test",
+                test_command="npx playwright test",
             )
         )
     session.commit()

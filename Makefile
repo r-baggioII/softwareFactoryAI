@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token demo schemas lint typecheck test check dataset-check
+.PHONY: help bootstrap up down classifier-up migrate seed api token demo schemas lint typecheck test check sandbox-image dataset-check
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -59,5 +59,8 @@ test: $(UV) ## Run the tests (needs `make up`)
 
 check: lint typecheck test ## Everything CI runs on Python code
 
-dataset-check: $(UV) ## Replay every eval task: hidden tests must fail before the fix and pass after
+sandbox-image: ## Build the target app's sandbox image
+	docker build -t sfai/whiteboard-sandbox:dev platform/sandbox-images/whiteboard
+
+dataset-check: $(UV) ## Replay every eval task: hidden tests must fail after setup and pass at the base commit
 	$(UV) run sfai-validate-dataset $(ARGS)

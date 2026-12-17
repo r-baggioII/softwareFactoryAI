@@ -1,0 +1,30 @@
+id: wb-014
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/util.js
+  old: if (b64.startsWith('PHN2') || b64.startsWith('PD94')) return 'image/svg+xml';
+  new: if (b64.startsWith('PHN2')) return 'image/svg+xml';
+relevant_files:
+- web/js/util.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Las imágenes SVG que empiezan con la declaración XML no se ven
+  description: 'Al pegar o insertar un SVG que empieza con «<?xml ...?>», la imagen no se muestra: se la trata como
+    PNG. Los SVG que empiezan directamente con «<svg» sí andan.'
+  acceptance_criteria:
+  - id: AC1
+    then: Un SVG que empieza con la declaración XML se reconoce como image/svg+xml.
+  - id: AC2
+    then: Los demás formatos se siguen reconociendo igual.
+  language: es
+  reproduction_steps:
+  - Exportar un SVG desde un editor de gráficos (empieza con <?xml).
+  - Insertarlo en un tablero.
+  - Aparece un recuadro vacío.
+  affected_area: 'Editor: imágenes'

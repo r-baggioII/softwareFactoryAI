@@ -1,31 +1,35 @@
 # 6. How the eval dataset is built
 
-Date: 2026-12-16 · Status: accepted
+Date: 2026-12-17 · Status: accepted (replaces the Medusa version of 2026-12-16)
 
 ## Context
 
 The spec (§15) asks for 20 to 30 closed issues with a base commit, a Spec, a test command and
-the hidden tests of the real fix.
+the hidden tests of the real fix. The target app (ADR 7) has no issue history.
 
 ## Decision
 
-- One YAML file per task in `evals/datasets/medusa-v1`. Hidden tests are not copied: the file
-  names them and the runner takes them from the fix commit.
-- A task counts only if `make dataset-check` proves it in a container: with the hidden tests
-  added, the base commit fails, and the real fix passes. `expected.json` records which tests
-  change from failing to passing.
-- Specs are written in a client's words. They describe what is seen and what is expected, and
-  never the cause, a file or the fix. A test enforces part of this.
-- Tasks whose hidden tests import a file created by the fix were rejected, because no agent
-  could pass them from the Spec.
-- Labels: `S` is one small spot, `M` is new logic or several files. Risk is `high` for
-  payments, prices charged, refunds and authentication.
+- **Tasks are synthetic.** Each one starts from a real commit, and its `setup` edits break
+  something (a bug) or take a feature out. The untouched commit is the reference solution.
+  This is the injected-bug method the spec already plans for the QA Agent's eval.
+- One folder per task in `evals/datasets/whiteboard-v1/tasks`: `task.yaml` (setup, Spec,
+  labels, relevant files) and the hidden tests. `dataset.yaml` names the repo and the image.
+- A task counts only if `make dataset-check` proves it in the sandbox: the hidden tests pass at
+  the base commit, at least one fails after setup, and the repo's own tests still pass after
+  setup, so the problem can only be found from the Spec. `expected.json` records the result.
+- **Agents never see the setup.** The runner exports the commit without history, applies the
+  setup and makes a single new commit, so `git log` shows nothing.
+- Specs are in Spanish, like the app. They describe what is seen and what is expected, never the
+  cause or a file. Features name the element ids or texts the tests look for, as a client's
+  design would.
+- Labels: `S` is one small spot, `M` is several places. Risk is `high` for authentication,
+  permissions and injection.
 
 ## Consequences
 
-- Agents must work on a clone without the fix commit. The fork's history contains every
-  solution, so the M1 runner must not give agents access to it.
-- The dataset has no `L` tasks. Large features rarely come with one clean hidden test, so
-  they need another kind of eval.
-- These fixes are public and from late 2026. A model trained later may have seen them.
-- Specs and labels were written by Claude from the issue text. A person should review them.
+- 24 tasks: 20 bugs and 4 features, in the editor, the board list, sharing and accounts.
+- Synthetic bugs are cleaner than real ones: one cause, one place. Resolve rates will be higher
+  than on real issues, so compare pipelines with each other, not with published benchmarks.
+- No `L` tasks: large features rarely come with one clean hidden test.
+- Hidden tests use the app's globals. A correct fix that renames them would fail.
+- Specs, labels and tests were written by Claude. A person should review them.

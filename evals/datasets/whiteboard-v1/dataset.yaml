@@ -1,0 +1,5 @@
+# Target repo and toolchain shared by every task of this dataset.
+repo: r-baggioII/whiteabord
+clone_url: https://github.com/r-baggioII/whiteabord.git
+image: sfai/whiteboard-sandbox:dev
+test_command: npx playwright test

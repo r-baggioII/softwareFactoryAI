@@ -1,0 +1,39 @@
+id: wb-023
+kind: feature
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/shell.js
+  old: "        ${owner ? `<button class=\"icon-btn\" data-act=\"rename\" title=\"Cambiar nombre\"><svg viewBox=\"\
+    0 0 24 24\"><path d=\"M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4\"/></svg></button>\n        <button class=\"icon-btn\"\
+    \ data-act=\"share\""
+  new: '        ${owner ? `<button class="icon-btn" data-act="share"'
+- file: web/js/shell.js
+  old: "      if (act.dataset.act === 'rename') {\n        const t = prompt('Nombre del tablero', title);\n    \
+    \    if (t == null || !t.trim()) return;\n        await backend.saveBoard(id, { title: t.trim() });\n      }\
+    \ else if (act.dataset.act === 'delete') {"
+  new: '      if (act.dataset.act === ''delete'') {'
+relevant_files:
+- web/js/shell.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: M
+  risk: low
+spec:
+  type: feature
+  title: Cambiar el nombre de un tablero desde la lista
+  description: Hoy el nombre de un tablero solo se puede cambiar abriéndolo. Queremos poder cambiarlo desde su tarjeta
+    en la lista de tableros.
+  acceptance_criteria:
+  - id: AC1
+    then: Cada tarjeta de un tablero propio tiene un botón con data-act="rename" y título «Cambiar nombre», junto
+      a Compartir y Eliminar.
+  - id: AC2
+    then: El botón pide el nombre nuevo con un cuadro de texto del navegador (prompt) que trae el nombre actual.
+  - id: AC3
+    then: El nombre nuevo se guarda sin espacios a los costados y la lista se actualiza.
+  - id: AC4
+    then: Si se cancela o se deja vacío, el nombre no cambia.
+  - id: AC5
+    then: Los tableros compartidos conmigo no tienen este botón.
+  language: es

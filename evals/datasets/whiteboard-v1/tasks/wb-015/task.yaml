@@ -1,0 +1,31 @@
+id: wb-015
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/shell.js
+  old: "<div class=\"card-title\">${esc(b.title || 'Sin título')}</div>\n        <div class=\"card-meta\">${owner"
+  new: "<div class=\"card-title\">${b.title || 'Sin título'}</div>\n        <div class=\"card-meta\">${owner"
+relevant_files:
+- web/js/shell.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: high
+spec:
+  type: bug
+  title: El nombre de un tablero puede inyectar HTML en la lista de tableros
+  description: Si un tablero se llama, por ejemplo, «<img src=x onerror=alert(1)>», la lista de tableros interpreta
+    el nombre como HTML y ejecuta el código. Como los tableros se comparten, una persona invitada puede ejecutar
+    código en la sesión de otra.
+  acceptance_criteria:
+  - id: AC1
+    then: El nombre de un tablero se muestra tal cual, como texto.
+  - id: AC2
+    then: Un nombre con HTML no crea elementos ni ejecuta código en la lista de tableros.
+  language: es
+  reproduction_steps:
+  - Crear un tablero y ponerle de nombre <img src=x onerror=alert(1)>.
+  - Volver a la lista de tableros.
+  - Aparece una alerta.
+  affected_area: Lista de tableros

@@ -1,4 +1,9 @@
-"""Eval dataset format: one YAML file per task, built from a real closed issue."""
+"""Eval dataset format.
+
+The target repo has no issue history, so tasks are synthetic: each one starts from a
+real commit and ``setup`` either breaks something (a bug) or takes a feature out. The
+untouched commit is the reference solution, and the hidden tests check the Spec.
+"""
 
 import json
 from pathlib import Path
@@ -13,7 +18,7 @@ Sha = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
 
 
 class Labels(BaseModel):
-    """Expected Classifier output. ``complexity`` describes the real fix."""
+    """Expected Classifier output for the change that solves the task."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -21,29 +26,39 @@ class Labels(BaseModel):
     risk: Risk
 
 
-class HiddenTests(BaseModel):
-    """Tests from the real fix. They are never shown to an agent."""
+class SetupEdit(BaseModel):
+    """Replace ``old``, which must occur exactly once in ``file``, with ``new``."""
 
     model_config = ConfigDict(extra="forbid")
 
-    runner: Literal["jest", "vitest"]
-    files: Annotated[list[str], Field(min_length=1)]
-    fixtures: list[str] = []
+    file: str
+    old: Annotated[str, StringConstraints(min_length=1)]
+    new: str
 
 
 class EvalTask(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    id: str
-    issue: int
-    pull_request: int
+    id: Annotated[str, StringConstraints(pattern=r"^[a-z]+-[0-9]{3}$")]
+    kind: Literal["bug", "feature"]
     base_commit: Sha
-    fix_commit: Sha
-    package: str
+    setup: Annotated[list[SetupEdit], Field(min_length=1)]
     relevant_files: Annotated[list[str], Field(min_length=1)]
-    hidden_tests: HiddenTests
+    hidden_tests: Annotated[list[str], Field(min_length=1)]
     labels: Labels
     spec: Spec
+
+    def hidden_test_paths(self, dataset: str) -> list[Path]:
+        return [DATASETS / dataset / "tasks" / self.id / name for name in self.hidden_tests]
+
+
+class Target(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    repo: str
+    clone_url: str
+    image: str
+    test_command: str
 
 
 class Expected(BaseModel):
@@ -53,8 +68,12 @@ class Expected(BaseModel):
     pass_to_pass: list[str]
 
 
+def load_target(name: str) -> Target:
+    return Target.model_validate(yaml.safe_load((DATASETS / name / "dataset.yaml").read_text()))
+
+
 def load_tasks(name: str) -> list[EvalTask]:
-    paths = sorted((DATASETS / name).glob("*.yaml"))
+    paths = sorted((DATASETS / name / "tasks").glob("*/task.yaml"))
     return [EvalTask.model_validate(yaml.safe_load(path.read_text())) for path in paths]
 
 

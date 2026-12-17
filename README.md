@@ -53,6 +53,7 @@ Everything listens on this machine only. `make down` stops it and keeps the data
 | `make check` | Lint, type check and tests. The tests need `make up`. |
 | `make schemas` | Regenerates the TypeScript types after a change in `packages/schemas`. |
 | `make classifier-up` | Downloads (1.28 GB, once) and starts the local classifier model. |
+| `make sandbox-image` | Builds the target app's sandbox image. |
 | `make dataset-check` | Replays the eval tasks. See [evals](evals/README.md). |
 
 ## Where things are
@@ -62,9 +63,10 @@ Everything listens on this machine only. `make down` stops it and keeps the data
 | [packages/schemas](packages/schemas) | Data contracts: Pydantic models and generated TypeScript |
 | [apps/api](apps/api) | FastAPI service |
 | [evals](evals) | Eval dataset and its validator |
-| [platform](platform) | LiteLLM and Postgres settings, sandbox image |
+| [platform](platform) | LiteLLM and Postgres settings, the target app's sandbox image |
 | [docs/adr](docs/adr) | Decisions and their reasons |
 
-The client's software used for development is a fork of Medusa,
-[r-baggioII/medusa](https://github.com/r-baggioII/medusa). Parts of Medusa are not open source;
-read [ADR 1](docs/adr/0001-target-application-medusa.md) before running more of it.
+The client's software used for development is
+[r-baggioII/whiteabord](https://github.com/r-baggioII/whiteabord), a collaborative whiteboard. Its
+web version runs with no backend in local mode, which is how sandboxes test it and how previews
+serve it. See [ADR 7](docs/adr/0007-target-application-whiteboard.md).

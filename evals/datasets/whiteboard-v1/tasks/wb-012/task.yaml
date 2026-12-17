@@ -1,0 +1,31 @@
+id: wb-012
+kind: bug
+base_commit: c46c17ea9548c975a058a63795b7eefaad821250
+setup:
+- file: web/js/model.js
+  old: 'ind: i === 0 ? 0 : ind, bullet: i === 0 ? ind : 0,'
+  new: 'ind: 0, bullet: i === 0 ? ind : 0,'
+relevant_files:
+- web/js/model.js
+hidden_tests:
+- hidden.spec.mjs
+labels:
+  complexity: S
+  risk: low
+spec:
+  type: bug
+  title: Las líneas que siguen a una viñeta no quedan alineadas con su texto
+  description: Cuando un párrafo con viñeta (•) no entra en una línea y se corta, las líneas siguientes empiezan
+    debajo de la viñeta en lugar de quedar alineadas con el texto del primer renglón.
+  acceptance_criteria:
+  - id: AC1
+    then: En un párrafo con viñeta, las líneas que siguen a la primera tienen la misma sangría que el ancho de la
+      viñeta.
+  - id: AC2
+    then: Los párrafos sin viñeta no tienen sangría.
+  language: es
+  reproduction_steps:
+  - Crear una nota y escribir un texto largo.
+  - Convertirlo en lista con viñetas.
+  - Las líneas cortadas empiezan debajo del punto.
+  affected_area: 'Editor: texto'
