@@ -36,6 +36,14 @@ NIM models go through LiteLLM's generic OpenAI-compatible client (`openai/<model
 NIM's base URL), so tool definitions pass through untouched. Their price is set to 0: the
 free tier costs nothing, and budgets in LiteLLM therefore only bind Gemini.
 
+Applied and checked on 2026-12-18, one short request per tier: `small` was served by
+Gemini (3 s), `medium` by the owner's GPU (0.8 s), `frontier` by Kimi (21 s). Five
+`small` requests in a row: the router sent the third request of that minute and every later
+one to Nemotron Super, with no 429 from Gemini, and went back to Gemini a minute later. So
+Gemini takes about 2 requests a minute here, not the 5 set as `rpm`: the router seems to
+count each call more than once. Raising Gemini's `rpm` would use more of its free quota;
+it was left as is.
+
 ## Consequences
 
 - A request to `small` may be served by either model, and an OpenCode session may switch

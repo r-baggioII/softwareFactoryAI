@@ -1,7 +1,6 @@
 # Project status
 
-Last updated 2026-12-18, at the end of M2. One thing was still open when this was written:
-see "In flight" below. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
+Last updated 2026-12-18, at the end of M2. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
 and the [ADRs](adr/), which win where they differ from the spec.
 
 ## Where the project is
@@ -105,13 +104,6 @@ CI (`.github/workflows/ci.yml`) runs lint, types, tests, the schema check, the C
 and the Expander and Classifier evals on local models (gates: recall@3 ≥ 0.75, high-risk
 recall 1.0).
 
-## In flight on 2026-12-18
-
-- **ADR 10's tiers are committed but not applied.** The running LiteLLM still has the
-  previous config, so as not to change models under the comparison. To apply:
-  `docker compose up -d litellm`, then call each tier once and check that a request
-  over Gemini's `rpm` is served by the `order: 2` deployment.
-
 ## Known issues and loose ends
 
 - The first index of a repo takes ~30 minutes (CPU embeddings, ~150–200 tokens/s). Later
@@ -120,6 +112,8 @@ recall 1.0).
   retries and vectors are stored per batch, so no work is lost.
 - The Expander ranks generic files (`index.html`, `README.md`) too high on some tasks.
 - Costs of free models are recorded as 0; compare tiers by tokens.
+- LiteLLM sends `small` to NIM after about 2 Gemini requests a minute, not the 5 set as
+  `rpm` (ADR 10).
 - The NIM free tier is uneven (overloaded, slow first answers); its quotas are unknown.
 - Spec §15 wants eval results stored in Langfuse datasets: they are files in
   `evals/reports/` for now.
