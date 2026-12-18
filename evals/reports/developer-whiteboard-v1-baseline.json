@@ -1,0 +1,458 @@
+[
+  {
+    "task": "wb-001",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 111.4,
+    "input_tokens": 15882,
+    "output_tokens": 2204,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-002",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 163.1,
+    "input_tokens": 8621,
+    "output_tokens": 2821,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-003",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 105.6,
+    "input_tokens": 14706,
+    "output_tokens": 1887,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-004",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 598.8,
+    "input_tokens": 79136,
+    "output_tokens": 23702,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-005",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 733.2,
+    "input_tokens": 37676,
+    "output_tokens": 27895,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-006",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 163.3,
+    "input_tokens": 11725,
+    "output_tokens": 3784,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-007",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 436.5,
+    "input_tokens": 25368,
+    "output_tokens": 14591,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-008",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 533.1,
+    "input_tokens": 41140,
+    "output_tokens": 18457,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-009",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 449.5,
+    "input_tokens": 33077,
+    "output_tokens": 13845,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-010",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 217.2,
+    "input_tokens": 30139,
+    "output_tokens": 6738,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-011",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 125.8,
+    "input_tokens": 14953,
+    "output_tokens": 2837,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-012",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 138.2,
+    "input_tokens": 17030,
+    "output_tokens": 3721,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-013",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 428.0,
+    "input_tokens": 23518,
+    "output_tokens": 15082,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-014",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 402.7,
+    "input_tokens": 17248,
+    "output_tokens": 13954,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-015",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 177.3,
+    "input_tokens": 14605,
+    "output_tokens": 4888,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-016",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 204.7,
+    "input_tokens": 25368,
+    "output_tokens": 5097,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-017",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 380.9,
+    "input_tokens": 20830,
+    "output_tokens": 5275,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-018",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 249.5,
+    "input_tokens": 19042,
+    "output_tokens": 9080,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-019",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 197.8,
+    "input_tokens": 17584,
+    "output_tokens": 4160,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-020",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 183.0,
+    "input_tokens": 17798,
+    "output_tokens": 5655,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-021",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 584.6,
+    "input_tokens": 31328,
+    "output_tokens": 17397,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-022",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 244.7,
+    "input_tokens": 38764,
+    "output_tokens": 8432,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-023",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 1099.1,
+    "input_tokens": 74364,
+    "output_tokens": 23881,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  },
+  {
+    "task": "wb-024",
+    "mode": "baseline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 232.7,
+    "input_tokens": 25417,
+    "output_tokens": 6415,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [],
+    "error": null
+  }
+]

@@ -4,7 +4,7 @@ Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before any task; §20 has the working ru
 since are in `docs/adr/`, and they win where they differ from the spec. [docs/status.md](docs/status.md)
 says what is built, what is in flight and what comes next.
 
-**Current milestone: M2 built; its baseline-vs-pipeline report waits for the coding model.** Do not build later milestones early.
+**Current milestone: M2 done; M3 is next.** Do not build later milestones early.
 
 ## Commands
 

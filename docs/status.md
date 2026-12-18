@@ -1,7 +1,7 @@
 # Project status
 
-Last updated 2026-12-18, at the end of M2. Two things were still running when this was
-written: see "In flight" below. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
+Last updated 2026-12-18, at the end of M2. One thing was still open when this was written:
+see "In flight" below. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
 and the [ADRs](adr/), which win where they differ from the spec.
 
 ## Where the project is
@@ -95,10 +95,11 @@ required, no force push). Open there:
 | --- | --- | --- |
 | Expander, 24 tasks | recall@1 0.60, @3 0.83, @5 0.92 | `evals/reports/expander-whiteboard-v1.md` |
 | Classifier, 24 tasks | complexity 0.83–0.88, risk 0.92, high-risk recall 1.0, no under-estimation | `evals/reports/classifier-whiteboard-v1.md` |
-| Developer, baseline vs. pipeline | see below | `evals/reports/developer-whiteboard-v1.md` |
+| Developer, baseline vs. pipeline (Qwen4 as `small`, 24 tasks each) | both 24/24 resolved; pipeline uses ~10 % fewer input tokens, same time | `evals/reports/developer-whiteboard-v1.md` |
 
-The baseline-vs-pipeline comparison was running on 2026-12-18 (see "In flight"). Its first
-9 baseline tasks: 7 resolved, 2 lost to a harness bug (fixed since, see below).
+The comparison ran both modes on the owner's Qwen4 with the pipeline capped at `small`, so
+it measures the Expander only. Every task was resolved in both modes: the dataset is too
+easy for this model to show a difference in resolve rate. Details in ADR 9.
 
 CI (`.github/workflows/ci.yml`) runs lint, types, tests, the schema check, the Compose check,
 and the Expander and Classifier evals on local models (gates: recall@3 ≥ 0.75, high-risk
@@ -106,16 +107,6 @@ recall 1.0).
 
 ## In flight on 2026-12-18
 
-- **Developer comparison.** `make eval-developer ARGS="--allow-model-calls --mode both
-  --tier small --max-tier small"`, 24 tasks × 2 modes, ~7 min a task. It started while
-  `small` was the owner's Qwen4 (the config before ADR 10), so it compares the two modes on
-  that one model: the cascade cannot run (no higher tier allowed) and the difference
-  measured is mostly the Expander's context. Results land in
-  `evals/reports/developer-whiteboard-v1-{baseline,pipeline}.json`; rebuild the report with
-  `make eval-developer ARGS="--report-only"`. Tasks that ended in `error` after 62 s hit the
-  OpenCode readiness bug fixed in `opencode.py` (a hung probe used the whole wait): rerun
-  them with `--task`. If the run died, rerun the missing tasks the same way, with the
-  LiteLLM config of that time (`small` = `openai/qwen4` on `REMOTE_LLM_URL`).
 - **ADR 10's tiers are committed but not applied.** The running LiteLLM still has the
   previous config, so as not to change models under the comparison. To apply:
   `docker compose up -d litellm`, then call each tier once and check that a request
@@ -132,7 +123,11 @@ recall 1.0).
 - The NIM free tier is uneven (overloaded, slow first answers); its quotas are unknown.
 - Spec §15 wants eval results stored in Langfuse datasets: they are files in
   `evals/reports/` for now.
-- The dataset is small and lopsided (22 of 24 tasks are complexity S; the labels are ours).
+- The dataset is small, lopsided (22 of 24 tasks are complexity S; the labels are ours) and
+  too easy: plain OpenCode on Qwen4 resolves all of it. M3+ needs harder tasks to measure
+  the pipeline, the Classifier's routing and the cascade.
+- The owner's GPU server is one machine: it went down once during the comparison. ADR 10
+  gives `medium` a NIM fallback for that.
 - `sfai-dev-run` drives the Work Item's states itself; the Orchestrator owns them from M3.
 
 ## Next: M3 (spec §19)

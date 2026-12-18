@@ -83,11 +83,30 @@ below sending everything to `frontier`. The model alone gets risk right in 0.83:
 add the rest, and also flag two low-risk tasks (sign-up with a password; boards shared with
 me), which only costs a human review.
 
+Developer, baseline vs. pipeline, 24 tasks each (`evals/reports/developer-whiteboard-v1.md`).
+Both modes ran on one model, the owner's Qwen4 on their GPU, as `small`, with the pipeline
+capped at `small`. So the Classifier's routing and the cascade did not run; what differs is
+the Expander's context in the prompt.
+
+| Mode | Resolved | Mean / median time | Input tokens, mean / median | Output tokens, mean |
+| --- | --- | --- | --- | --- |
+| baseline | 24 / 24 | 340 s / 239 s | 27,305 / 22,174 | 10,075 |
+| pipeline | 24 / 24 | 335 s / 297 s | 24,609 / 19,703 | 10,114 |
+
+Both modes resolve every task, so this dataset cannot tell them apart on resolve rate.
+The context cuts input tokens by about 10 % (7 % of all tokens) but not time; per task, the
+pipeline was faster on 11 of 24 and used fewer input tokens on 12 of 24. Run-to-run
+variance is large: single tasks swing 3–5x either way, so one run per task is too little
+to read anything finer. Cost is $0 in both modes: the model is free.
+
+Two harness faults hit the first pass and were rerun with `--task`: a hung OpenCode health
+probe that used the whole wait (fixed), and the remote model server going down mid-run.
+
 ## Consequences
 
-- The M2 "done when" (pipeline vs. baseline on resolve rate and cost) is not met yet. On
-  2026-12-18 the owner chose to build M2 and run that comparison once the coding model is
-  chosen; the Gemini free tier is too small for 48 coding runs (ADR 8).
+- The M2 "done when" is met as a measurement, not as a win: on this dataset the pipeline
+  is no better than plain OpenCode. Its worth has to be shown on harder tasks, on a
+  weaker `small` model, or with the cascade allowed to climb.
 - The labels are mine and the dataset is small and lopsided (22 of 24 tasks are S). The
   Classifier numbers say it does not under-estimate here; they do not say much about M and L.
 - Indexing is the slow step. A larger repository needs a faster embedding setup (more

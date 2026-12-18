@@ -1,0 +1,626 @@
+[
+  {
+    "task": "wb-001",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 123.3,
+    "input_tokens": 12026,
+    "output_tokens": 2373,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/js/backend.js",
+      "README.md",
+      "web/index.html",
+      "whiteboard/widgets.py",
+      "whiteboard/window.py"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-002",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 204.9,
+    "input_tokens": 10954,
+    "output_tokens": 1059,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/js/shell.js",
+      "web/js/backend.js",
+      "tests/local-backend.spec.mjs",
+      "web/index.html",
+      "README.md"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-003",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 346.4,
+    "input_tokens": 13699,
+    "output_tokens": 7312,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/shell.js",
+      "tests/app.spec.mjs",
+      "supabase/schema.sql",
+      "tests/local-backend.spec.mjs",
+      "web/js/backend.js",
+      "web/index.html"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-004",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 341.3,
+    "input_tokens": 24665,
+    "output_tokens": 10153,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "README.md",
+      "web/index.html",
+      "whiteboard/window.py",
+      "web/js/render.js",
+      "web/js/model.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-005",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 190.4,
+    "input_tokens": 18195,
+    "output_tokens": 4516,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "whiteboard/window.py",
+      "web/js/render.js",
+      "web/js/model.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-006",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 187.7,
+    "input_tokens": 17478,
+    "output_tokens": 4782,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/window.py",
+      "README.md",
+      "web/js/shell.js",
+      "whiteboard/scene.py"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-007",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 268.4,
+    "input_tokens": 16794,
+    "output_tokens": 7866,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/index.html",
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "README.md",
+      "web/js/shell.js",
+      "web/js/model.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-008",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 363.3,
+    "input_tokens": 29762,
+    "output_tokens": 7084,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "web/js/model.js",
+      "whiteboard/items.py",
+      "tests/model.spec.mjs"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-009",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 459.4,
+    "input_tokens": 53860,
+    "output_tokens": 15726,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/js/model.js",
+      "whiteboard/items.py",
+      "whiteboard/window.py",
+      "README.md",
+      "web/index.html"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-010",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 218.6,
+    "input_tokens": 17767,
+    "output_tokens": 4981,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "whiteboard/window.py",
+      "whiteboard/view.py",
+      "whiteboard/items.py"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-011",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 136.3,
+    "input_tokens": 20829,
+    "output_tokens": 2832,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "web/index.html",
+      "web/js/backend.js",
+      "README.md",
+      "supabase/schema.sql"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-012",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 387.1,
+    "input_tokens": 35045,
+    "output_tokens": 12571,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/model.js",
+      "web/js/app.js",
+      "web/index.html",
+      "tests/model.spec.mjs",
+      "README.md",
+      "web/js/render.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-013",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 629.6,
+    "input_tokens": 56157,
+    "output_tokens": 22256,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/js/model.js",
+      "web/index.html",
+      "README.md",
+      "tests/model.spec.mjs",
+      "whiteboard/items.py"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-014",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 592.7,
+    "input_tokens": 33224,
+    "output_tokens": 22664,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/window.py",
+      "whiteboard/items.py",
+      "web/js/model.js",
+      "web/js/render.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-015",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 133.5,
+    "input_tokens": 14612,
+    "output_tokens": 1997,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/index.html",
+      "README.md",
+      "web/js/app.js",
+      "web/js/shell.js",
+      "tests/local-backend.spec.mjs",
+      "supabase/schema.sql"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-016",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 140.9,
+    "input_tokens": 12327,
+    "output_tokens": 3332,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/backend.js",
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "tests/app.spec.mjs",
+      "web/index.html",
+      "web/js/app.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-017",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 132.7,
+    "input_tokens": 13442,
+    "output_tokens": 3033,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/index.html",
+      "README.md",
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "supabase/schema.sql",
+      "web/js/backend.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-018",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 612.1,
+    "input_tokens": 32174,
+    "output_tokens": 18526,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "README.md",
+      "web/js/shell.js",
+      "web/js/model.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-019",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 1079.7,
+    "input_tokens": 39681,
+    "output_tokens": 41948,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "README.md",
+      "web/js/shell.js",
+      "whiteboard/scene.py"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-020",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 325.0,
+    "input_tokens": 20946,
+    "output_tokens": 11417,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/view.py",
+      "whiteboard/window.py",
+      "web/css/styles.css",
+      "web/js/model.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-021",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 459.7,
+    "input_tokens": 37392,
+    "output_tokens": 15331,
+    "fail_to_pass_ok": 2,
+    "fail_to_pass": 2,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/shell.js",
+      "web/index.html",
+      "tests/app.spec.mjs",
+      "web/js/app.js",
+      "web/js/backend.js",
+      "supabase/schema.sql"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-022",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 145.5,
+    "input_tokens": 18576,
+    "output_tokens": 3383,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/shell.js",
+      "web/index.html",
+      "tests/app.spec.mjs",
+      "supabase/schema.sql",
+      "tests/local-backend.spec.mjs",
+      "web/js/backend.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-023",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 417.1,
+    "input_tokens": 28429,
+    "output_tokens": 14134,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/index.html",
+      "web/js/app.js",
+      "web/js/shell.js",
+      "README.md",
+      "tests/local-backend.spec.mjs",
+      "web/js/backend.js"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-024",
+    "mode": "pipeline",
+    "outcome": "collected",
+    "resolved": true,
+    "tier": "small",
+    "attempts": [
+      "small"
+    ],
+    "cost_usd": 0.0,
+    "seconds": 147.4,
+    "input_tokens": 12584,
+    "output_tokens": 3470,
+    "fail_to_pass_ok": 1,
+    "fail_to_pass": 1,
+    "pass_to_pass_broken": [],
+    "context_files": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "web/js/model.js",
+      "web/js/shell.js",
+      "whiteboard/view.py"
+    ],
+    "error": null
+  }
+]
