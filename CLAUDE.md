@@ -1,7 +1,8 @@
 # Software Factory AI
 
 Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before any task; §20 has the working rules. Decisions made
-since are in `docs/adr/`, and they win where they differ from the spec.
+since are in `docs/adr/`, and they win where they differ from the spec. [docs/status.md](docs/status.md)
+says what is built, what is in flight and what comes next.
 
 **Current milestone: M2 built; its baseline-vs-pipeline report waits for the coding model.** Do not build later milestones early.
 
@@ -18,10 +19,11 @@ since are in `docs/adr/`, and they win where they differ from the spec.
 
 ## Rules that are easy to break
 
-- **Gemini quota is tiny.** Never call `small`, `medium` or `frontier` from tests or loops. Use
+- **Free quotas are tiny.** Never call `small`, `medium` or `frontier` from tests or loops. Use
   `classifier` (local, free) to try things, and ask before a run that makes many calls.
-- Ask LiteLLM for a tier, never for a provider's model name. `classifier` falls back to Groq
-  (free plan, 8k tokens a minute) when the local model is off. `embedding` is local only.
+- Ask LiteLLM for a tier, never for a provider's model name (tiers: ADR 10). `classifier`
+  falls back to Groq (free plan, 8k tokens a minute) when the local model is off.
+  `embedding` is local only. NVIDIA NIM and Groq are free tiers with small, unknown quotas.
 - The target app is `r-baggioII/whiteabord` (ADR 7). It belongs to the project owner: open a
   pull request there, never push to its `main`.
 - Never show an agent the `setup`, the hidden tests or `expected.json` of an eval task.

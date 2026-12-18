@@ -1,0 +1,154 @@
+# Project status
+
+Last updated 2026-12-18, at the end of M2. Two things were still running when this was
+written: see "In flight" below. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
+and the [ADRs](adr/), which win where they differ from the spec.
+
+## Where the project is
+
+| Milestone | State |
+| --- | --- |
+| M0 Foundations | Done |
+| M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
+| M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
+| M3 Orchestrator, QA Agent, MCP | Not started: next |
+| M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
+
+## What exists
+
+### Platform (`docker-compose.yml`, project `sfai`)
+
+| Service | Role | Port on the host |
+| --- | --- | --- |
+| `postgres` (pgvector, pg17) | API data, LiteLLM, Langfuse metadata, code index | 15432 |
+| `langfuse-web`, `-worker`, `clickhouse`, `redis`, `minio` | Traces | 13000 (UI) |
+| `litellm` | The only way to a model: tiers, per-run keys, budgets | 14000 |
+| `git-proxy` | The only holder of the GitHub token | 18081 |
+| `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
+
+Networks: `default`, and `sandbox` (Docker name `sfai_sandbox`, internal: no internet).
+Sandboxes join `sandbox`, where only `litellm` and `git-proxy` are. The API runs on the
+host (`make api`, port 18000), not in Compose.
+
+### Code
+
+| Path | What it is |
+| --- | --- |
+| `packages/schemas` | Pydantic contracts (Spec, WorkItem, Classification, ContextPack, DeveloperResult, AgentRun, AuditEvent); TS types are generated (`make schemas`) |
+| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0003 |
+| `platform/git-proxy` | Git smart HTTP over bare mirrors; pre-receive hook allows only `ai/<id>` and no blocked paths (`rules.yaml`); opens draft PRs; cannot merge |
+| `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
+| `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
+| `agents/developer` | The Developer Agent: Expander, Classifier, risk rules, OpenCode driver, cascade, tests, push, PR; CLI `sfai-dev-run` |
+| `evals` | Dataset `whiteboard-v1` (24 tasks), its validator, the three evals, reports |
+| `scripts` | `bootstrap-env.sh`, model downloads, M0/M1 demos, M1 Specs |
+
+### The Developer Agent, end to end
+
+1. `sfai-dev-run <workitem>` loads the Work Item and moves it to `developing`.
+2. The Git proxy registers the run: a token for one repo and branch `ai/<id>`.
+3. The Expander indexes the base branch (tree-sitter chunks, local embeddings, pgvector) and
+   ranks files by meaning, exact text and symbol names: a context pack of ≤6k tokens.
+4. The Classifier (local Qwen3.5-2B, JSON schema) gives complexity and risk; deterministic
+   rules raise the risk for auth, access control, security, payments, data model, CI/infra.
+   Complexity picks the tier; high risk means human review.
+5. A per-run LiteLLM key (only the planned tiers, the Work Item's budget, an expiry).
+6. A hardened container (read-only, no capabilities, CPU/memory caps, internal network)
+   clones through the proxy and runs `opencode serve`, driven over HTTP from the host.
+7. The repo's tests run; if they fail, the cascade resets the tree and tries once more on
+   the next tier, with the failing tests in the prompt.
+8. Commit, push through the proxy, draft PR with the Spec, summary, tests, classification,
+   attempts, cost and trace link. Everything is revoked and removed at the end.
+9. The Work Item ends in `qa` (pushed, green), `escalated` or `failed`; `agent_runs` keeps
+   the record. All spans join the Work Item's trace in Langfuse (ADR 5).
+
+Eval runs use the same Developer with `local_repo`: the code goes in as a git bundle, the
+change comes back as a patch, nothing is pushed.
+
+## Models (ADR 3, 4, 9, 10)
+
+| Tier | Serves | Backup |
+| --- | --- | --- |
+| `small` | Gemini 3.5 Flash Lite (free tier) | NVIDIA NIM Nemotron 3.5 Super |
+| `medium` | Qwen4-35B-A3B on the owner's GPU (ZeroTier, `REMOTE_LLM_URL`) | same model on NIM |
+| `frontier` | NIM Kimi K3.1 Pro | NIM Nemotron 3 Ultra |
+| `classifier` | local Qwen3.5-2B | Groq (free, 8k tokens/min) |
+| `embedding` | local Qwen3-Embedding-0.6B | none |
+
+`.env` names (never print or commit the values): `GEMINI_API_KEY`, `GROQ_API_KEY`,
+`NVIDIA_NIM_API_KEY`, `SFAI_GITHUB_TOKEN` (fine-grained, whiteabord only, contents + PRs),
+`REMOTE_LLM_URL`/`REMOTE_LLM_API_KEY`, plus the generated ones from `bootstrap-env.sh`.
+
+## Target application (ADR 7)
+
+`r-baggioII/whiteabord`, the owner's repo. `main` is protected (PR and the `web` check
+required, no force push). Open there:
+
+- PR #1 `add-test-suite`: the Playwright suite (34 tests) the factory relies on. Until it is
+  merged, runs use `--base-branch add-test-suite` and agent PRs target that branch.
+- PRs #2 and #3: M1's draft PRs. #2 passes the tests but does not meet its Spec (it never
+  shows the count): the kind of miss the QA Agent of M3 must catch.
+
+## Eval results
+
+| Eval | Result | Report |
+| --- | --- | --- |
+| Expander, 24 tasks | recall@1 0.60, @3 0.83, @5 0.92 | `evals/reports/expander-whiteboard-v1.md` |
+| Classifier, 24 tasks | complexity 0.83–0.88, risk 0.92, high-risk recall 1.0, no under-estimation | `evals/reports/classifier-whiteboard-v1.md` |
+| Developer, baseline vs. pipeline | see below | `evals/reports/developer-whiteboard-v1.md` |
+
+The baseline-vs-pipeline comparison was running on 2026-12-18 (see "In flight"). Its first
+9 baseline tasks: 7 resolved, 2 lost to a harness bug (fixed since, see below).
+
+CI (`.github/workflows/ci.yml`) runs lint, types, tests, the schema check, the Compose check,
+and the Expander and Classifier evals on local models (gates: recall@3 ≥ 0.75, high-risk
+recall 1.0).
+
+## In flight on 2026-12-18
+
+- **Developer comparison.** `make eval-developer ARGS="--allow-model-calls --mode both
+  --tier small --max-tier small"`, 24 tasks × 2 modes, ~7 min a task. It started while
+  `small` was the owner's Qwen4 (the config before ADR 10), so it compares the two modes on
+  that one model: the cascade cannot run (no higher tier allowed) and the difference
+  measured is mostly the Expander's context. Results land in
+  `evals/reports/developer-whiteboard-v1-{baseline,pipeline}.json`; rebuild the report with
+  `make eval-developer ARGS="--report-only"`. Tasks that ended in `error` after 62 s hit the
+  OpenCode readiness bug fixed in `opencode.py` (a hung probe used the whole wait): rerun
+  them with `--task`. If the run died, rerun the missing tasks the same way, with the
+  LiteLLM config of that time (`small` = `openai/qwen4` on `REMOTE_LLM_URL`).
+- **ADR 10's tiers are committed but not applied.** The running LiteLLM still has the
+  previous config, so as not to change models under the comparison. To apply:
+  `docker compose up -d litellm`, then call each tier once and check that a request
+  over Gemini's `rpm` is served by the `order: 2` deployment.
+
+## Known issues and loose ends
+
+- The first index of a repo takes ~30 minutes (CPU embeddings, ~150–200 tokens/s). Later
+  commits re-embed only changed chunks.
+- The `embedder` container restarted once during indexing for no clear reason; the client
+  retries and vectors are stored per batch, so no work is lost.
+- The Expander ranks generic files (`index.html`, `README.md`) too high on some tasks.
+- Costs of free models are recorded as 0; compare tiers by tokens.
+- The NIM free tier is uneven (overloaded, slow first answers); its quotas are unknown.
+- Spec §15 wants eval results stored in Langfuse datasets: they are files in
+  `evals/reports/` for now.
+- The dataset is small and lopsided (22 of 24 tasks are complexity S; the labels are ours).
+- `sfai-dev-run` drives the Work Item's states itself; the Orchestrator owns them from M3.
+
+## Next: M3 (spec §19)
+
+- Temporal workflow for the state machine (§9); the Developer and QA as A2A servers.
+- QA Agent (§7.6): checks a PR against the Spec with Playwright MCP on a preview, not only
+  the tests; reports failures back to the Developer.
+- MCP servers `workitems`, `code-search` (move the Expander's retrieval there), `docs`.
+- Audit log (§7.10).
+
+## How to work here
+
+- `CLAUDE.md` has the rules that are easy to break: model quotas, tiers not model names,
+  hidden eval data, tenant filtering, secrets, the target repo's `main`.
+- Start: `make up`, `make classifier-up`, `make migrate`, `make api`.
+- Before saying something is done: `make check` (needs `make up`).
+- Real coding runs cost quota: `make demo-m1`, `make eval-developer` need the owner's OK.
+- The owner reads Spanish; the repo's docs and code are in English.
+- Milestones end with a commit and push to `main` of this repo (no PRs here).

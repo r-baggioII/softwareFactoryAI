@@ -148,6 +148,9 @@ services:
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:?add your Gemini key to .env}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
+      REMOTE_LLM_URL: ${REMOTE_LLM_URL:-http://10.147.20.188:8081/v1}
+      REMOTE_LLM_API_KEY: ${REMOTE_LLM_API_KEY:-none}
+      NVIDIA_NIM_API_KEY: ${NVIDIA_NIM_API_KEY:-}
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make bootstrap}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?run make bootstrap}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run make bootstrap}@postgres:5432/litellm

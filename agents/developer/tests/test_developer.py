@@ -479,3 +479,24 @@ def test_eval_runs_return_a_patch_and_never_touch_the_proxy(tmp_path: Path) -> N
     assert dev.expander.roots == [repo]  # type: ignore[attr-defined]
     assert "SFAI_LLM_KEY" in sandbox.env and "GIT_CONFIG_VALUE_0" not in sandbox.env
     assert any("repo.bundle" in s for s in sandbox.scripts)
+
+
+def test_max_tier_caps_the_classifier_and_the_cascade() -> None:
+    sandbox, agent, gw = FakeSandbox(reports=[FAILING, REPORT]), FakeOpenCode(), Gateways()
+    dev = developer(sandbox, agent, gw)
+    dev.classifier = FakeClassifier(Complexity.L)
+    result = dev.run(request(tier=None, max_tier="small"))
+    assert [a.tier for a in result.attempts] == ["small"]
+
+
+def test_a_hung_health_probe_is_retried() -> None:
+    calls: list[float | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.extensions["timeout"]["read"])
+        if len(calls) == 1:
+            raise httpx.ReadTimeout("hung", request=request)
+        return httpx.Response(200, json={"healthy": True})
+
+    OpenCode("http://oc", "pw", httpx.MockTransport(handler)).wait_ready(sleep=lambda _: None)
+    assert len(calls) == 2 and calls[0] == 3

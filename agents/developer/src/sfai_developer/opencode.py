@@ -29,12 +29,14 @@ class OpenCode:
         )
 
     def wait_ready(
-        self, timeout_s: float = 60, sleep: Callable[[float], None] = time.sleep
+        self, timeout_s: float = 120, sleep: Callable[[float], None] = time.sleep
     ) -> None:
         deadline = time.monotonic() + timeout_s
         while True:
             try:
-                if self._http.get("/global/health").status_code == 200:
+                # A short timeout per probe: a request that arrives while the server is
+                # still starting can hang, and one hung probe must not use the whole wait.
+                if self._http.get("/global/health", timeout=3).status_code == 200:
                     return
             except httpx.TransportError:
                 pass

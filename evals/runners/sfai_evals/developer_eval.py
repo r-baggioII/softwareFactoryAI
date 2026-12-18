@@ -96,6 +96,7 @@ def run_task(
     mode: Mode,
     tier: str,
     budget: Decimal,
+    max_tier: str | None = None,
 ) -> TaskRun:
     work = WORK / "developer" / dataset / f"{task.id}-{mode}"
     shutil.rmtree(work, ignore_errors=True)
@@ -115,6 +116,7 @@ def run_task(
         expand=pipeline,
         classify=pipeline,
         cascade=pipeline,
+        max_tier=max_tier,  # type: ignore[arg-type]
         local_repo=tree,
     )
     started = time.monotonic()
@@ -153,6 +155,8 @@ def summary(runs: list[TaskRun]) -> dict[str, float]:
         "cost_per_task_usd": cost / n,
         "cost_per_resolved_usd": cost / len(resolved) if resolved else 0.0,
         "mean_seconds": sum(r.seconds for r in runs) / n,
+        "mean_input_tokens": sum(r.input_tokens for r in runs) / n,
+        "mean_output_tokens": sum(r.output_tokens for r in runs) / n,
         "cascaded": sum(len(r.attempts) > 1 for r in runs) / n,
     }
 
@@ -164,15 +168,16 @@ def report(dataset: str, by_mode: dict[str, list[TaskRun]]) -> str:
         "Resolved: every hidden fail-to-pass test and every pass-to-pass test passes, with the "
         "repo's own test files restored.",
         "",
-        "| Mode | Tasks | Resolve rate | Cost per task | Cost per resolved | Mean time "
-        "| Cascaded |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Mode | Tasks | Resolve rate | Cost per task | Cost per resolved | Tokens in / out "
+        "per task | Mean time | Cascaded |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for mode, runs in by_mode.items():
         s = summary(runs)
         lines.append(
             f"| {mode} | {s['tasks']:.0f} | {s['resolve_rate']:.0%} | "
             f"${s['cost_per_task_usd']:.4f} | ${s['cost_per_resolved_usd']:.4f} | "
+            f"{s['mean_input_tokens']:,.0f} / {s['mean_output_tokens']:,.0f} | "
             f"{s['mean_seconds']:.0f} s | {s['cascaded']:.0%} |"
         )
     lines += ["", "| Task | Mode | Resolved | Outcome | Tiers | Cost | Time |", "| --- " * 7 + "|"]
@@ -203,6 +208,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--task", action="append", help="only these task ids")
     parser.add_argument("--tier", default="small", help="the baseline's tier")
     parser.add_argument("--budget", type=Decimal, default=Decimal("0.50"), help="USD per run")
+    parser.add_argument(
+        "--max-tier",
+        choices=["small", "medium", "frontier"],
+        help="cap the pipeline's tiers (Classifier and cascade) at this one",
+    )
     parser.add_argument("--pause", type=int, default=60, help="seconds between runs (quotas)")
     parser.add_argument("--allow-model-calls", action="store_true")
     parser.add_argument("--report-only", action="store_true", help="rebuild the report")
@@ -226,7 +236,14 @@ def main(argv: list[str] | None = None) -> None:
                 if i or mode != modes[0]:
                     time.sleep(args.pause)
                 run = run_task(
-                    task, args.dataset, target, expected[task.id], mode, args.tier, args.budget
+                    task,
+                    args.dataset,
+                    target,
+                    expected[task.id],
+                    mode,
+                    args.tier,
+                    args.budget,
+                    args.max_tier,
                 )
                 done[task.id] = run
                 print(

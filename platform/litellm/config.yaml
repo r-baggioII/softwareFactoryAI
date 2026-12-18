@@ -1,28 +1,70 @@
-# The LLM gateway. Callers ask for a tier (small, medium, frontier, classifier)
-# and never for a provider model, so moving a tier to a local model later means
-# changing its entry here and nothing else. See docs/adr/0003.
+# The LLM gateway. Callers ask for a tier (small, medium, frontier, classifier, embedding)
+# and never for a provider model, so moving a tier to another model means changing its
+# entries here and nothing else. See docs/adr/0003 and docs/adr/0010.
 #
-# Gemini runs on the AI Studio free tier: the low rpm and tpm values and the
-# absence of retries keep a runaway loop from using up the daily quota.
+# Each coding tier has two deployments. `order: 1` serves while it can; `order: 2` takes
+# over when the first is over its rpm/tpm here, or failed and is cooling down. Free tiers
+# everywhere: the rpm and tpm values keep a runaway loop from using up a daily quota.
 model_list:
+  # small: Gemini's smallest model (AI Studio free tier), then NVIDIA's Nemotron Super.
   - model_name: small
     litellm_params:
       model: gemini/gemini-3.5-flash-lite
       api_key: os.environ/GEMINI_API_KEY
       rpm: 5
       tpm: 100000
+      order: 1
+  - model_name: small
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      rpm: 30
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      order: 2
+  # medium: Qwen4-35B-A3B on the owner's GPU machine over ZeroTier (llama.cpp, 4 slots),
+  # then the same model on NVIDIA NIM when that machine is off.
   - model_name: medium
     litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY
-      rpm: 3
-      tpm: 100000
+      model: openai/qwen4
+      api_base: os.environ/REMOTE_LLM_URL
+      api_key: os.environ/REMOTE_LLM_API_KEY
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      timeout: 900
+      order: 1
+  - model_name: medium
+    litellm_params:
+      model: openai/qwen/qwen4-35b-a3b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      rpm: 30
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      order: 2
+  # frontier: Kimi K3.1 Pro on NVIDIA NIM, then Nemotron Ultra 550B. The free tier is
+  # often overloaded and slow to answer (10-20 s); hence the long timeout.
   - model_name: frontier
     litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY
-      rpm: 2
-      tpm: 100000
+      model: openai/moonshotai/kimi-k3.1-pro
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      rpm: 20
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      timeout: 900
+      order: 1
+  - model_name: frontier
+    litellm_params:
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b
+      api_base: https://integrate.api.nvidia.com/v1
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      rpm: 20
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+      timeout: 900
+      order: 2
   # Runs on this machine: no quota, no cost, nothing leaves the laptop.
   - model_name: classifier
     litellm_params:
@@ -61,7 +103,11 @@ router_settings:
   # usage-based routing is what makes the router enforce rpm and tpm above.
   routing_strategy: usage-based-routing-v2
   optional_pre_call_checks: ["enforce_model_rate_limits"]
-  num_retries: 0
+  # One retry, which lands on the tier's other deployment: the one that failed is
+  # cooling down. A provider's 503 or 429 no longer ends a run (ADR 8).
+  num_retries: 1
+  allowed_fails: 1
+  cooldown_time: 60
   # A fallback is one more call, not a retry loop: if the local classifier is down
   # or busy, the request goes to Groq once.
   fallbacks: [{"classifier": ["classifier-cloud"]}]

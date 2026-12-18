@@ -43,3 +43,4 @@ def test_developer_summary_and_report() -> None:
     assert s["cascaded"] == 0.5
     text = report("d", {"pipeline": runs})
     assert "| pipeline | 2 | 50% |" in text and "small → medium" in text
+    assert s["mean_input_tokens"] == 1

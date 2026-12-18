@@ -50,6 +50,7 @@ OPENCODE_PORT = 4096
 DEPS = "/opt/sfai/deps/node_modules"
 BUDGET_ERRORS = ("budget has been exceeded", "exceededbudget", "max_budget")
 NEXT_TIER: dict[str, RunTier] = {"small": "medium", "medium": "frontier"}
+TIER_ORDER: list[RunTier] = ["small", "medium", "frontier"]
 
 
 class ExpanderLike(Protocol):
@@ -76,6 +77,8 @@ class RunRequest:
     expand: bool = True
     classify: bool = True
     cascade: bool = True
+    # The highest tier the run may use, whatever the Classifier says (evals, quotas).
+    max_tier: RunTier | None = None
     # Evals: start from this local git repository and return a patch instead of pushing.
     local_repo: Path | None = None
 
@@ -283,9 +286,20 @@ class Developer:
             plan.classification = self.classifier.classify(req.spec, plan.pack)
             if req.tier is None:
                 tier = plan.classification.model_tier
+        if req.max_tier is not None and tier in TIER_ORDER:
+            cap = TIER_ORDER.index(req.max_tier)
+            if TIER_ORDER.index(tier) > cap:
+                plan.notes.append(f"tier {tier} capped at {req.max_tier}")
+                tier = req.max_tier
         plan.tiers = [tier]
-        if req.cascade and tier in NEXT_TIER:
-            plan.tiers.append(NEXT_TIER[tier])
+        nxt = NEXT_TIER.get(tier)
+        capped = (
+            req.max_tier is not None
+            and nxt is not None
+            and TIER_ORDER.index(nxt) > TIER_ORDER.index(req.max_tier)
+        )
+        if req.cascade and nxt is not None and not capped:
+            plan.tiers.append(nxt)
         return plan
 
     def _run(self, req: RunRequest) -> DeveloperResult:
