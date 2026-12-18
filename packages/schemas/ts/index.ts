@@ -16,7 +16,7 @@ export type AgentKind = "developer" | "qa";
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "RunOutcome".
  */
-export type RunOutcome = "pushed" | "no_changes" | "rejected" | "timed_out" | "budget_exceeded" | "error";
+export type RunOutcome = "pushed" | "collected" | "no_changes" | "rejected" | "timed_out" | "budget_exceeded" | "error";
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Complexity".
@@ -101,6 +101,9 @@ export interface DeveloperResult {
   usage?: Usage;
   classification?: Classification | null;
   model_tier: "small" | "medium" | "frontier" | "classifier";
+  attempts?: Attempt[];
+  context_files?: string[];
+  patch?: string | null;
   error?: string | null;
 }
 /**
@@ -129,6 +132,24 @@ export interface Classification {
   rationale: string;
 }
 /**
+ * One executor attempt. The cascade (§7.5) makes a second one on the next tier.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "Attempt".
+ */
+export interface Attempt {
+  tier: "small" | "medium" | "frontier" | "classifier";
+  outcome: RunOutcome;
+  tests?: TestSummary | null;
+  usage?: Usage1;
+  error?: string | null;
+}
+export interface Usage1 {
+  input_tokens?: number;
+  output_tokens?: number;
+  cost_usd?: string;
+}
+/**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "AuditEvent".
  */
@@ -146,6 +167,37 @@ export interface AuditEvent {
   prev_hash: string;
   hash: string;
   created_at: string;
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "ContextFile".
+ */
+export interface ContextFile {
+  path: string;
+  score: number;
+  reasons?: string[];
+  snippets?: ContextSnippet[];
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "ContextSnippet".
+ */
+export interface ContextSnippet {
+  start_line: number;
+  end_line: number;
+  symbol?: string | null;
+  text: string;
+}
+/**
+ * Files ranked by relevance, with snippets that fit a token budget.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "ContextPack".
+ */
+export interface ContextPack {
+  files?: ContextFile[];
+  token_estimate?: number;
+  notes?: string[];
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
@@ -169,7 +221,7 @@ export interface Spec {
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Usage".
  */
-export interface Usage1 {
+export interface Usage2 {
   input_tokens?: number;
   output_tokens?: number;
   cost_usd?: string;

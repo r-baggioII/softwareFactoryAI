@@ -1,0 +1,317 @@
+{
+  "metrics": {
+    "tasks": 24,
+    "model_answered": 1.0,
+    "complexity_accuracy": 0.875,
+    "risk_accuracy": 0.9166666666666666,
+    "model_risk_accuracy": 0.8333333333333334,
+    "high_risk_recall": 1.0,
+    "under_estimation_rate": 0.0,
+    "cost_saved_vs_frontier": 0.8958333333333334
+  },
+  "tasks": [
+    {
+      "task": "wb-001",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-002",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "high",
+      "tier": "small",
+      "rules": [
+        "auth"
+      ]
+    },
+    {
+      "task": "wb-003",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-004",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "M",
+      "model_risk": "low",
+      "complexity": "M",
+      "risk": "low",
+      "tier": "medium",
+      "rules": []
+    },
+    {
+      "task": "wb-005",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-006",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-007",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-008",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-009",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-010",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-011",
+      "label_complexity": "S",
+      "label_risk": "high",
+      "model_answered": true,
+      "model_complexity": "M",
+      "model_risk": "low",
+      "complexity": "M",
+      "risk": "high",
+      "tier": "medium",
+      "rules": [
+        "access control"
+      ]
+    },
+    {
+      "task": "wb-012",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-013",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-014",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-015",
+      "label_complexity": "S",
+      "label_risk": "high",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "high",
+      "tier": "small",
+      "rules": [
+        "auth",
+        "access control",
+        "security"
+      ]
+    },
+    {
+      "task": "wb-016",
+      "label_complexity": "S",
+      "label_risk": "high",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "high",
+      "tier": "small",
+      "rules": [
+        "auth"
+      ]
+    },
+    {
+      "task": "wb-017",
+      "label_complexity": "S",
+      "label_risk": "high",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "high",
+      "tier": "small",
+      "rules": [
+        "auth",
+        "access control"
+      ]
+    },
+    {
+      "task": "wb-018",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-019",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-020",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    },
+    {
+      "task": "wb-021",
+      "label_complexity": "M",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "M",
+      "model_risk": "low",
+      "complexity": "M",
+      "risk": "low",
+      "tier": "medium",
+      "rules": []
+    },
+    {
+      "task": "wb-022",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "M",
+      "model_risk": "low",
+      "complexity": "M",
+      "risk": "low",
+      "tier": "medium",
+      "rules": []
+    },
+    {
+      "task": "wb-023",
+      "label_complexity": "M",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "M",
+      "model_risk": "low",
+      "complexity": "M",
+      "risk": "high",
+      "tier": "medium",
+      "rules": [
+        "access control"
+      ]
+    },
+    {
+      "task": "wb-024",
+      "label_complexity": "S",
+      "label_risk": "low",
+      "model_answered": true,
+      "model_complexity": "S",
+      "model_risk": "low",
+      "complexity": "S",
+      "risk": "low",
+      "tier": "small",
+      "rules": []
+    }
+  ]
+}

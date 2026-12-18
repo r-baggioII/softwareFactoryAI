@@ -22,6 +22,7 @@ class RunOutcome(StrEnum):
     """How a run ended. Only ``pushed`` leaves a branch for review."""
 
     pushed = "pushed"
+    collected = "collected"  # eval runs: the change comes back as a patch, nothing is pushed
     no_changes = "no_changes"
     rejected = "rejected"  # the Git proxy refused the push (ref or blocked path)
     timed_out = "timed_out"
@@ -50,6 +51,18 @@ class Usage(BaseModel):
     cost_usd: Usd = Decimal(0)
 
 
+class Attempt(BaseModel):
+    """One executor attempt. The cascade (§7.5) makes a second one on the next tier."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tier: RunTier
+    outcome: RunOutcome
+    tests: TestSummary | None = None
+    usage: Usage = Usage()
+    error: str | None = None
+
+
 class DeveloperResult(BaseModel):
     """The Developer Agent's output artifact."""
 
@@ -64,7 +77,12 @@ class DeveloperResult(BaseModel):
     tests: TestSummary | None = None
     usage: Usage = Usage()
     classification: Classification | None = None
+    # The tier of the attempt that produced the result; see ``attempts`` for all of them.
     model_tier: RunTier
+    attempts: list[Attempt] = []
+    context_files: list[str] = []
+    # Eval runs only: the change as a unified diff against the starting tree.
+    patch: str | None = None
     error: str | None = None
 
 

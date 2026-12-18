@@ -15,7 +15,18 @@ from sfai_developer.run import Developer, RunRequest, opencode_config
 from sfai_developer.sandbox import ExecResult
 from sfai_developer.settings import Settings
 from sfai_developer.testing import parse_report, summarize
-from sfai_schemas import DeveloperResult, RunOutcome, Spec, TestSummary, WorkItemState
+from sfai_schemas import (
+    Classification,
+    Complexity,
+    ContextFile,
+    ContextPack,
+    DeveloperResult,
+    Risk,
+    RunOutcome,
+    Spec,
+    TestSummary,
+    WorkItemState,
+)
 
 SPEC = Spec.model_validate(
     {
@@ -44,13 +55,19 @@ def settings() -> Settings:
 
 
 class FakeSandbox:
-    def __init__(self, push_code: int = 0, changes: str = " M web/js/app.js") -> None:
+    def __init__(
+        self,
+        push_code: int = 0,
+        changes: str = " M web/js/app.js",
+        reports: list[dict[str, object]] | None = None,
+    ) -> None:
         self.scripts: list[str] = []
         self.env: dict[str, str] = {}
         self.run_dir: Path | None = None
         self.removed = False
         self.push_code = push_code
         self.changes = changes
+        self.reports = reports or []  # one per test run; REPORT when they run out
 
     def start(self, env: dict[str, str], run_dir: Path) -> None:
         self.env, self.run_dir = env, run_dir
@@ -60,7 +77,10 @@ class FakeSandbox:
         if script.startswith("git status"):
             return ExecResult(0, self.changes, "")
         if "--reporter=json" in script:
-            return ExecResult(0, json.dumps(REPORT), "")
+            report = self.reports.pop(0) if self.reports else REPORT
+            return ExecResult(0, json.dumps(report), "")
+        if script.startswith("git diff --cached --binary"):
+            return ExecResult(0, "diff --git a/web/js/app.js b/web/js/app.js\n", "")
         if script.startswith("git push"):
             return ExecResult(self.push_code, "", "refused: these paths need a human: x")
         if script.startswith("git diff"):
@@ -146,18 +166,19 @@ def developer(sandbox: FakeSandbox, agent: FakeOpenCode, gw: Gateways) -> Develo
     )
 
 
-def request() -> RunRequest:
-    return RunRequest(
-        workitem_id=uuid4(),
-        tenant_id=uuid4(),
-        repo="a/b",
-        base_branch="main",
-        test_command="npx playwright test",
-        spec=SPEC,
-        tier="small",
-        budget_usd=Decimal("0.5"),
-        trace_id="ab" * 16,
-    )
+def request(**overrides: object) -> RunRequest:
+    fields: dict[str, object] = {
+        "workitem_id": uuid4(),
+        "tenant_id": uuid4(),
+        "repo": "a/b",
+        "base_branch": "main",
+        "test_command": "npx playwright test",
+        "spec": SPEC,
+        "tier": "small",
+        "budget_usd": Decimal("0.5"),
+        "trace_id": "ab" * 16,
+    }
+    return RunRequest(**(fields | overrides))  # type: ignore[arg-type]
 
 
 def test_a_successful_run_pushes_and_opens_a_draft() -> None:
@@ -255,7 +276,10 @@ def test_prompt_fences_the_client_text() -> None:
 
 
 def test_opencode_config_carries_no_secret_and_continues_the_trace() -> None:
-    config = opencode_config(settings(), "small", "00-" + "ab" * 16 + "-" + "cd" * 8 + "-01")
+    config = opencode_config(
+        settings(), ["small", "medium"], "00-" + "ab" * 16 + "-" + "cd" * 8 + "-01"
+    )
+    assert set(config["provider"]["sfai"]["models"]) == {"small", "medium"}
     provider = config["provider"]["sfai"]
     assert provider["options"]["apiKey"] == "{env:SFAI_LLM_KEY}"
     assert provider["options"]["headers"]["traceparent"].startswith("00-abab")
@@ -322,3 +346,136 @@ def test_next_state(outcome: RunOutcome, green: bool | None, state: WorkItemStat
     tests = None if green is None else TestSummary(passed=1, failed=0 if green else 1)
     result = DeveloperResult(outcome=outcome, tests=tests, model_tier="small")
     assert next_state(result) is state
+
+
+FAILING = {
+    "suites": [
+        {
+            "title": "app.spec.mjs",
+            "specs": [
+                {"title": "a", "tests": [{"status": "expected"}]},
+                {"title": "zoom limit", "tests": [{"status": "unexpected"}]},
+            ],
+        }
+    ]
+}
+
+
+class FakeExpander:
+    def __init__(self) -> None:
+        self.roots: list[Path] = []
+
+    def expand(self, tenant_id: object, repo: str, root: Path, spec: Spec) -> ContextPack:
+        self.roots.append(root)
+        return ContextPack(files=[ContextFile(path="web/js/app.js", score=1.0, reasons=["x"])])
+
+
+class FakeClassifier:
+    def __init__(self, complexity: Complexity = Complexity.M) -> None:
+        self.complexity = complexity
+        self.packs: list[ContextPack | None] = []
+
+    def classify(self, spec: Spec, pack: ContextPack | None = None) -> Classification:
+        self.packs.append(pack)
+        tier = {"S": "small", "M": "medium", "L": "frontier"}[self.complexity.value]
+        return Classification(
+            complexity=self.complexity,
+            risk=Risk.low,
+            model_tier=tier,  # type: ignore[arg-type]
+            human_review_required=False,
+            rationale="r",
+        )
+
+
+def local_repo(tmp_path: Path) -> Path:
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "a.js").write_text("function a() {}\n")
+    for args in (
+        ["init", "--quiet"],
+        ["add", "a.js"],
+        ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "x"],
+    ):
+        subprocess.run(["git", "-C", str(repo), *args], check=True)
+    return repo
+
+
+def test_the_classifier_picks_the_tier_and_sees_the_context(tmp_path: Path) -> None:
+    sandbox, agent, gw = FakeSandbox(), FakeOpenCode(), Gateways()
+    dev = developer(sandbox, agent, gw)
+    dev.expander, dev.classifier = FakeExpander(), FakeClassifier(Complexity.M)
+    result = dev.run(request(tier=None, local_repo=local_repo(tmp_path)))
+    assert result.model_tier == "medium"
+    assert result.classification is not None
+    assert result.context_files == ["web/js/app.js"]
+    assert dev.classifier.packs[0] is not None  # type: ignore[attr-defined]
+    assert "## Where to look" in agent.prompts[0]
+
+
+def test_cascade_retries_once_on_the_next_tier_after_failing_tests() -> None:
+    sandbox, agent, gw = FakeSandbox(reports=[FAILING, REPORT]), FakeOpenCode(), Gateways()
+    result = developer(sandbox, agent, gw).run(request())
+    assert [a.tier for a in result.attempts] == ["small", "medium"]
+    assert result.model_tier == "medium"
+    assert result.outcome is RunOutcome.pushed
+    assert any(s.startswith("git reset --quiet --hard") for s in sandbox.scripts)
+    assert "zoom limit" in agent.prompts[1] and "## Previous attempt" in agent.prompts[1]
+    assert "## Previous attempt" not in agent.prompts[0]
+
+
+def test_the_key_allows_only_the_planned_tiers() -> None:
+    bodies: list[dict[str, object]] = []
+    gw = Gateways()
+    inner = gw.handler
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        if r.url.path == "/key/generate":
+            bodies.append(json.loads(r.content))
+        return inner(r)
+
+    gw.handler = handler  # type: ignore[method-assign]
+    developer(FakeSandbox(), FakeOpenCode(), gw).run(request())
+    assert bodies[0]["models"] == ["small", "medium"]
+
+
+def test_no_cascade_when_the_budget_is_spent() -> None:
+    sandbox = FakeSandbox(reports=[FAILING, REPORT])
+    result = developer(sandbox, FakeOpenCode(), Gateways()).run(
+        request(budget_usd=Decimal("0.01"))  # the gateway reports 0.0123 spent
+    )
+    assert [a.tier for a in result.attempts] == ["small"]
+    assert result.tests is not None and not result.tests.green
+
+
+def test_frontier_has_no_next_tier() -> None:
+    sandbox = FakeSandbox(reports=[FAILING])
+    result = developer(sandbox, FakeOpenCode(), Gateways()).run(request(tier="frontier"))
+    assert [a.tier for a in result.attempts] == ["frontier"]
+
+
+def test_the_baseline_is_plain_opencode() -> None:
+    sandbox, agent, gw = FakeSandbox(reports=[FAILING]), FakeOpenCode(), Gateways()
+    dev = developer(sandbox, agent, gw)
+    dev.expander, dev.classifier = FakeExpander(), FakeClassifier()
+    result = dev.run(request(expand=False, classify=False, cascade=False))
+    assert [a.tier for a in result.attempts] == ["small"]
+    assert result.classification is None and result.context_files == []
+    assert dev.expander.roots == []  # type: ignore[attr-defined]
+    assert "## Where to look" not in agent.prompts[0]
+
+
+def test_eval_runs_return_a_patch_and_never_touch_the_proxy(tmp_path: Path) -> None:
+    sandbox, gw = FakeSandbox(), Gateways()
+    dev = developer(sandbox, FakeOpenCode(), gw)
+    dev.expander = FakeExpander()
+    repo = local_repo(tmp_path)
+    result = dev.run(request(local_repo=repo))
+    assert result.outcome is RunOutcome.collected
+    assert result.patch is not None and result.patch.startswith("diff --git")
+    assert not any(p.startswith("/runs") for _, p in gw.calls)
+    assert not any(s.startswith("git push") for s in sandbox.scripts)
+    assert dev.expander.roots == [repo]  # type: ignore[attr-defined]
+    assert "SFAI_LLM_KEY" in sandbox.env and "GIT_CONFIG_VALUE_0" not in sandbox.env
+    assert any("repo.bundle" in s for s in sandbox.scripts)

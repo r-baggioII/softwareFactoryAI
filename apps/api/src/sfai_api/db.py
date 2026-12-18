@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from uuid import UUID, uuid4
 
 from fastapi import Depends
+from pgvector.sqlalchemy import Vector
 from sfai_schemas import WorkItemState
 from sqlalchemy import (
     CheckConstraint,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     UniqueConstraint,
@@ -105,6 +107,53 @@ class AgentRunRow(Base):
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal(0))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+EMBEDDING_DIMENSIONS = 1024
+
+
+class CodeSnapshot(Base):
+    """A repository at one commit, indexed by the Expander (spec §7.5)."""
+
+    __tablename__ = "code_snapshots"
+    __table_args__ = (UniqueConstraint("tenant_id", "repo", "commit_sha"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
+    repo: Mapped[str] = mapped_column(String(200))
+    commit_sha: Mapped[str] = mapped_column(String(64))
+    files: Mapped[int] = mapped_column(Integer, default=0)
+    chunks: Mapped[int] = mapped_column(Integer, default=0)
+    indexed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CodeChunk(Base):
+    """A function, class or block of lines; its vector lives in ``chunk_embeddings``."""
+
+    __tablename__ = "code_chunks"
+    __table_args__ = (Index("ix_code_chunks_tenant_snapshot", "tenant_id", "snapshot_id"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
+    snapshot_id: Mapped[UUID] = mapped_column(ForeignKey("code_snapshots.id", ondelete="CASCADE"))
+    path: Mapped[str] = mapped_column(String(500))
+    start_line: Mapped[int]
+    end_line: Mapped[int]
+    kind: Mapped[str] = mapped_column(String(32))
+    symbol: Mapped[str | None] = mapped_column(String(200))
+    content_hash: Mapped[str] = mapped_column(String(64))
+    text: Mapped[str]
+
+
+class ChunkEmbedding(Base):
+    """Vectors keyed by content, so unchanged code is not embedded again for a new commit."""
+
+    __tablename__ = "chunk_embeddings"
+
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"), primary_key=True)
+    model: Mapped[str] = mapped_column(String(100), primary_key=True)
+    content_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
 
 
 @lru_cache

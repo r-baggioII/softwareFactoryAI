@@ -1,0 +1,27 @@
+# LiteLLM for the evals job in CI: only the local models, no provider keys, no database.
+# The tier names match config.yaml, so the code under test is the same.
+model_list:
+  - model_name: classifier
+    litellm_params:
+      model: openai/classifier
+      api_base: http://classifier:8080/v1
+      api_key: local
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+  - model_name: embedding
+    litellm_params:
+      model: openai/embedding
+      api_base: http://embedder:8080/v1
+      api_key: local
+      input_cost_per_token: 0
+      output_cost_per_token: 0
+    model_info:
+      mode: embedding
+
+litellm_settings:
+  drop_params: true
+  num_retries: 0
+  request_timeout: 300
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

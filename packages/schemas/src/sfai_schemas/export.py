@@ -11,6 +11,7 @@ from sfai_schemas import (
     AgentRun,
     AuditEvent,
     Classification,
+    ContextPack,
     DeveloperResult,
     Spec,
     WorkItem,
@@ -25,6 +26,7 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     AuditEvent,
     DeveloperResult,
     AgentRun,
+    ContextPack,
 )
 
 

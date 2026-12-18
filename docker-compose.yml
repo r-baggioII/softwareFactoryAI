@@ -218,6 +218,38 @@ services:
     volumes: ["./models:/models:ro"]
     ports: ["127.0.0.1:18080:8080"]
 
+  # Local embedding model for the Expander's code search. Opt-in like the classifier;
+  # 4 threads and 1 GB for a 0.6B model. See docs/adr/0009.
+  embedder:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
+    profiles: [classifier]
+    restart: unless-stopped
+    cpus: 4
+    mem_limit: 1g
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --model
+      - /models/Qwen3-Embedding-0.6B-Q8_0.gguf
+      - --alias
+      - embedding
+      - --embedding
+      - --pooling
+      - last
+      - --ctx-size
+      - "4096"
+      - --batch-size
+      - "4096"
+      - --ubatch-size
+      - "4096"
+      - --parallel
+      - "1"
+      - --threads
+      - "4"
+    volumes: ["./models:/models:ro"]
+    ports: ["127.0.0.1:18082:8080"]
+
 networks:
   default:
   # Dev and QA sandboxes run here. It is internal: no internet, only the gateways.

@@ -4,10 +4,11 @@ Clients of a software factory ask for changes to their software by voice, and ge
 reviewed pull request.
 
 [PROJECT_SPEC.md](PROJECT_SPEC.md) describes the whole system. This repository is at
-**milestone M1, walking skeleton**: the data contracts, an API that stores Work Items, tracing,
-the model gateway, an eval dataset, and a Developer Agent that implements a Spec in an isolated
-container and opens a draft pull request through the Git proxy. There is no Expander,
-Classifier, QA Agent or Orchestrator yet.
+**milestone M2, Developer pipeline and evals**: the data contracts, an API that stores Work Items,
+tracing, the model gateway, an eval dataset, and a Developer Agent that finds the relevant code,
+classifies the request, implements it in an isolated container, retries on a stronger model when
+the tests fail, and opens a draft pull request through the Git proxy. There is no QA Agent or
+Orchestrator yet.
 
 ## Start
 
@@ -58,9 +59,11 @@ Everything listens on this machine only. `make down` stops it and keeps the data
 | --- | --- |
 | `make check` | Lint, type check and tests. The tests need `make up`. |
 | `make schemas` | Regenerates the TypeScript types after a change in `packages/schemas`. |
-| `make classifier-up` | Downloads (1.28 GB, once) and starts the local classifier model. |
 | `make sandbox-image` | Builds the target app's sandbox image. |
 | `make demo-m1` | Runs the Developer Agent on the Specs in `scripts/m1-specs` (calls Gemini). |
+| `make classifier-up` | Downloads and starts the local models: classifier and embeddings. |
+| `make evals` | Expander and Classifier evals on the local models. |
+| `make eval-developer` | Baseline vs. pipeline on the coding models (paid). |
 | `make dataset-check` | Replays the eval tasks. See [evals](evals/README.md). |
 
 ## Where things are

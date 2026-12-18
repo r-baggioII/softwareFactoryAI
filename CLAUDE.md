@@ -3,7 +3,7 @@
 Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before any task; §20 has the working rules. Decisions made
 since are in `docs/adr/`, and they win where they differ from the spec.
 
-**Current milestone: M1 done, M2 not started.** Do not build later milestones early.
+**Current milestone: M2 built; its baseline-vs-pipeline report waits for the coding model.** Do not build later milestones early.
 
 ## Commands
 
@@ -12,6 +12,8 @@ since are in `docs/adr/`, and they win where they differ from the spec.
 - `make demo`: end-to-end check of M0. Needs `make api` running.
 - `make demo-m1`: runs the Developer Agent on `scripts/m1-specs`. Calls Gemini many times: ask first.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
+- `make evals`: Expander and Classifier evals on local models. Needs `make up classifier-up`.
+- `make eval-developer`: baseline vs. pipeline with real coding models. Costs money: ask first.
 - Python tools run through `.tools/bin/uv run`; `uv` is not installed globally.
 
 ## Rules that are easy to break
@@ -19,7 +21,7 @@ since are in `docs/adr/`, and they win where they differ from the spec.
 - **Gemini quota is tiny.** Never call `small`, `medium` or `frontier` from tests or loops. Use
   `classifier` (local, free) to try things, and ask before a run that makes many calls.
 - Ask LiteLLM for a tier, never for a provider's model name. `classifier` falls back to Groq
-  (free plan, 8k tokens a minute) when the local model is off.
+  (free plan, 8k tokens a minute) when the local model is off. `embedding` is local only.
 - The target app is `r-baggioII/whiteabord` (ADR 7). It belongs to the project owner: open a
   pull request there, never push to its `main`.
 - Never show an agent the `setup`, the hidden tests or `expected.json` of an eval task.

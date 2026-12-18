@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check
+.PHONY: help bootstrap up down classifier-up migrate seed api token demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -24,9 +24,10 @@ up: ## Start Postgres, Redis, Langfuse and LiteLLM
 down: ## Stop the stack and keep its data
 	$(COMPOSE) --profile classifier down
 
-classifier-up: ## Download (once) and start the local classifier model
+classifier-up: ## Download (once) and start the local models: classifier and embeddings
 	./scripts/fetch-classifier-model.sh
-	$(COMPOSE) --profile classifier up -d --wait classifier
+	./scripts/fetch-embedding-model.sh
+	$(COMPOSE) --profile classifier up -d --wait classifier embedder
 
 migrate: $(UV) ## Apply database migrations
 	@$(RUN) $(UV) run alembic -c apps/api/alembic.ini upgrade head
@@ -67,3 +68,10 @@ sandbox-image: ## Build the target app's sandbox image
 
 dataset-check: $(UV) ## Replay every eval task: hidden tests must fail after setup and pass at the base commit
 	$(UV) run sfai-validate-dataset $(ARGS)
+
+evals: $(UV) ## Expander and Classifier evals on local models (free). Needs make up classifier-up
+	$(RUN) $(UV) run sfai-eval-expander $(ARGS)
+	$(RUN) $(UV) run sfai-eval-classifier $(ARGS)
+
+eval-developer: $(UV) ## Baseline vs. pipeline on real coding models. Costs money: ask first
+	$(RUN) $(UV) run sfai-eval-developer $(ARGS)

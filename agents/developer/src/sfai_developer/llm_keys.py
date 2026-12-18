@@ -1,4 +1,4 @@
-"""Per-run virtual keys on the LLM gateway: one tier, a budget and an expiry."""
+"""Per-run virtual keys on the LLM gateway: the run's tiers, a budget and an expiry."""
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -22,13 +22,19 @@ class LiteLLM:
         )
 
     def create_key(
-        self, *, alias: str, tier: str, budget_usd: Decimal, minutes: int, metadata: dict[str, str]
+        self,
+        *,
+        alias: str,
+        tiers: list[str],
+        budget_usd: Decimal,
+        minutes: int,
+        metadata: dict[str, str],
     ) -> VirtualKey:
         response = self._http.post(
             "/key/generate",
             json={
                 "key_alias": alias,
-                "models": [tier],
+                "models": tiers,
                 "max_budget": float(budget_usd),
                 "duration": f"{minutes}m",
                 "metadata": metadata,

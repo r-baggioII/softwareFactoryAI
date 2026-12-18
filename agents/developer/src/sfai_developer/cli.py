@@ -20,6 +20,10 @@ from sfai_schemas import DeveloperResult, RunOutcome, Spec, WorkItemState
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sfai_developer.classifier import Classifier
+from sfai_developer.expander.embedder import Embedder
+from sfai_developer.expander.expander import Expander
+from sfai_developer.expander.index import Index
 from sfai_developer.git_proxy import GitProxy
 from sfai_developer.llm_keys import LiteLLM
 from sfai_developer.run import Developer, RunRequest
@@ -37,16 +41,38 @@ def next_state(result: DeveloperResult) -> WorkItemState:
     return WorkItemState.escalated
 
 
+def build_developer(blocked: list[str]) -> Developer:
+    """The Developer with the whole M2 pipeline; a request can still turn parts off."""
+    settings = get_settings()
+    master = settings.litellm_master_key.get_secret_value()
+    return Developer(
+        settings,
+        llm=LiteLLM(settings.litellm_url, master),
+        proxy=GitProxy(settings.git_proxy_url, settings.git_proxy_admin_token.get_secret_value()),
+        blocked=blocked,
+        expander=Expander(Index(get_engine(), Embedder(settings.litellm_url, master))),
+        classifier=Classifier(settings.litellm_url, master),
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workitem_id", type=UUID)
-    parser.add_argument("--tier", default="small", choices=["small", "medium", "frontier"])
+    parser.add_argument(
+        "--tier", choices=["small", "medium", "frontier"], help="default: the Classifier picks"
+    )
+    parser.add_argument(
+        "--baseline",
+        action="store_true",
+        help="plain OpenCode: no Expander, no Classifier, no cascade (needs --tier)",
+    )
     parser.add_argument("--base-branch", help="defaults to the repository's default branch")
     parser.add_argument("--budget", type=Decimal, help="USD cap for this run")
     args = parser.parse_args(argv)
+    if args.baseline and args.tier is None:
+        parser.error("--baseline needs --tier")
 
     provider = configure_telemetry(api_settings(), service_name="sfai-developer")
-    settings = get_settings()
     with Session(get_engine(), expire_on_commit=False) as db:
         item = db.get(WorkItemRow, args.workitem_id)
         if item is None:
@@ -69,7 +95,7 @@ def main(argv: list[str] | None = None) -> None:
             workitem_id=item.id,
             agent="developer",
             iteration=item.iterations,
-            model_tier=args.tier,
+            model_tier=args.tier or "auto",  # replaced by the tier actually used
         )
         db.add(run_row)
         db.commit()
@@ -84,21 +110,19 @@ def main(argv: list[str] | None = None) -> None:
             budget_usd=budget,
             trace_id=item.trace_id,
             iteration=item.iterations,
+            expand=not args.baseline,
+            classify=not args.baseline,
+            cascade=not args.baseline,
         )
 
-    developer = Developer(
-        settings,
-        llm=LiteLLM(settings.litellm_url, settings.litellm_master_key.get_secret_value()),
-        proxy=GitProxy(settings.git_proxy_url, settings.git_proxy_admin_token.get_secret_value()),
-        blocked=blocked_globs(RULES, request.repo),
-    )
-    result = developer.run(request)
+    result = build_developer(blocked_globs(RULES, request.repo)).run(request)
     provider.force_flush()
 
     with Session(get_engine()) as db:
         item = db.get_one(WorkItemRow, request.workitem_id)
         row = db.get_one(AgentRunRow, run_row.id)
         row.outcome = result.outcome.value
+        row.model_tier = result.model_tier
         row.result = result.model_dump(mode="json")
         row.cost_usd = result.usage.cost_usd
         row.finished_at = datetime.now(UTC)

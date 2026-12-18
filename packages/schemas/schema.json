@@ -135,6 +135,60 @@
       "title": "AgentRun",
       "type": "object"
     },
+    "Attempt": {
+      "additionalProperties": false,
+      "description": "One executor attempt. The cascade (\u00a77.5) makes a second one on the next tier.",
+      "properties": {
+        "tier": {
+          "enum": [
+            "small",
+            "medium",
+            "frontier",
+            "classifier"
+          ],
+          "type": "string"
+        },
+        "outcome": {
+          "$ref": "#/$defs/RunOutcome"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "default": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": "0"
+          }
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "tier",
+        "outcome"
+      ],
+      "title": "Attempt",
+      "type": "object"
+    },
     "AuditEvent": {
       "additionalProperties": false,
       "properties": {
@@ -240,6 +294,98 @@
       "title": "Complexity",
       "type": "string"
     },
+    "ContextFile": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "reasons": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "snippets": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContextSnippet"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "path",
+        "score"
+      ],
+      "title": "ContextFile",
+      "type": "object"
+    },
+    "ContextPack": {
+      "additionalProperties": false,
+      "description": "Files ranked by relevance, with snippets that fit a token budget.",
+      "properties": {
+        "files": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ContextFile"
+          },
+          "type": "array"
+        },
+        "token_estimate": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "notes": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "ContextPack",
+      "type": "object"
+    },
+    "ContextSnippet": {
+      "additionalProperties": false,
+      "properties": {
+        "start_line": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "end_line": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "symbol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_line",
+        "end_line",
+        "text"
+      ],
+      "title": "ContextSnippet",
+      "type": "object"
+    },
     "DeveloperResult": {
       "additionalProperties": false,
       "description": "The Developer Agent's output artifact.",
@@ -326,6 +472,31 @@
           ],
           "type": "string"
         },
+        "attempts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Attempt"
+          },
+          "type": "array"
+        },
+        "context_files": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "patch": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "error": {
           "anyOf": [
             {
@@ -357,6 +528,7 @@
       "description": "How a run ended. Only ``pushed`` leaves a branch for review.",
       "enum": [
         "pushed",
+        "collected",
         "no_changes",
         "rejected",
         "timed_out",

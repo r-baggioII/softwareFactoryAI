@@ -1,25 +1,43 @@
-"""One Developer Agent run: sandbox, OpenCode, tests, push through the Git proxy, draft PR."""
+"""One Developer Agent run (spec §7.5): Expander, Classifier, OpenCode in a sandbox, tests,
+a cascade to the next tier on failure, then a draft PR through the Git proxy.
+
+Without an Expander, a Classifier and the cascade, the same run is the M1 baseline: plain
+OpenCode on a fixed tier. The evals compare the two (M2). In eval runs the code comes from a
+local repository and the change comes back as a patch: nothing is pushed.
+"""
 
 import base64
 import json
 import secrets
 import shutil
+import subprocess
 import tempfile
 from collections.abc import Callable
 from contextlib import suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
-from sfai_schemas import DeveloperResult, RunOutcome, RunTier, Spec, TestSummary, Usage
+from sfai_schemas import (
+    Attempt,
+    Classification,
+    ContextPack,
+    DeveloperResult,
+    RunOutcome,
+    RunTier,
+    Spec,
+    TestSummary,
+    Usage,
+)
 
-from sfai_developer.git_proxy import GitProxy
+from sfai_developer.git_proxy import GitProxy, ProxyRun
 from sfai_developer.llm_keys import LiteLLM, VirtualKey
-from sfai_developer.opencode import OpenCode
+from sfai_developer.opencode import OpenCode, Turn
 from sfai_developer.pr import pr_body, pr_title
 from sfai_developer.prompt import build_prompt
 from sfai_developer.sandbox import ExecResult, Sandbox, SandboxError
@@ -31,6 +49,15 @@ PROVIDER = "sfai"
 OPENCODE_PORT = 4096
 DEPS = "/opt/sfai/deps/node_modules"
 BUDGET_ERRORS = ("budget has been exceeded", "exceededbudget", "max_budget")
+NEXT_TIER: dict[str, RunTier] = {"small": "medium", "medium": "frontier"}
+
+
+class ExpanderLike(Protocol):
+    def expand(self, tenant_id: UUID, repo: str, root: Path, spec: Spec) -> ContextPack: ...
+
+
+class ClassifierLike(Protocol):
+    def classify(self, spec: Spec, pack: ContextPack | None = None) -> Classification: ...
 
 
 @dataclass(frozen=True)
@@ -41,10 +68,26 @@ class RunRequest:
     base_branch: str
     test_command: str
     spec: Spec
-    tier: RunTier
     budget_usd: Decimal
     trace_id: str
+    # None: the Classifier picks it (or `small` without a Classifier).
+    tier: RunTier | None = None
     iteration: int = 1
+    expand: bool = True
+    classify: bool = True
+    cascade: bool = True
+    # Evals: start from this local git repository and return a patch instead of pushing.
+    local_repo: Path | None = None
+
+
+@dataclass
+class Plan:
+    """What the platform decided before the sandbox starts."""
+
+    tiers: list[RunTier]
+    pack: ContextPack | None = None
+    classification: Classification | None = None
+    notes: list[str] = field(default_factory=list)
 
 
 class SandboxLike(Protocol):
@@ -76,15 +119,15 @@ def work_item_context(trace_id: str) -> Any:
     return trace.set_span_in_context(NonRecordingSpan(parent))
 
 
-def opencode_config(settings: Settings, tier: str, parent: str) -> dict[str, Any]:
+def opencode_config(settings: Settings, tiers: list[RunTier], parent: str) -> dict[str, Any]:
     """Holds no secret: the key comes from the sandbox's environment."""
     return {
         "$schema": "https://opencode.ai/config.json",
         "autoupdate": False,
         "share": "disabled",
         "snapshot": False,
-        "model": f"{PROVIDER}/{tier}",
-        "small_model": f"{PROVIDER}/{tier}",
+        "model": f"{PROVIDER}/{tiers[0]}",
+        "small_model": f"{PROVIDER}/{tiers[0]}",
         "enabled_providers": [PROVIDER],
         "provider": {
             PROVIDER: {
@@ -102,6 +145,7 @@ def opencode_config(settings: Settings, tier: str, parent: str) -> dict[str, Any
                         "tool_call": True,
                         "limit": {"context": 200000, "output": 16000},
                     }
+                    for tier in tiers
                 },
             }
         },
@@ -115,20 +159,21 @@ def opencode_config(settings: Settings, tier: str, parent: str) -> dict[str, Any
     }
 
 
+def _basic(token: str) -> str:
+    return base64.b64encode(f"x:{token}".encode()).decode()
+
+
 def _git_auth_env(token: str) -> dict[str, str]:
-    basic = base64.b64encode(f"x:{token}".encode()).decode()
     return {
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_CONFIG_COUNT": "1",
         "GIT_CONFIG_KEY_0": "http.extraHeader",
-        "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basic}",
+        "GIT_CONFIG_VALUE_0": f"Authorization: Basic {_basic(token)}",
     }
 
 
-def _prepare_script(clone_url: str, branch: str) -> str:
-    return f"""set -e
-git clone --quiet {clone_url} /work/repo
-cd /work/repo
+def _setup_repo(branch: str) -> str:
+    return f"""cd /work/repo
 if git rev-parse --verify --quiet origin/{branch} >/dev/null; then
   git checkout --quiet -b {branch} origin/{branch}
 else
@@ -141,14 +186,42 @@ printf 'node_modules\\ntest-results/\\nplaywright-report/\\n' >> .git/info/exclu
 """
 
 
+def _prepare_script(clone_url: str, branch: str) -> str:
+    return f"set -e\ngit clone --quiet {clone_url} /work/repo\n" + _setup_repo(branch)
+
+
+def _prepare_local_script(branch: str) -> str:
+    return "set -e\ngit clone --quiet /work/run/repo.bundle /work/repo\n" + _setup_repo(branch)
+
+
+RESET = "git reset --quiet --hard && git clean --quiet -fd"
+
+
+def _host_checkout(settings: Settings, run: ProxyRun, base_branch: str, dest: Path) -> None:
+    """The platform's own copy of the base branch, for the Expander. Read-only use."""
+    path = urlsplit(run.clone_url).path
+    subprocess.run(  # noqa: S603  # argument list, no shell
+        [  # noqa: S607
+            "git", "-c", f"http.extraHeader=Authorization: Basic {_basic(run.token)}",
+            "clone", "--quiet", "--depth", "1", "--branch", base_branch,
+            settings.git_proxy_url.rstrip("/") + path, str(dest),
+        ],
+        check=True,
+        capture_output=True,
+        timeout=300,
+    )  # fmt: skip
+
+
 class Developer:
     def __init__(
         self,
         settings: Settings,
         *,
         llm: LiteLLM,
-        proxy: GitProxy,
+        proxy: GitProxy | None,
         blocked: list[str],
+        expander: ExpanderLike | None = None,
+        classifier: ClassifierLike | None = None,
         sandbox_factory: SandboxFactory | None = None,
         opencode_factory: OpenCodeFactory | None = None,
     ):
@@ -156,6 +229,8 @@ class Developer:
         self.llm = llm
         self.proxy = proxy
         self.blocked = blocked
+        self.expander = expander
+        self.classifier = classifier
         self.sandbox_factory = sandbox_factory or self._docker_sandbox
         self.opencode_factory = opencode_factory or (lambda url, pw: OpenCode(url, pw))
 
@@ -171,24 +246,47 @@ class Developer:
         )
 
     def run(self, req: RunRequest) -> DeveloperResult:
-        attributes: dict[str, str | int] = {
+        attributes: dict[str, str | int | bool] = {
             "workitem_id": str(req.workitem_id),
             "tenant_id": str(req.tenant_id),
             "agent": "developer",
             "iteration": req.iteration,
-            "model_tier": req.tier,
-            "langfuse.observation.input": build_prompt(
-                req.spec, test_command=req.test_command, blocked=self.blocked
-            ),
+            "requested_tier": req.tier or "auto",
+            "pipeline.expand": req.expand,
+            "pipeline.classify": req.classify,
+            "pipeline.cascade": req.cascade,
         }
         with tracer.start_as_current_span(
             "developer.run", context=work_item_context(req.trace_id), attributes=attributes
         ) as span:
             result = self._run(req)
             span.set_attribute("outcome", result.outcome.value)
+            span.set_attribute("model_tier", result.model_tier)
+            span.set_attribute("attempts", len(result.attempts))
             span.set_attribute("cost_usd", float(result.usage.cost_usd))
-            span.set_attribute("langfuse.observation.output", result.model_dump_json())
+            span.set_attribute(
+                "langfuse.observation.output", result.model_dump_json(exclude={"patch"})
+            )
             return result
+
+    def plan(self, req: RunRequest, checkout: Path | None) -> Plan:
+        """Expander and Classifier. Either may fail: the run goes on without it."""
+        plan = Plan(tiers=[])
+        if req.expand and self.expander is not None and checkout is not None:
+            try:
+                plan.pack = self.expander.expand(req.tenant_id, req.repo, checkout, req.spec)
+            except Exception as exc:  # context is an aid, not a requirement
+                trace.get_current_span().record_exception(exc)
+                plan.notes.append(f"expander failed: {exc}")
+        tier: RunTier = req.tier or "small"
+        if req.classify and self.classifier is not None:
+            plan.classification = self.classifier.classify(req.spec, plan.pack)
+            if req.tier is None:
+                tier = plan.classification.model_tier
+        plan.tiers = [tier]
+        if req.cascade and tier in NEXT_TIER:
+            plan.tiers.append(NEXT_TIER[tier])
+        return plan
 
     def _run(self, req: RunRequest) -> DeveloperResult:
         key: VirtualKey | None = None
@@ -196,60 +294,96 @@ class Developer:
         sandbox: SandboxLike | None = None
         run_dir = Path(tempfile.mkdtemp(prefix="sfai-run-"))
         run_dir.chmod(0o755)
-        usage = Usage()
+        work = Path(tempfile.mkdtemp(prefix="sfai-checkout-"))
+        plan = Plan(tiers=[req.tier or "small"])
+        attempts: list[Attempt] = []
         tests: TestSummary | None = None
         summary = ""
-
         made: list[DeveloperResult] = []
 
         def result(outcome: RunOutcome, **extra: Any) -> DeveloperResult:
+            usage = Usage(
+                input_tokens=sum(a.usage.input_tokens for a in attempts),
+                output_tokens=sum(a.usage.output_tokens for a in attempts),
+            )
             made.append(
                 DeveloperResult(
                     outcome=outcome,
-                    model_tier=req.tier,
+                    model_tier=attempts[-1].tier if attempts else plan.tiers[0],
                     usage=usage,
                     tests=tests,
                     summary=summary,
+                    classification=plan.classification,
+                    attempts=attempts,
+                    context_files=plan.pack.paths if plan.pack else [],
                     **extra,
                 )
             )
             return made[-1]
 
         try:
+            proxy_run: ProxyRun | None = None
+            if req.local_repo is not None:
+                checkout: Path | None = req.local_repo
+                subprocess.run(  # noqa: S603  # argument list, no shell
+                    ["git", "-C", str(req.local_repo), "bundle", "create",  # noqa: S607
+                     str(run_dir / "repo.bundle"), "--all"],
+                    check=True, capture_output=True,
+                )  # fmt: skip
+                (run_dir / "repo.bundle").chmod(0o644)
+                branch = f"ai/{req.workitem_id}"
+            else:
+                if self.proxy is None:
+                    raise RuntimeError("a run without local_repo needs the Git proxy")
+                proxy_run = self.proxy.register(req.workitem_id, req.repo, req.base_branch)
+                registered = True
+                branch = proxy_run.branch
+                checkout = None
+                if req.expand and self.expander is not None:
+                    checkout = work / "repo"
+                    with suppress(subprocess.SubprocessError):
+                        _host_checkout(self.settings, proxy_run, req.base_branch, checkout)
+
+            with tracer.start_as_current_span("developer.plan") as plan_span:
+                plan = self.plan(req, checkout if checkout and checkout.exists() else None)
+                plan_span.set_attribute("tiers", ", ".join(plan.tiers))
+                if plan.pack:
+                    plan_span.set_attribute("context_files", ", ".join(plan.pack.paths))
+
             key = self.llm.create_key(
                 alias=f"wi-{req.workitem_id}-dev-{req.iteration}-{secrets.token_hex(3)}",
-                tier=req.tier,
+                tiers=list(plan.tiers),
                 budget_usd=req.budget_usd,
-                minutes=self.settings.run_timeout_s // 60 + 30,
+                minutes=len(plan.tiers) * self.settings.run_timeout_s // 60 + 30,
                 metadata={
                     "workitem_id": str(req.workitem_id),
                     "tenant_id": str(req.tenant_id),
                     "agent": "developer",
                 },
             )
-            proxy_run = self.proxy.register(req.workitem_id, req.repo, req.base_branch)
-            registered = True
             password = secrets.token_urlsafe(24)
             name = f"sfai-dev-{str(req.workitem_id)[:8]}-{req.iteration}-{secrets.token_hex(2)}"
             sandbox = self.sandbox_factory(
                 name, {"sfai.workitem": str(req.workitem_id), "sfai.agent": "developer"}
             )
             with tracer.start_as_current_span("sandbox.prepare"):
-                sandbox.start(
-                    {
-                        "SFAI_LLM_KEY": key.key,
-                        "OPENCODE_CONFIG": "/work/run/opencode.json",
-                        "OPENCODE_SERVER_PASSWORD": password,
-                        **_git_auth_env(proxy_run.token),
-                    },
-                    run_dir,
-                )
+                env = {
+                    "SFAI_LLM_KEY": key.key,
+                    "OPENCODE_CONFIG": "/work/run/opencode.json",
+                    "OPENCODE_SERVER_PASSWORD": password,
+                }
+                if proxy_run is not None:
+                    env |= _git_auth_env(proxy_run.token)
+                sandbox.start(env, run_dir)
                 with tracer.start_as_current_span("opencode.session") as oc_span:
                     parent = traceparent(oc_span)
                 (run_dir / "opencode.json").write_text(
-                    json.dumps(opencode_config(self.settings, req.tier, parent), indent=2)
+                    json.dumps(opencode_config(self.settings, plan.tiers, parent), indent=2)
                 )
-                sandbox.exec(_prepare_script(proxy_run.clone_url, proxy_run.branch), timeout=300)
+                if proxy_run is not None:
+                    sandbox.exec(_prepare_script(proxy_run.clone_url, branch), timeout=300)
+                else:
+                    sandbox.exec(_prepare_local_script(branch), timeout=300)
                 sandbox.exec_detached(
                     f"exec opencode serve --port {OPENCODE_PORT} --hostname 0.0.0.0 "
                     "> /tmp/opencode.log 2>&1"
@@ -257,73 +391,34 @@ class Developer:
                 agent = self.opencode_factory(f"http://{sandbox.ip()}:{OPENCODE_PORT}", password)
                 agent.wait_ready()
 
-            with tracer.start_as_current_span("opencode.prompt") as prompt_span:
-                session = agent.create_session(req.spec.title)
-                prompt = build_prompt(req.spec, test_command=req.test_command, blocked=self.blocked)
-                agent.prompt(session, prompt, provider=PROVIDER, model=req.tier)
-                finished = agent.wait(session, timeout_s=self.settings.run_timeout_s)
-                turn = agent.turn(session)
+            feedback: TestSummary | None = None
+            for number, tier in enumerate(plan.tiers, 1):
+                if number > 1:
+                    if self.llm.spend(key) >= req.budget_usd:
+                        break
+                    sandbox.exec(f"{RESET}")
+                attempt, turn = self._attempt(req, plan, agent, sandbox, tier, number, feedback)
+                attempts.append(attempt)
                 summary = turn.text
-                prompt_span.set_attribute("langfuse.observation.output", summary)
-            usage = Usage(
-                input_tokens=turn.input_tokens,
-                output_tokens=turn.output_tokens,
-                cost_usd=self.llm.spend(key),
-            )
-            if not finished:
-                return result(RunOutcome.timed_out, error="the agent ran out of time")
-            if any(token in e.lower() for e in turn.errors for token in BUDGET_ERRORS):
-                return result(RunOutcome.budget_exceeded, error="; ".join(turn.errors))
+                tests = attempt.tests
+                if attempt.outcome is not RunOutcome.collected:  # the tests did not run
+                    break
+                if tests is not None and tests.green:
+                    break
+                feedback = tests
 
-            if not sandbox.exec("git status --porcelain").out.strip():
-                error = "; ".join(turn.errors) or None
-                return result(RunOutcome.error if error else RunOutcome.no_changes, error=error)
+            last = attempts[-1]
+            if last.outcome is not RunOutcome.collected:
+                return result(last.outcome, error=last.error)
 
-            with tracer.start_as_current_span("tests.run") as test_span:
-                tests = run_playwright(sandbox, req.test_command, self.settings.test_timeout_s)
-                test_span.set_attribute("passed", tests.passed)
-                test_span.set_attribute("failed", tests.failed)
-
-            with tracer.start_as_current_span("git.push"):
-                message = (
-                    f"{req.spec.title}\n\nWork Item: {req.workitem_id}\n"
-                    f"Developer Agent, tier {req.tier}"
-                )
-                (run_dir / "commit-message").write_text(message)
-                sandbox.exec("git add --all && git commit --quiet --file /work/run/commit-message")
-                pushed = sandbox.exec(
-                    f"git push --quiet origin HEAD:refs/heads/{proxy_run.branch}",
-                    timeout=300,
-                    check=False,
-                )
-                if pushed.code:
-                    return result(RunOutcome.rejected, error=(pushed.err or pushed.out)[-2000:])
-                changed = sandbox.exec(
-                    f"git diff --name-only {proxy_run.base_sha} HEAD"
-                ).out.split()
-                commits = sandbox.exec(f"git rev-list {proxy_run.base_sha}..HEAD").out.split()
-
-            with tracer.start_as_current_span("pr.open"):
-                pr_url = self.proxy.open_draft_pr(
-                    req.workitem_id,
-                    pr_title(req.spec),
-                    pr_body(
-                        spec=req.spec,
-                        workitem_id=str(req.workitem_id),
-                        summary=summary,
-                        tests=tests,
-                        tier=req.tier,
-                        cost=usage.cost_usd,
-                        trace_url=f"{self.settings.langfuse_public_url}/traces/{req.trace_id}",
-                        changed_files=changed,
-                    ),
-                )
-            return result(
-                RunOutcome.pushed,
-                branch=proxy_run.branch,
-                commits=commits,
-                pr_url=pr_url,
-                changed_files=changed,
+            if proxy_run is None:
+                with tracer.start_as_current_span("patch.collect"):
+                    sandbox.exec("git add --all")
+                    patch = sandbox.exec("git diff --cached --binary HEAD").out
+                    changed = sandbox.exec("git diff --cached --name-only HEAD").out.split()
+                return result(RunOutcome.collected, patch=patch, changed_files=changed)
+            return self._push(
+                req, plan, sandbox, proxy_run, run_dir, summary, tests, attempts, key, result
             )
         except Exception as exc:  # the run must always report and clean up
             trace.get_current_span().record_exception(exc)
@@ -337,7 +432,7 @@ class Developer:
         finally:
             if sandbox is not None:
                 sandbox.remove()
-            if registered:
+            if registered and self.proxy is not None:
                 self.proxy.revoke(req.workitem_id)
             if key is not None:
                 # Read the spend last: it covers every call, even when the run failed.
@@ -347,3 +442,110 @@ class Developer:
                         r.usage = r.usage.model_copy(update={"cost_usd": spent})
                 self.llm.delete_key(key)
             shutil.rmtree(run_dir, ignore_errors=True)
+            shutil.rmtree(work, ignore_errors=True)
+
+    def _attempt(
+        self,
+        req: RunRequest,
+        plan: Plan,
+        agent: OpenCode,
+        sandbox: SandboxLike,
+        tier: RunTier,
+        number: int,
+        feedback: TestSummary | None,
+    ) -> tuple[Attempt, Turn]:
+        """One OpenCode session on one tier, then the tests.
+
+        The attempt's outcome is `collected` when it left changes and the tests ran on them.
+        """
+        with tracer.start_as_current_span(
+            "developer.attempt", attributes={"tier": tier, "attempt": number}
+        ) as span:
+            session = agent.create_session(f"{req.spec.title} ({tier})")
+            prompt = build_prompt(
+                req.spec,
+                test_command=req.test_command,
+                blocked=self.blocked,
+                pack=plan.pack,
+                previous_failures=feedback,
+            )
+            span.set_attribute("langfuse.observation.input", prompt)
+            agent.prompt(session, prompt, provider=PROVIDER, model=tier)
+            finished = agent.wait(session, timeout_s=self.settings.run_timeout_s)
+            turn = agent.turn(session)
+            span.set_attribute("langfuse.observation.output", turn.text)
+            usage = Usage(input_tokens=turn.input_tokens, output_tokens=turn.output_tokens)
+
+            def done(outcome: RunOutcome, **extra: Any) -> tuple[Attempt, Turn]:
+                span.set_attribute("outcome", outcome.value)
+                return Attempt(tier=tier, outcome=outcome, usage=usage, **extra), turn
+
+            if not finished:
+                return done(RunOutcome.timed_out, error="the agent ran out of time")
+            if any(token in e.lower() for e in turn.errors for token in BUDGET_ERRORS):
+                return done(RunOutcome.budget_exceeded, error="; ".join(turn.errors))
+            if not sandbox.exec("git status --porcelain").out.strip():
+                error = "; ".join(turn.errors) or None
+                return done(RunOutcome.error if error else RunOutcome.no_changes, error=error)
+            with tracer.start_as_current_span("tests.run") as test_span:
+                tests = run_playwright(sandbox, req.test_command, self.settings.test_timeout_s)
+                test_span.set_attribute("passed", tests.passed)
+                test_span.set_attribute("failed", tests.failed)
+            return done(RunOutcome.collected, tests=tests)
+
+    def _push(
+        self,
+        req: RunRequest,
+        plan: Plan,
+        sandbox: SandboxLike,
+        proxy_run: ProxyRun,
+        run_dir: Path,
+        summary: str,
+        tests: TestSummary | None,
+        attempts: list[Attempt],
+        key: VirtualKey,
+        result: Callable[..., DeveloperResult],
+    ) -> DeveloperResult:
+        assert self.proxy is not None  # noqa: S101  # checked by the caller
+        tier = attempts[-1].tier
+        with tracer.start_as_current_span("git.push"):
+            message = (
+                f"{req.spec.title}\n\nWork Item: {req.workitem_id}\nDeveloper Agent, tier {tier}"
+            )
+            (run_dir / "commit-message").write_text(message)
+            sandbox.exec("git add --all && git commit --quiet --file /work/run/commit-message")
+            pushed = sandbox.exec(
+                f"git push --quiet origin HEAD:refs/heads/{proxy_run.branch}",
+                timeout=300,
+                check=False,
+            )
+            if pushed.code:
+                return result(RunOutcome.rejected, error=(pushed.err or pushed.out)[-2000:])
+            changed = sandbox.exec(f"git diff --name-only {proxy_run.base_sha} HEAD").out.split()
+            commits = sandbox.exec(f"git rev-list {proxy_run.base_sha}..HEAD").out.split()
+
+        with tracer.start_as_current_span("pr.open"):
+            pr_url = self.proxy.open_draft_pr(
+                req.workitem_id,
+                pr_title(req.spec),
+                pr_body(
+                    spec=req.spec,
+                    workitem_id=str(req.workitem_id),
+                    summary=summary,
+                    tests=tests or TestSummary(passed=0, failed=0),
+                    tier=tier,
+                    cost=self.llm.spend(key),
+                    trace_url=f"{self.settings.langfuse_public_url}/traces/{req.trace_id}",
+                    changed_files=changed,
+                    classification=plan.classification,
+                    attempts=attempts,
+                    context_files=plan.pack.paths if plan.pack else [],
+                ),
+            )
+        return result(
+            RunOutcome.pushed,
+            branch=proxy_run.branch,
+            commits=commits,
+            pr_url=pr_url,
+            changed_files=changed,
+        )

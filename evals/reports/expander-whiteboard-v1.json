@@ -1,0 +1,843 @@
+[
+  {
+    "task": "wb-001",
+    "relevant": [
+      "web/js/backend.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/js/backend.js",
+      "README.md",
+      "web/index.html",
+      "whiteboard/widgets.py"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-002",
+    "relevant": [
+      "web/js/backend.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/js/shell.js",
+      "web/js/backend.js",
+      "tests/local-backend.spec.mjs",
+      "web/index.html"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-003",
+    "relevant": [
+      "web/js/shell.js"
+    ],
+    "top": [
+      "web/js/shell.js",
+      "tests/app.spec.mjs",
+      "supabase/schema.sql",
+      "tests/local-backend.spec.mjs",
+      "web/js/backend.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-004",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "README.md",
+      "web/index.html",
+      "whiteboard/window.py",
+      "web/js/render.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-005",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "whiteboard/window.py",
+      "web/js/render.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-006",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/window.py",
+      "README.md",
+      "web/js/shell.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-007",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/index.html",
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "README.md",
+      "web/js/shell.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-008",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "web/js/model.js",
+      "whiteboard/items.py"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-009",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/js/model.js",
+      "whiteboard/items.py",
+      "whiteboard/window.py",
+      "README.md"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-010",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "README.md",
+      "whiteboard/window.py",
+      "whiteboard/view.py"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-011",
+    "relevant": [
+      "web/js/backend.js"
+    ],
+    "top": [
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "web/index.html",
+      "web/js/backend.js",
+      "README.md"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-012",
+    "relevant": [
+      "web/js/model.js"
+    ],
+    "top": [
+      "web/js/model.js",
+      "web/js/app.js",
+      "web/index.html",
+      "tests/model.spec.mjs",
+      "README.md"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-013",
+    "relevant": [
+      "web/js/model.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/js/model.js",
+      "web/index.html",
+      "README.md",
+      "tests/model.spec.mjs"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-014",
+    "relevant": [
+      "web/js/util.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/window.py",
+      "whiteboard/items.py",
+      "web/js/model.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-015",
+    "relevant": [
+      "web/js/shell.js"
+    ],
+    "top": [
+      "web/index.html",
+      "README.md",
+      "web/js/app.js",
+      "web/js/shell.js",
+      "tests/local-backend.spec.mjs"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-016",
+    "relevant": [
+      "web/js/backend.js"
+    ],
+    "top": [
+      "web/js/backend.js",
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "tests/app.spec.mjs",
+      "web/index.html"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-017",
+    "relevant": [
+      "web/js/backend.js"
+    ],
+    "top": [
+      "web/index.html",
+      "README.md",
+      "tests/local-backend.spec.mjs",
+      "web/js/shell.js",
+      "supabase/schema.sql"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-018",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "README.md",
+      "web/js/shell.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-019",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "README.md",
+      "web/js/shell.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-020",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "web/index.html",
+      "whiteboard/view.py",
+      "whiteboard/window.py",
+      "web/css/styles.css"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-021",
+    "relevant": [
+      "web/index.html",
+      "web/js/shell.js"
+    ],
+    "top": [
+      "web/js/shell.js",
+      "web/index.html",
+      "tests/app.spec.mjs",
+      "web/js/app.js",
+      "web/js/backend.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-022",
+    "relevant": [
+      "web/js/shell.js"
+    ],
+    "top": [
+      "web/js/shell.js",
+      "web/index.html",
+      "tests/app.spec.mjs",
+      "supabase/schema.sql",
+      "tests/local-backend.spec.mjs"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-023",
+    "relevant": [
+      "web/js/shell.js"
+    ],
+    "top": [
+      "web/index.html",
+      "web/js/app.js",
+      "web/js/shell.js",
+      "README.md",
+      "tests/local-backend.spec.mjs"
+    ],
+    "recall": {
+      "fused": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  },
+  {
+    "task": "wb-024",
+    "relevant": [
+      "web/js/app.js"
+    ],
+    "top": [
+      "web/js/app.js",
+      "whiteboard/window.py",
+      "web/index.html",
+      "web/js/model.js",
+      "web/js/shell.js"
+    ],
+    "recall": {
+      "fused": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "semantic": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "text": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0
+      },
+      "symbol": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0
+      }
+    }
+  }
+]
