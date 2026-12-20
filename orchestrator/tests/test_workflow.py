@@ -15,6 +15,7 @@ from sfai_schemas import WORKFLOW, HumanAction, QAReport, Signal, WorkflowInput,
 from temporalio import activity
 from temporalio.client import Client, WorkflowHandle
 from temporalio.contrib.pydantic import pydantic_data_converter
+from temporalio.exceptions import ApplicationError
 from temporalio.worker import Worker
 
 S = WorkItemState
@@ -55,6 +56,8 @@ class Fakes:
     moves: list[str] = field(default_factory=list)
     dev_inputs: list[DevInput] = field(default_factory=list)
     marked_ready: int = 0
+    previews: list[str] = field(default_factory=list)
+    preview_fails: bool = False
 
     def activities(self) -> list[Callable[..., Any]]:
         @activity.defn(name="move")
@@ -76,7 +79,18 @@ class Fakes:
             self.marked_ready += 1
             return "https://github.com/acme/shop/pull/1"
 
-        return [move, triage, run_developer, mark_pr_ready]
+        @activity.defn(name="deploy_preview")
+        async def deploy_preview(ref: Ref) -> str | None:
+            if self.preview_fails:
+                raise ApplicationError("the preview did not answer", non_retryable=True)
+            self.previews.append("deployed")
+            return f"http://sfai-preview-{ref.workitem_id.hex}:8080"
+
+        @activity.defn(name="remove_preview")
+        async def remove_preview(ref: Ref) -> None:
+            self.previews.append("removed")
+
+        return [move, triage, run_developer, mark_pr_ready, deploy_preview, remove_preview]
 
     def states(self) -> list[str]:
         return [m.split(" ")[0] for m in self.moves]
@@ -145,6 +159,17 @@ async def test_dev_qa_fail_dev_qa_pass_pr_ready_merged_done(env: Running) -> Non
     assert env.fakes.dev_inputs[0].qa_report is None
     assert env.fakes.dev_inputs[1].qa_report == report
     assert env.fakes.marked_ready == 1
+    # A fresh preview for each version QA saw; removed when the workflow ended.
+    assert env.fakes.previews == ["deployed", "deployed", "removed"]
+
+
+async def test_a_preview_that_does_not_start_escalates(env: Running) -> None:
+    env.fakes.dev_results = [green(1)]
+    env.fakes.preview_fails = True
+    handle = await env.start()
+    assert await handle.result() == "escalated"
+    assert env.fakes.moves[-1].startswith("escalated (the preview failed")
+    assert env.fakes.previews == ["removed"]
 
 
 async def test_qa_fails_past_the_iteration_cap_escalates(env: Running) -> None:
@@ -199,6 +224,7 @@ async def test_a_run_without_green_tests_ends_the_workflow(
     handle = await env.start()
     assert await handle.result() == final
     assert env.fakes.moves == ["developing", f"{final} (tests failed)"]
+    assert env.fakes.previews == ["removed"]  # nothing to remove, and that is fine
 
 
 async def test_changes_requested_go_back_to_the_developer(env: Running) -> None:

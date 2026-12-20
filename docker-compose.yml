@@ -219,6 +219,27 @@ services:
       timeout: 5s
       retries: 10
 
+  # Reviewers reach previews of agent branches here (ADR 14). Previews run agent code, so
+  # they live on the internal preview network; this gateway is the one way in.
+  preview-proxy:
+    image: nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.5
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["nginx", "-g", "daemon off;", "-c", "/etc/nginx/sfai.conf"]
+    volumes: ["./platform/preview/nginx.conf:/etc/nginx/sfai.conf:ro"]
+    ports: ["127.0.0.1:18090:8080"]
+    networks: [default, preview]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   # Local model for the classifier. Opt-in, and capped at 4 threads and 2.5 GB
   # so the laptop stays usable. See docs/adr/0004.
   classifier:
@@ -283,6 +304,9 @@ networks:
   default:
   # Dev and QA sandboxes run here. It is internal: no internet, only the gateways.
   sandbox:
+    internal: true
+  # Previews of agent branches (ADR 14): internal too, so agent code cannot reach out.
+  preview:
     internal: true
 
 volumes:

@@ -22,7 +22,7 @@ from sfai_schemas.orchestration import (
     workflow_id,
 )
 from sfai_schemas.qa import CriterionResult, QAReport
-from sfai_schemas.repository import TestConfig
+from sfai_schemas.repository import PreviewConfig, TestConfig
 from sfai_schemas.spec import AcceptanceCriterion, Spec, SpecType
 from sfai_schemas.work_item import WorkItem, WorkItemCreate, WorkItemState
 
@@ -44,6 +44,7 @@ __all__ = [
     "DeveloperResult",
     "HumanAction",
     "ModelTier",
+    "PreviewConfig",
     "QAReport",
     "Risk",
     "RunOutcome",

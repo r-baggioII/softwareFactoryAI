@@ -7,11 +7,13 @@ import pytest
 from sfai_api import audit
 from sfai_api.db import AgentRunRow, WorkItemRow
 from sfai_orchestrator.activities import Activities
+from sfai_orchestrator.preview import Preview
 from sfai_orchestrator.types import DevInput, Move, Ref
 from sfai_schemas import (
     Classification,
     Complexity,
     DeveloperResult,
+    PreviewConfig,
     QAReport,
     Risk,
     RunOutcome,
@@ -50,6 +52,23 @@ class FakeClassifier:
         )
 
 
+class FakePreviews:
+    def __init__(self) -> None:
+        self.deployed: list[tuple[object, str, str, PreviewConfig]] = []
+        self.removed: list[object] = []
+
+    def deploy(self, workitem_id, repo: str, branch: str, config: PreviewConfig) -> Preview:
+        self.deployed.append((workitem_id, repo, branch, config))
+        return Preview(
+            url=f"http://{workitem_id.hex}.preview.localhost:18090",
+            internal_url=f"http://sfai-preview-{workitem_id.hex}:8080",
+            commit="abc123",
+        )
+
+    def remove(self, workitem_id) -> None:
+        self.removed.append(workitem_id)
+
+
 class FakeProxy:
     def __init__(self) -> None:
         self.ready: list[tuple[str, str]] = []
@@ -73,7 +92,10 @@ def activities(
     sessions, result=PUSHED, complexity=Complexity.S
 ) -> tuple[Activities, FakeDeveloper]:
     dev = FakeDeveloper(result)
-    return Activities(sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy()), dev
+    acts = Activities(
+        sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy(), FakePreviews()
+    )
+    return acts, dev
 
 
 def test_move_checks_the_state_machine_and_is_idempotent(sessions, workitem) -> None:
@@ -174,3 +196,42 @@ def test_mark_pr_ready_goes_through_the_proxy_and_is_audited(sessions, workitem)
     assert acts.proxy.ready == [("acme/shop", f"ai/{item}")]  # type: ignore[attr-defined]
     with sessions() as db:
         assert audit.events_for(db, tenant, f"workitem:{item}")[-1].action == "pr.marked_ready"
+
+
+def _with_branch(sessions, item, preview_command: str | None) -> None:
+    from sfai_api.db import Repository
+
+    with sessions() as db:
+        row = db.get_one(WorkItemRow, item)
+        row.branch = f"ai/{item}"
+        repo = db.scalars(select(Repository).where(Repository.tenant_id == row.tenant_id)).one()
+        repo.preview_command = preview_command
+        db.commit()
+
+
+def test_deploy_preview_serves_the_branch_and_records_the_url(sessions, workitem) -> None:
+    tenant, item = workitem("developing")
+    _with_branch(sessions, item, "node server.mjs")
+    acts, _ = activities(sessions)
+    ref = Ref(workitem_id=item, tenant_id=tenant)
+    assert acts.deploy_preview(ref) == f"http://sfai-preview-{item.hex}:8080"
+    [(_, repo, branch, config)] = acts.previews.deployed  # type: ignore[attr-defined]
+    assert (repo, branch, config.command) == ("acme/shop", f"ai/{item}", "node server.mjs")
+    with sessions() as db:
+        assert db.get_one(WorkItemRow, item).preview_url == (
+            f"http://{item.hex}.preview.localhost:18090"
+        )
+    acts.remove_preview(ref)
+    assert acts.previews.removed == [item]  # type: ignore[attr-defined]
+    with sessions() as db:
+        assert db.get_one(WorkItemRow, item).preview_url is None
+        actions = [e.action for e in audit.events_for(db, tenant, f"workitem:{item}")]
+        assert actions == ["preview.deployed", "preview.removed"]
+
+
+def test_a_repository_without_a_preview_command_has_no_preview(sessions, workitem) -> None:
+    tenant, item = workitem("developing")
+    _with_branch(sessions, item, None)
+    acts, _ = activities(sessions)
+    assert acts.deploy_preview(Ref(workitem_id=item, tenant_id=tenant)) is None
+    assert acts.previews.deployed == []  # type: ignore[attr-defined]

@@ -54,6 +54,9 @@ class Repository(Base):
     test_report: Mapped[str]
     # The tests an agent may add to but not change: restored from the base before a run.
     test_paths: Mapped[list[str]] = mapped_column(ARRAY(String()), default=list)
+    # How to serve a branch for review and QA (ADR 14); no command, no preview.
+    preview_command: Mapped[str | None]
+    preview_ready_path: Mapped[str] = mapped_column(String(200), default="/")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -263,3 +263,32 @@ def test_ready_needs_an_open_pr_and_the_admin_token(proxy) -> None:
     assert client.post("/pull-requests/ready", json=body).status_code == 404
     denied = client.post("/pull-requests/ready", json=body, headers={"Authorization": "Bearer x"})
     assert denied.status_code == 401
+
+
+def test_an_agent_branch_comes_back_as_a_tar_for_its_preview(proxy, tmp_path) -> None:
+    import io
+    import tarfile
+
+    client, _ = proxy
+    repo, run = _clone(client, tmp_path)
+    _commit(repo, "web/index.html", "<h1>preview</h1>\n")
+    git("push", "-q", "origin", f"HEAD:refs/heads/{run['branch']}", cwd=repo)
+    response = client.get("/archive", params={"repo": REPO, "branch": run["branch"]})
+    assert response.status_code == 200, response.text
+    assert response.headers["x-commit"] == git("rev-parse", "HEAD", cwd=repo).strip()
+    with tarfile.open(fileobj=io.BytesIO(response.content)) as tar:
+        member = tar.extractfile("web/index.html")
+        assert member is not None and member.read() == b"<h1>preview</h1>\n"
+
+
+def test_archive_is_for_agent_branches_and_admins_only(proxy) -> None:
+    client, _ = proxy
+    assert client.get("/archive", params={"repo": REPO, "branch": "main"}).status_code == 422
+    missing = client.get("/archive", params={"repo": REPO, "branch": f"ai/{uuid4()}"})
+    assert missing.status_code == 404
+    denied = client.get(
+        "/archive",
+        params={"repo": REPO, "branch": f"ai/{uuid4()}"},
+        headers={"Authorization": "Bearer x"},
+    )
+    assert denied.status_code == 401

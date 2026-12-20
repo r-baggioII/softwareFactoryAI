@@ -26,7 +26,8 @@ from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.worker import Worker
 
 from sfai_orchestrator.activities import Activities, as_list
-from sfai_orchestrator.settings import get_settings
+from sfai_orchestrator.preview import Previews, PreviewSettings
+from sfai_orchestrator.settings import ROOT, get_settings
 from sfai_orchestrator.workflows import WorkItemWorkflow
 
 
@@ -42,11 +43,25 @@ async def connect() -> Client:
 def build_activities() -> Activities:
     dev = developer_settings()
     master = dev.litellm_master_key.get_secret_value()
+    proxy = GitProxy(dev.git_proxy_url, dev.git_proxy_admin_token.get_secret_value())
+    s = get_settings()
+    previews = Previews(
+        PreviewSettings(
+            image=s.preview_image,
+            network=s.preview_network,
+            directory=s.preview_dir,
+            tools=ROOT / "platform" / "preview",
+            gateway=s.preview_gateway,
+            public_url=s.preview_public_url,
+        ),
+        archive=proxy.archive,
+    )
     return Activities(
         sessions=lambda: Session(get_engine(), expire_on_commit=False),
         developer=lambda repo: build_developer(blocked_globs(RULES, repo)),
         classifier=Classifier(dev.litellm_url, master),
-        proxy=GitProxy(dev.git_proxy_url, dev.git_proxy_admin_token.get_secret_value()),
+        proxy=proxy,
+        previews=previews,
     )
 
 

@@ -46,3 +46,9 @@ class GitProxy:
         response = self._http.post("/pull-requests/ready", json={"repo": repo, "branch": branch})
         response.raise_for_status()
         return str(response.json()["url"])
+
+    def archive(self, repo: str, branch: str) -> tuple[bytes, str]:
+        """An agent branch's tree as a tar, and its commit: what a preview serves."""
+        response = self._http.get("/archive", params={"repo": repo, "branch": branch})
+        response.raise_for_status()
+        return response.content, response.headers["x-commit"]

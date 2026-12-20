@@ -9,11 +9,16 @@ decides; its activities do the work, each one filtered by the Work Item's tenant
 | `triage` | Classifies the Spec, sets the budget by complexity (S $2, M $8, L $25) |
 | `run_developer` | One Developer run (`sfai_developer.service`), with QA's report on later iterations; never retried |
 | `mark_pr_ready` | Takes the PR out of draft through the Git proxy, after QA passes |
+| `deploy_preview` | Serves the branch in a hardened container on the internal preview network (ADR 14) |
+| `remove_preview` | Removes it when the workflow ends |
 
 ```bash
 make up            # Temporal's dev server is in Compose: gRPC 17233, UI http://localhost:18233
 make orchestrator  # the worker
 ```
+
+A preview is at `http://<work item id, 32 hex>.preview.localhost:18090` (the Work Item's
+`preview_url`), through the `preview-proxy` gateway.
 
 `POST /workitems/{id}/confirm` starts a workflow; `approve-scope` and `cancel` signal it.
 Until the QA Agent (M3 slice 4) and the portal (M4) exist, a factory_dev sends the other

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import jwt
-from sfai_schemas import TestConfig
+from sfai_schemas import PreviewConfig, TestConfig
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,8 @@ WHITEABORD_TESTS = TestConfig(
     report="test-results/junit.xml",
     paths=["tests", "playwright.config.mjs"],
 )
+# The platform's static server (platform/preview), serving the branch's web/ (ADR 14).
+WHITEABORD_PREVIEW = PreviewConfig(command="node /opt/sfai/preview/static-server.mjs web")
 
 
 def make_token(
@@ -60,6 +62,8 @@ def seed(session: Session) -> None:
     repo.test_command = WHITEABORD_TESTS.command
     repo.test_report = WHITEABORD_TESTS.report
     repo.test_paths = list(WHITEABORD_TESTS.paths)
+    repo.preview_command = WHITEABORD_PREVIEW.command
+    repo.preview_ready_path = WHITEABORD_PREVIEW.ready_path
     session.commit()
 
 

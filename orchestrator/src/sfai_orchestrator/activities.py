@@ -6,10 +6,11 @@ Activities run in the worker's thread pool: the database and the Developer are b
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, Protocol
+from uuid import UUID
 
 from opentelemetry import trace
 from sfai_api import audit
-from sfai_api.db import WorkItemRow
+from sfai_api.db import Repository, WorkItemRow
 from sfai_api.states import TransitionError, change_state
 from sfai_developer import service
 from sfai_developer.run import RunRequest, work_item_context
@@ -17,6 +18,7 @@ from sfai_schemas import (
     Classification,
     Complexity,
     DeveloperResult,
+    PreviewConfig,
     Spec,
     SpecType,
     WorkItemState,
@@ -26,6 +28,7 @@ from sqlalchemy.orm import Session
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
+from sfai_orchestrator.preview import Preview, PreviewError
 from sfai_orchestrator.types import DevInput, DevOutcome, Move, Ref, Triage
 
 tracer = trace.get_tracer("sfai.orchestrator")
@@ -46,6 +49,14 @@ class ProxyLike(Protocol):
     def mark_ready(self, repo: str, branch: str) -> str: ...
 
 
+class PreviewsLike(Protocol):
+    def deploy(
+        self, workitem_id: UUID, repo: str, branch: str, config: PreviewConfig
+    ) -> Preview: ...
+
+    def remove(self, workitem_id: UUID) -> None: ...
+
+
 def _item(db: Session, ref: Ref) -> WorkItemRow:
     item = db.scalar(
         select(WorkItemRow)
@@ -64,11 +75,13 @@ class Activities:
         developer: Callable[[str], DeveloperLike],
         classifier: ClassifierLike,
         proxy: ProxyLike,
+        previews: PreviewsLike,
     ) -> None:
         self.sessions = sessions
         self.developer = developer  # by repository: the blocked paths depend on it
         self.classifier = classifier
         self.proxy = proxy
+        self.previews = previews
 
     @activity.defn(name="move")
     def move(self, move: Move) -> str:
@@ -180,6 +193,59 @@ class Activities:
             db.commit()
             return url
 
+    @activity.defn(name="deploy_preview")
+    def deploy_preview(self, ref: Ref) -> str | None:
+        """Spec §5 step 11: serve the branch for QA and review. None: the repo has none."""
+        with self.sessions() as db:
+            item = _item(db, ref)
+            repo = db.scalars(
+                select(Repository).where(
+                    Repository.tenant_id == item.tenant_id, Repository.full_name == item.repo
+                )
+            ).one()
+            if not repo.preview_command:
+                return None
+            if not item.branch:
+                raise ApplicationError("the Work Item has no branch", non_retryable=True)
+            config = PreviewConfig(command=repo.preview_command, ready_path=repo.preview_ready_path)
+            with tracer.start_as_current_span(
+                "preview.deploy", context=work_item_context(item.trace_id), attributes=ref.ids()
+            ):
+                try:
+                    preview = self.previews.deploy(item.id, item.repo, item.branch, config)
+                except PreviewError as exc:
+                    raise ApplicationError(str(exc), non_retryable=True) from exc
+            item.preview_url = preview.url
+            audit.record(
+                db, tenant_id=item.tenant_id, actor_type="system", actor_id="orchestrator",
+                action="preview.deployed", target=f"workitem:{item.id}", trace_id=item.trace_id,
+                payload={"url": preview.url, "commit": preview.commit},
+            )  # fmt: skip
+            db.commit()
+            return preview.internal_url
+
+    @activity.defn(name="remove_preview")
+    def remove_preview(self, ref: Ref) -> None:
+        """When the workflow ends, whatever the outcome. Safe to repeat."""
+        with self.sessions() as db:
+            item = _item(db, ref)
+            self.previews.remove(item.id)
+            if item.preview_url:
+                audit.record(
+                    db, tenant_id=item.tenant_id, actor_type="system", actor_id="orchestrator",
+                    action="preview.removed", target=f"workitem:{item.id}",
+                    trace_id=item.trace_id, payload={"url": item.preview_url},
+                )  # fmt: skip
+                item.preview_url = None
+            db.commit()
+
 
 def as_list(acts: Activities) -> list[Callable[..., Any]]:
-    return [acts.move, acts.triage, acts.run_developer, acts.mark_pr_ready]
+    return [
+        acts.move,
+        acts.triage,
+        acts.run_developer,
+        acts.mark_pr_ready,
+        acts.deploy_preview,
+        acts.remove_preview,
+    ]

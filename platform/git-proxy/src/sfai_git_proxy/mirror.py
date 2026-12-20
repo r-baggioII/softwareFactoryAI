@@ -80,6 +80,19 @@ def set_head(path: Path, branch: str) -> None:
     git("symbolic-ref", "HEAD", f"refs/heads/{branch}", cwd=path)
 
 
+def archive(path: Path, sha: str) -> bytes:
+    """The tree at a commit, as a tar: what a preview serves (ADR 14)."""
+    result = subprocess.run(  # noqa: S603  # fixed arguments, no shell
+        ["git", "archive", "--format=tar", sha],  # noqa: S607
+        cwd=path,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode:
+        raise GitError(result.stderr.decode(errors="replace").strip() or "git archive failed")
+    return result.stdout
+
+
 def push_upstream(settings: Settings, repo: str, ref: str) -> None:
     git(
         *("push", "--quiet", "upstream", f"+{ref}:{ref}"),

@@ -54,3 +54,14 @@ class TestConfig(BaseModel):
     @classmethod
     def _paths_inside_the_repository(cls, value: list[str]) -> list[str]:
         return [_check_path(p.rstrip("/")) for p in value]
+
+
+class PreviewConfig(BaseModel):
+    """How to serve a branch for review and QA (ADR 14). A repository without one has no
+    preview. The command runs in the repository's image, from the branch's root, and must
+    listen on ``$PORT`` on every interface."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    command: Annotated[str, Field(min_length=1)]
+    ready_path: Annotated[str, Field(pattern=r"^/[^\s]*$")] = "/"

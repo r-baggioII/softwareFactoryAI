@@ -19,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from sfai_git_proxy.github import GitHub
 from sfai_git_proxy.mirror import (
     GitError,
+    archive,
     ensure_mirror,
     mirror_path,
     push_upstream,
@@ -55,12 +56,15 @@ class RunCreate(BaseModel):
     base_branch: str = "main"
 
 
+# Only agent branches: a human's branch is not the Orchestrator's to touch.
+AgentBranch = Annotated[str, StringConstraints(pattern=r"^ai/[0-9a-f-]{36}$")]
+
+
 class ReadyBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     repo: Repo
-    # Only agent branches: a human's PR is not the Orchestrator's to touch.
-    branch: Annotated[str, StringConstraints(pattern=r"^ai/[0-9a-f-]{36}$")]
+    branch: AgentBranch
 
 
 class RunCreated(BaseModel):
@@ -160,6 +164,23 @@ def create_app(settings: Settings | None = None, github: GitHub | None = None) -
             gh().open_or_update_draft, run.repo, run.branch, run.base_branch, body.title, body.body
         )
         return PullRequestOut(number=pr.number, url=pr.url, draft=pr.draft)
+
+    @app.get("/archive", dependencies=[Depends(require_admin)])
+    async def branch_archive(repo: Repo, branch: AgentBranch) -> Response:
+        """An agent branch's tree as a tar, for its preview (ADR 14). Read only."""
+        s = conf()
+        path = mirror_path(s, repo)
+        sha = ref_sha(path, f"refs/heads/{branch}") if (path / "HEAD").exists() else None
+        if sha is None:  # pushed before the mirror existed, or from elsewhere: fetch once
+            try:
+                path = await run_in_threadpool(ensure_mirror, s, repo)
+            except GitError as exc:
+                raise HTTPException(502, f"could not fetch {repo}: {exc}") from exc
+            sha = ref_sha(path, f"refs/heads/{branch}")
+        if sha is None:
+            raise HTTPException(404, f"{repo} has no branch {branch}")
+        content = await run_in_threadpool(archive, path, sha)
+        return Response(content, media_type="application/x-tar", headers={"X-Commit": sha})
 
     @app.post("/pull-requests/ready", dependencies=[Depends(require_admin)])
     async def mark_ready(body: ReadyBody) -> PullRequestOut:

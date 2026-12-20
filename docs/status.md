@@ -11,7 +11,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log and Orchestrator done; preview next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator and previews done; QA Agent next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -25,10 +25,12 @@ they differ from the spec.
 | `litellm` | The only way to a model: tiers, per-run keys, budgets | 14000 |
 | `git-proxy` | The only holder of the GitHub token | 18081 |
 | `temporal` | The Orchestrator's workflow engine (dev server, SQLite) | 17233, 18233 (UI) |
+| `preview-proxy` | The one way into previews of agent branches (ADR 14) | 18090 |
 | `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
 
-Networks: `default`, and `sandbox` (Docker name `sfai_sandbox`, internal: no internet).
-Sandboxes join `sandbox`, where only `litellm` and `git-proxy` are. The API runs on the
+Networks: `default`, `sandbox` (Docker name `sfai_sandbox`) and `preview` (`sfai_preview`),
+both internal: no internet. Sandboxes join `sandbox`, where only `litellm` and `git-proxy`
+are; previews join `preview`, where only `preview-proxy` is. The API runs on the
 host (`make api`, port 18000), not in Compose, and so does the Orchestrator's worker
 (`make orchestrator`).
 
@@ -37,7 +39,7 @@ host (`make api`, port 18000), not in Compose, and so does the Orchestrator's wo
 | Path | What it is |
 | --- | --- |
 | `packages/schemas` | Pydantic contracts (Spec, WorkItem, Classification, ContextPack, DeveloperResult, AgentRun, AuditEvent, TestConfig); TS types are generated (`make schemas`) |
-| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0006, hash-chained audit log (`audit.py`, ADR 12) |
+| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0007, hash-chained audit log (`audit.py`, ADR 12) |
 | `platform/git-proxy` | Git smart HTTP over bare mirrors; pre-receive hook allows only `ai/<id>` and no blocked paths (`rules.yaml`); opens draft PRs; cannot merge |
 | `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
 | `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
@@ -151,7 +153,10 @@ recall 1.0).
   its human waits have no timers or reminders yet (spec §7.4). The workflow is tested on the
   dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
 - After pulling, rebuild the Git proxy image (`docker compose up -d --build git-proxy`) for
-  the mark-ready endpoint.
+  its mark-ready and archive endpoints.
+- A preview is one container: a target that needs a database or other services for its
+  preview needs a Compose project per preview (ADR 14). The real-preview test skips where
+  the sandbox image is missing, as in CI.
 
 ## M3 (spec §19): the slices of ADR 12
 
@@ -167,7 +172,17 @@ recall 1.0).
    the budget, PR marked ready through the Git proxy, then merged → accepted → done.
    `approve-scope` and `cancel` are API calls; the QA verdict, change requests, merges and
    acceptance are `sfai-orchestrator` signals a factory_dev sends until slice 4 and M4.
-3. **Next: preview per branch** (Compose). 4. QA Agent and its eval. 5. A2A servers with Agent Cards.
+3. **Previews: done (ADR 14).** After a green Developer run the workflow serves the branch
+   in a hardened container on the internal `sfai_preview` network (code from the Git
+   proxy's `GET /archive`, mounted read-only); reviewers open
+   `http://<id hex>.preview.localhost:18090` through `preview-proxy`. Per repository:
+   `preview_command` (whiteabord: the platform's static server on `web/`). Removed when the
+   workflow ends.
+4. **Next: QA Agent.** Decided with the owner: it asks LiteLLM for the same tiers as the
+   Developer (no new models), and it runs after the Developer, never in parallel: one
+   sandbox at a time. Its eval: fail each task's starting tree, pass the reference
+   solution.
+5. A2A servers with Agent Cards.
 6. MCP servers `workitems`, `code-search`, `docs`. 7. The "done when" demo (real model
    calls: ask first).
 

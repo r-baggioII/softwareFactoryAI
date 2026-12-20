@@ -11,6 +11,8 @@ HTTP; the proxy pushes accepted branches to GitHub and opens draft PRs.
 - `POST /runs/<id>/pull-request` (admin token): opens or updates the draft PR.
 - `DELETE /runs/<id>` (admin token): revokes the run's token.
 
+- `GET /archive?repo=…&branch=ai/<uuid>` (admin token): the branch's tree as a tar, for its
+  preview (ADR 14).
 - `POST /pull-requests/ready` (admin token): the Orchestrator takes an `ai/<uuid>` branch's PR
   out of draft after QA passes (ADR 13).
 

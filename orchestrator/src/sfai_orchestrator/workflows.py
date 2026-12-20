@@ -38,6 +38,7 @@ class WorkItemWorkflow:
         self.is_accepted = False
         self.cancelled: HumanAction | None = None
         self.ref: Ref | None = None
+        self.preview: str | None = None  # its URL on the preview network, for QA
 
     # Signals: people and (from slice 4) the QA Agent.
     @workflow.signal(name=Signal.APPROVE_SCOPE)
@@ -94,6 +95,17 @@ class WorkItemWorkflow:
     async def run(self, start: WorkflowInput) -> str:
         self.ref = Ref(workitem_id=start.workitem_id, tenant_id=start.tenant_id)
         try:
+            return await self._run(start)
+        finally:
+            # The preview ends with the workflow, however it ends (ADR 14).
+            await workflow.execute_activity(
+                "remove_preview", self.ref, start_to_close_timeout=QUICK_TIMEOUT,
+                retry_policy=QUICK_RETRY,
+            )  # fmt: skip
+
+    async def _run(self, start: WorkflowInput) -> str:
+        assert self.ref is not None  # noqa: S101  # set by run
+        try:
             triage = await workflow.execute_activity(
                 "triage",
                 self.ref,
@@ -130,6 +142,14 @@ class WorkItemWorkflow:
             if dev.next_state is not S.qa:
                 return await self._move(dev.next_state, dev.error or f"developer: {dev.outcome}")
 
+            try:
+                # The QA Agent tests this preview from slice 4; people can use it now.
+                self.preview = await workflow.execute_activity(
+                    "deploy_preview", self.ref, start_to_close_timeout=timedelta(minutes=5),
+                    retry_policy=RetryPolicy(maximum_attempts=3),
+                )  # fmt: skip
+            except ActivityError as exc:
+                return await self._move(S.escalated, f"the preview failed: {exc.cause or exc}")
             await self._move(S.qa)
             self.verdict = None
             await workflow.wait_condition(lambda: bool(self.verdict) or bool(self.cancelled))
