@@ -16,7 +16,7 @@ from sfai_evals.dataset import (
     load_tasks,
     save_expected,
 )
-from sfai_evals.tests_run import SEP, run_playwright
+from sfai_evals.tests_run import SEP, run_tests
 from sfai_evals.workspace import (
     HIDDEN_PREFIX,
     WORK,
@@ -50,7 +50,7 @@ def validate(dataset: str, only: set[str] | None = None) -> int:
         for task in tasks:
             if task.base_commit == base:
                 add_hidden_tests(task, dataset, tree)
-        statuses, log = run_playwright(tree, target.image)
+        statuses, log = run_tests(tree, target.image, target.tests)
         if not statuses:
             print(f"base {base[:12]}: no test results\n{log[-3000:]}")
             return 1
@@ -61,7 +61,7 @@ def validate(dataset: str, only: set[str] | None = None) -> int:
         export_commit(clone, task.base_commit, tree)
         apply_setup(task, tree)
         add_hidden_tests(task, dataset, tree)
-        statuses, log = run_playwright(tree, target.image)
+        statuses, log = run_tests(tree, target.image, target.tests)
         (work / f"{task.id}.log").write_text(log)
         hidden = {n: ok for n, ok in statuses.items() if _is_hidden(n, task)}
         visible = {n: ok for n, ok in statuses.items() if not _is_hidden(n)}

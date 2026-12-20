@@ -7,8 +7,9 @@ Runs one Work Item (spec §7.5):
 2. **Classifier**: a small local model plus deterministic risk rules pick the model tier
    and whether a human must review.
 3. **Executor**: OpenCode in a sandbox container, with the context in its prompt.
-4. **Verification**: the repo's tests. If they fail, the **cascade** tries once more on the
-   next tier from a clean tree.
+4. **Verification**: the repository's test command, read through its JUnit XML report
+   (ADR 11). If tests fail, the **cascade** tries once more on the next tier from a clean
+   tree.
 5. A push to `ai/<workitem-id>` through the Git proxy and a draft PR.
 
 Design: [ADR 8](../../docs/adr/0008-developer-runner-and-git-proxy.md) (sandbox, Git proxy) and
@@ -34,6 +35,6 @@ It calls Gemini many times: see the quota rules in `CLAUDE.md`.
 | `llm_keys.py` | Per-run LiteLLM virtual keys |
 | `git_proxy.py` | Client for the Git proxy's admin API |
 | `prompt.py`, `pr.py` | The task text and the PR text |
-| `testing.py` | Runs Playwright and reads its JSON report |
+| `testing.py` | Runs the repository's test command and reads its JUnit XML report (ADR 11) |
 
 Tests use fakes for the sandbox, OpenCode and the gateways: `make test`.

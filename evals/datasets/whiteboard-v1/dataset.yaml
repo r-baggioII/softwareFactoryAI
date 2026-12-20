@@ -2,4 +2,10 @@
 repo: r-baggioII/whiteabord
 clone_url: https://github.com/r-baggioII/whiteabord.git
 image: sfai/whiteboard-sandbox:dev
-test_command: npx playwright test
+# The same values as the repository's row in `repositories` (ADR 11).
+tests:
+  command: >-
+    PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml
+    npx playwright test --reporter=list,junit --retries=0 --workers=2
+  report: test-results/junit.xml
+  paths: [tests, playwright.config.mjs]

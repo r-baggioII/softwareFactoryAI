@@ -1,33 +1,32 @@
 import pytest
-from sfai_evals.dataset import load_tasks
-from sfai_evals.tests_run import SEP, parse_report
+from sfai_api.dev import WHITEABORD_TESTS
+from sfai_evals.dataset import load_target, load_tasks
+from sfai_evals.tests_run import SEP, parse_junit
 from sfai_evals.workspace import apply_setup
 
-REPORT = {
-    "suites": [
-        {
-            "title": "app.spec.mjs",
-            "specs": [
-                {"title": "passes", "tests": [{"status": "expected"}]},
-                {"title": "flaky", "tests": [{"status": "flaky"}]},
-                {"title": "fails", "tests": [{"status": "unexpected"}]},
-                {"title": "skipped", "tests": [{"status": "skipped"}]},
-            ],
-            "suites": [
-                {"title": "group", "specs": [{"title": "inner", "tests": [{"status": "expected"}]}]}
-            ],
-        }
-    ]
-}
+REPORT = """<testsuites>
+<testsuite name="app.spec.mjs">
+<testcase name="passes" classname="app.spec.mjs"/>
+<testcase name="fails" classname="app.spec.mjs"><failure message="x"/></testcase>
+<testcase name="skipped" classname="app.spec.mjs"><skipped/></testcase>
+<testcase name="group \u203a inner" classname="app.spec.mjs"/>
+</testsuite>
+</testsuites>
+"""
 
 
 def test_report_maps_full_names_to_results() -> None:
-    assert parse_report(REPORT) == {
+    assert parse_junit(REPORT) == {
         f"app.spec.mjs{SEP}passes": True,
-        f"app.spec.mjs{SEP}flaky": True,
         f"app.spec.mjs{SEP}fails": False,
         f"app.spec.mjs{SEP}group{SEP}inner": True,
     }
+
+
+def test_the_dataset_matches_the_seeded_repository() -> None:
+    target = load_target("whiteboard-v1")
+    assert target.tests == WHITEABORD_TESTS
+    assert target.tests.paths == ["tests", "playwright.config.mjs"]
 
 
 def test_setup_needs_exactly_one_match(tmp_path) -> None:

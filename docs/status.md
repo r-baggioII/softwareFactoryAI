@@ -1,7 +1,8 @@
 # Project status
 
-Last updated 2026-12-18, at the end of M2. Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md)
-and the [ADRs](adr/), which win where they differ from the spec.
+Last updated 2026-12-20: M2 done, plus the per-repository test config (ADR 11). Read this
+with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where they differ
+from the spec.
 
 ## Where the project is
 
@@ -33,8 +34,8 @@ host (`make api`, port 18000), not in Compose.
 
 | Path | What it is |
 | --- | --- |
-| `packages/schemas` | Pydantic contracts (Spec, WorkItem, Classification, ContextPack, DeveloperResult, AgentRun, AuditEvent); TS types are generated (`make schemas`) |
-| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0003 |
+| `packages/schemas` | Pydantic contracts (Spec, WorkItem, Classification, ContextPack, DeveloperResult, AgentRun, AuditEvent, TestConfig); TS types are generated (`make schemas`) |
+| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0005 |
 | `platform/git-proxy` | Git smart HTTP over bare mirrors; pre-receive hook allows only `ai/<id>` and no blocked paths (`rules.yaml`); opens draft PRs; cannot merge |
 | `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
 | `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
@@ -54,15 +55,20 @@ host (`make api`, port 18000), not in Compose.
 5. A per-run LiteLLM key (only the planned tiers, the Work Item's budget, an expiry).
 6. A hardened container (read-only, no capabilities, CPU/memory caps, internal network)
    clones through the proxy and runs `opencode serve`, driven over HTTP from the host.
-7. The repo's tests run; if they fail, the cascade resets the tree and tries once more on
-   the next tier, with the failing tests in the prompt.
+7. The repo's tests run: the repository's `test_command`, then its JUnit XML report at
+   `test_report` (both in `repositories`, ADR 11; any framework that writes JUnit works).
+   First, the base branch's files under `test_paths` that the agent changed or deleted are
+   put back: the agent may add tests, not rewrite the existing ones.
+   If they fail, the cascade resets the tree and tries once more on the next tier, with the
+   failing tests in the prompt.
 8. Commit, push through the proxy, draft PR with the Spec, summary, tests, classification,
    attempts, cost and trace link. Everything is revoked and removed at the end.
 9. The Work Item ends in `qa` (pushed, green), `escalated` or `failed`; `agent_runs` keeps
    the record. All spans join the Work Item's trace in Langfuse (ADR 5).
 
 Eval runs use the same Developer with `local_repo`: the code goes in as a git bundle, the
-change comes back as a patch, nothing is pushed.
+change comes back as a patch, nothing is pushed. They run the tests with the same command
+and JUnit parser: `tests:` in the dataset's `dataset.yaml` mirrors the repository's row.
 
 ## Models (ADR 3, 4, 9, 10)
 
@@ -81,10 +87,12 @@ change comes back as a patch, nothing is pushed.
 ## Target application (ADR 7)
 
 `r-baggioII/whiteabord`, the owner's repo. `main` is protected (PR and the `web` check
-required, no force push). Open there:
+required, no force push). Its tests run with Playwright's JUnit reporter (command in
+`sfai_api.dev.WHITEABORD_TESTS`, report at `test-results/junit.xml`, ADR 11); the names it
+gives are those of `expected.json`. Open there:
 
-- PR #1 `add-test-suite`: the Playwright suite (34 tests) the factory relies on. Until it is
-  merged, runs use `--base-branch add-test-suite` and agent PRs target that branch.
+- PR #1 `add-test-suite`, the Playwright suite the factory relies on, is merged: runs start
+  from `main`, the repository's default branch (`make seed` sets it on the demo row).
 - PRs #2 and #3: M1's draft PRs. #2 passes the tests but does not meet its Spec (it never
   shows the count): the kind of miss the QA Agent of M3 must catch.
 
@@ -123,6 +131,14 @@ recall 1.0).
 - The owner's GPU server is one machine: it went down once during the comparison. ADR 10
   gives `medium` a NIM fallback for that.
 - `sfai-dev-run` drives the Work Item's states itself; the Orchestrator owns them from M3.
+- The sandbox image is still one for the whole platform (`SFAI_SANDBOX_IMAGE`, the
+  whiteabord image with Node and Playwright): a repository with another toolchain needs its
+  own image, which nothing picks per repository yet. The runner also still links the image's
+  `node_modules` when the image has one.
+- Repositories other than whiteabord need `test_command` and `test_report` set by hand (no
+  API for repositories yet). The dev database's old `r-baggioII/medusa` row got the default
+  report path, which `yarn test` does not write.
+- Lint and type checks are not run yet (spec §7.5); ADR 11 leaves room for more commands.
 
 ## Next: M3 (spec §19)
 

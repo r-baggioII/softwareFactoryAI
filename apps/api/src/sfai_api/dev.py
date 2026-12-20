@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import jwt
+from sfai_schemas import TestConfig
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +14,17 @@ from sfai_api.settings import Settings, get_settings
 DEMO_TENANT_ID = UUID("00000000-0000-4000-8000-000000000001")
 DEMO_USER_ID = UUID("00000000-0000-4000-8000-000000000002")
 DEMO_REPO = "r-baggioII/whiteabord"
+DEMO_BRANCH = "main"
+# Playwright writes JUnit XML too, so whiteabord needs no special case (ADR 11). Migration 0004
+# holds a copy of these values: keep both in step.
+WHITEABORD_TESTS = TestConfig(
+    command=(
+        "PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml "
+        "npx playwright test --reporter=list,junit --retries=0 --workers=2"
+    ),
+    report="test-results/junit.xml",
+    paths=["tests", "playwright.config.mjs"],
+)
 
 
 def make_token(
@@ -35,20 +47,19 @@ def seed(session: Session) -> None:
     if session.get(Tenant, DEMO_TENANT_ID) is None:
         session.add(Tenant(id=DEMO_TENANT_ID, name="Demo Commerce"))
         session.flush()
-    known = session.scalar(
-        select(Repository.id).where(
+    repo = session.scalar(
+        select(Repository).where(
             Repository.tenant_id == DEMO_TENANT_ID, Repository.full_name == DEMO_REPO
         )
     )
-    if known is None:
-        session.add(
-            Repository(
-                tenant_id=DEMO_TENANT_ID,
-                full_name=DEMO_REPO,
-                default_branch="develop",
-                test_command="npx playwright test",
-            )
-        )
+    if repo is None:
+        repo = Repository(tenant_id=DEMO_TENANT_ID, full_name=DEMO_REPO)
+        session.add(repo)
+    # The demo repository always matches the code, so `make seed` also updates an old row.
+    repo.default_branch = DEMO_BRANCH
+    repo.test_command = WHITEABORD_TESTS.command
+    repo.test_report = WHITEABORD_TESTS.report
+    repo.test_paths = list(WHITEABORD_TESTS.paths)
     session.commit()
 
 

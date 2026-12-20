@@ -141,6 +141,7 @@ export interface Attempt {
   tier: "small" | "medium" | "frontier" | "classifier";
   outcome: RunOutcome;
   tests?: TestSummary | null;
+  restored_tests?: string[];
   usage?: Usage1;
   error?: string | null;
 }
@@ -216,6 +217,28 @@ export interface Spec {
   reproduction_steps?: string[];
   attachments?: string[];
   language?: string;
+}
+/**
+ * A repository's test command, the JUnit XML report it leaves, and its test files.
+ *
+ * Set by the platform, never by an agent: the agent could otherwise choose how it is judged.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "TestConfig".
+ */
+export interface TestConfig {
+  /**
+   * A shell command, run from the repository root.
+   */
+  command: string;
+  /**
+   * Where the command leaves a JUnit XML report, relative to the root.
+   */
+  report: string;
+  /**
+   * The repository's tests and their setup: files or folders, relative to the root. An agent may add files there but not change or delete the base branch's: they are restored before the tests run.
+   */
+  paths?: string[];
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema

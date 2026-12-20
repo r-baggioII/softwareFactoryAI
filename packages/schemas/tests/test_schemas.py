@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from sfai_schemas import Spec, WorkItem, WorkItemCreate
+from sfai_schemas import Spec, TestConfig, WorkItem, WorkItemCreate
 from sfai_schemas.export import bundle
 
 CHANGE = {
@@ -72,3 +72,16 @@ def test_bundle_contains_every_contract() -> None:
     definitions = bundle()["$defs"]
     assert isinstance(definitions, dict)
     assert {"Spec", "WorkItem", "AuditEvent", "Classification"} <= definitions.keys()
+
+
+@pytest.mark.parametrize(
+    "report", ["/etc/junit.xml", "../junit.xml", "a/../../b.xml", "out dir/j.xml", "$(x).xml"]
+)
+def test_test_report_stays_inside_the_repository(report: str) -> None:
+    with pytest.raises(ValidationError):
+        TestConfig(command="pytest", report=report)
+
+
+def test_test_config_accepts_a_relative_report() -> None:
+    config = TestConfig(command="pytest --junitxml=out/junit.xml", report="out/junit.xml")
+    assert config.report == "out/junit.xml"

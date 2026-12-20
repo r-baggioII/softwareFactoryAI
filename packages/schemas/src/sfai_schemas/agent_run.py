@@ -59,6 +59,9 @@ class Attempt(BaseModel):
     tier: RunTier
     outcome: RunOutcome
     tests: TestSummary | None = None
+    # Existing test files the agent changed or deleted; the runner put them back before the
+    # tests ran (ADR 11).
+    restored_tests: list[str] = []
     usage: Usage = Usage()
     error: str | None = None
 

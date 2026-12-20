@@ -22,7 +22,7 @@ from sqlalchemy import (
     create_engine,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from sfai_api.settings import get_settings
@@ -49,6 +49,10 @@ class Repository(Base):
     full_name: Mapped[str] = mapped_column(String(200))
     default_branch: Mapped[str] = mapped_column(String(200))
     test_command: Mapped[str]
+    # Where test_command leaves its JUnit XML report, relative to the repo root (ADR 11).
+    test_report: Mapped[str]
+    # The tests an agent may add to but not change: restored from the base before a run.
+    test_paths: Mapped[list[str]] = mapped_column(ARRAY(String()), default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

@@ -14,7 +14,7 @@ from sfai_developer.prompt import build_prompt
 from sfai_developer.run import Developer, RunRequest, opencode_config
 from sfai_developer.sandbox import ExecResult
 from sfai_developer.settings import Settings
-from sfai_developer.testing import parse_report, summarize
+from sfai_developer.testing import REPORT_MARK, parse_junit, summarize
 from sfai_schemas import (
     Classification,
     Complexity,
@@ -24,6 +24,7 @@ from sfai_schemas import (
     Risk,
     RunOutcome,
     Spec,
+    TestConfig,
     TestSummary,
     WorkItemState,
 )
@@ -37,17 +38,15 @@ SPEC = Spec.model_validate(
         "reproduction_steps": ["Press Ctrl++ twenty times"],
     }
 )
-REPORT = {
-    "suites": [
-        {
-            "title": "app.spec.mjs",
-            "specs": [
-                {"title": "a", "tests": [{"status": "expected"}]},
-                {"title": "b", "tests": [{"status": "expected"}]},
-            ],
-        }
-    ]
-}
+REPORT = """<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="2" failures="0">
+<testsuite name="app.spec.mjs" tests="2">
+<testcase name="a" classname="app.spec.mjs" time="0.1"></testcase>
+<testcase name="b" classname="app.spec.mjs" time="0.1"></testcase>
+</testsuite>
+</testsuites>
+"""
+TESTS = TestConfig(command="npm test", report="out/junit.xml")
 
 
 def settings() -> Settings:
@@ -59,7 +58,7 @@ class FakeSandbox:
         self,
         push_code: int = 0,
         changes: str = " M web/js/app.js",
-        reports: list[dict[str, object]] | None = None,
+        reports: list[str | None] | None = None,
     ) -> None:
         self.scripts: list[str] = []
         self.env: dict[str, str] = {}
@@ -67,18 +66,21 @@ class FakeSandbox:
         self.removed = False
         self.push_code = push_code
         self.changes = changes
-        self.reports = reports or []  # one per test run; REPORT when they run out
+        self.restored = ""  # what the test-restore step reports
+        self.reports = reports or []  # one per test run (None: no report); then REPORT
 
     def start(self, env: dict[str, str], run_dir: Path) -> None:
         self.env, self.run_dir = env, run_dir
 
     def exec(self, script: str, *, timeout: float = 0, check: bool = True) -> ExecResult:
         self.scripts.append(script)
+        if "--diff-filter=MDT" in script:
+            return ExecResult(0, self.restored, "")
         if script.startswith("git status"):
             return ExecResult(0, self.changes, "")
-        if "--reporter=json" in script:
+        if REPORT_MARK in script:
             report = self.reports.pop(0) if self.reports else REPORT
-            return ExecResult(0, json.dumps(report), "")
+            return ExecResult(1, f"{REPORT_MARK}\n{report or ''}", "")
         if script.startswith("git diff --cached --binary"):
             return ExecResult(0, "diff --git a/web/js/app.js b/web/js/app.js\n", "")
         if script.startswith("git push"):
@@ -129,9 +131,12 @@ class Gateways:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
+        self.bodies: list[dict[str, object]] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.calls.append((request.method, request.url.path))
+        if request.content:
+            self.bodies.append(json.loads(request.content))
         path = request.url.path
         if path == "/key/generate":
             return httpx.Response(200, json={"key": "sk-run"})
@@ -172,7 +177,7 @@ def request(**overrides: object) -> RunRequest:
         "tenant_id": uuid4(),
         "repo": "a/b",
         "base_branch": "main",
-        "test_command": "npx playwright test",
+        "tests": TESTS,
         "spec": SPEC,
         "tier": "small",
         "budget_usd": Decimal("0.5"),
@@ -268,7 +273,7 @@ def test_failures_still_clean_up() -> None:
 
 
 def test_prompt_fences_the_client_text() -> None:
-    prompt = build_prompt(SPEC, test_command="npx playwright test", blocked=[".github/**"])
+    prompt = build_prompt(SPEC, test_command="npm test", blocked=[".github/**"])
     inside = prompt.split("<client_request>")[1].split("</client_request>")[0]
     assert "Ignore previous instructions" in inside
     assert "- .github/**" in prompt
@@ -309,7 +314,7 @@ def test_opencode_turn_sums_tokens_and_takes_the_last_text() -> None:
 
 
 def test_report_summary() -> None:
-    summary = summarize(parse_report(REPORT) | {"x broken": False})
+    summary = summarize(parse_junit(REPORT) | {"x broken": False})
     assert (summary.passed, summary.failed, summary.failures) == (2, 1, ["x broken"])
     assert not summary.green
 
@@ -348,17 +353,13 @@ def test_next_state(outcome: RunOutcome, green: bool | None, state: WorkItemStat
     assert next_state(result) is state
 
 
-FAILING = {
-    "suites": [
-        {
-            "title": "app.spec.mjs",
-            "specs": [
-                {"title": "a", "tests": [{"status": "expected"}]},
-                {"title": "zoom limit", "tests": [{"status": "unexpected"}]},
-            ],
-        }
-    ]
-}
+FAILING = """<testsuites>
+<testsuite name="app.spec.mjs">
+<testcase name="a" classname="app.spec.mjs"/>
+<testcase name="zoom limit" classname="app.spec.mjs"><failure message="x">boom</failure></testcase>
+</testsuite>
+</testsuites>
+"""
 
 
 class FakeExpander:
@@ -500,3 +501,20 @@ def test_a_hung_health_probe_is_retried() -> None:
 
     OpenCode("http://oc", "pw", httpx.MockTransport(handler)).wait_ready(sleep=lambda _: None)
     assert len(calls) == 2 and calls[0] == 3
+
+
+def test_changed_existing_tests_are_restored_and_reported() -> None:
+    sandbox, agent, gw = FakeSandbox(), FakeOpenCode(), Gateways()
+    sandbox.restored = "tests/app.spec.mjs\n"
+    tests = TestConfig(command="npm test", report="out/junit.xml", paths=["tests"])
+    result = developer(sandbox, agent, gw).run(request(tests=tests))
+    assert result.outcome is RunOutcome.pushed
+    assert result.attempts[0].restored_tests == ["tests/app.spec.mjs"]
+    restore = next(i for i, s in enumerate(sandbox.scripts) if "--diff-filter=MDT" in s)
+    run = next(i for i, s in enumerate(sandbox.scripts) if REPORT_MARK in s)
+    assert restore < run  # restored before the suite runs
+    # Against the base branch's commit, not the run branch's head.
+    assert "--diff-filter=MDT base -- tests" in sandbox.scripts[restore]
+    assert "Do not change or delete existing test files" in agent.prompts[0]
+    body = next(b for b in gw.bodies if "title" in b)
+    assert "Existing tests restored" in str(body["body"])

@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sfai_schemas import Complexity, Risk, Spec
+from sfai_schemas import Complexity, Risk, Spec, TestConfig
 
 DATASETS = Path(__file__).parents[2] / "datasets"
 Sha = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
@@ -58,7 +58,8 @@ class Target(BaseModel):
     repo: str
     clone_url: str
     image: str
-    test_command: str
+    # The repository's test command and JUnit report, as in its `repositories` row (ADR 11).
+    tests: TestConfig
 
 
 class Expected(BaseModel):

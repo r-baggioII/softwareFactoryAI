@@ -45,6 +45,12 @@ def pr_body(
             for a in attempts
         )
         triage += f"| Attempts | {steps} |\n"
+    restored = sorted({path for a in attempts or [] for path in a.restored_tests})
+    if restored:
+        triage += (
+            "| Existing tests restored | the agent changed "
+            f"{', '.join(f'`{p}`' for p in restored)}; the tests ran on the base's version |\n"
+        )
     if context_files:
         triage += f"| Context given | {', '.join(f'`{p}`' for p in context_files)} |\n"
     return f"""Draft opened by the Software Factory Developer Agent. A human must review it;

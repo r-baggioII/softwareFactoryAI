@@ -63,10 +63,19 @@ def build_prompt(
     *,
     test_command: str,
     blocked: list[str],
+    test_paths: list[str] | None = None,
     pack: ContextPack | None = None,
     previous_failures: TestSummary | None = None,
 ) -> str:
     blocked_list = "\n".join(f"- {glob}" for glob in blocked)
+    protected = ""
+    if test_paths:
+        listed = ", ".join(f"`{p}`" for p in test_paths)
+        protected = (
+            "\n- Do not change or delete existing test files: before it runs the suite, the"
+            f"\n  platform puts back the base version of everything under {listed}."
+            "\n  Put new tests in new files."
+        )
     extra = ""
     if pack is not None and pack.files:
         extra += f"\n## Where to look\n\n{render_pack(pack)}\n"
@@ -79,9 +88,14 @@ below in this repository, which is checked out in the current directory.
 
 - Read the code around the affected area before changing it. Follow the repository's style.
 - Make the smallest change that meets every acceptance criterion.
-- Add or update tests in the repository's own test framework so that each acceptance
-  criterion is checked. The tests live in `tests/`.
-- Run the tests with `{test_command}` and fix what fails before you finish.
+- Add tests so that each acceptance criterion is checked. Use the framework, folders and
+  naming of the repository's existing tests.{protected}
+- Run the whole test suite with this command, from the repository root, and fix what fails
+  before you finish:
+
+  ```
+  {test_command}
+  ```
 - Do not change these paths; a human handles them:
 {blocked_list}
 - Do not commit, push or create branches: the platform does that after you finish.

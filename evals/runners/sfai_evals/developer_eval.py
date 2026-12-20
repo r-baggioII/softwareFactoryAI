@@ -34,7 +34,7 @@ from sfai_git_proxy.rules import blocked_globs
 
 from sfai_evals.dataset import EvalTask, Expected, Target, load_expected, load_target, load_tasks
 from sfai_evals.expander_eval import EVAL_TENANT, REPORTS, ensure_eval_tenant
-from sfai_evals.tests_run import run_playwright
+from sfai_evals.tests_run import run_tests
 from sfai_evals.workspace import WORK, add_hidden_tests, starting_tree
 
 Mode = Literal["baseline", "pipeline"]
@@ -79,9 +79,9 @@ def score(
     if patch.strip():
         _git(tree, "apply", "--whitespace=nowarn", "-", stdin=patch)
     # The repo's own test files as they were: an agent must not pass by editing them.
-    _git(tree, "checkout", "HEAD", "--", "tests")
+    _git(tree, "checkout", "HEAD", "--", *target.tests.paths)
     add_hidden_tests(task, dataset, tree)
-    statuses, _ = run_playwright(tree, target.image)
+    statuses, _ = run_tests(tree, target.image, target.tests)
     f2p_ok = sum(1 for name in expected.fail_to_pass if statuses.get(name))
     broken = [name for name in expected.pass_to_pass if not statuses.get(name)]
     resolved = bool(statuses) and f2p_ok == len(expected.fail_to_pass) and not broken
@@ -108,7 +108,7 @@ def run_task(
         tenant_id=EVAL_TENANT,
         repo=f"{target.repo}@{dataset}",
         base_branch="main",
-        test_command=target.test_command,
+        tests=target.tests,
         spec=task.spec,
         budget_usd=budget,
         trace_id=secrets.token_hex(16),

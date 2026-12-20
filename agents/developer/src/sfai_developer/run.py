@@ -9,6 +9,7 @@ local repository and the change comes back as a patch: nothing is pushed.
 import base64
 import json
 import secrets
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -31,6 +32,7 @@ from sfai_schemas import (
     RunOutcome,
     RunTier,
     Spec,
+    TestConfig,
     TestSummary,
     Usage,
 )
@@ -42,7 +44,7 @@ from sfai_developer.pr import pr_body, pr_title
 from sfai_developer.prompt import build_prompt
 from sfai_developer.sandbox import ExecResult, Sandbox, SandboxError
 from sfai_developer.settings import Settings
-from sfai_developer.testing import run_playwright
+from sfai_developer.testing import restore_tests, run_tests
 
 tracer = trace.get_tracer("sfai.developer")
 PROVIDER = "sfai"
@@ -67,7 +69,7 @@ class RunRequest:
     tenant_id: UUID
     repo: str
     base_branch: str
-    test_command: str
+    tests: TestConfig
     spec: Spec
     budget_usd: Decimal
     trace_id: str
@@ -175,7 +177,8 @@ def _git_auth_env(token: str) -> dict[str, str]:
     }
 
 
-def _setup_repo(branch: str) -> str:
+def _setup_repo(branch: str, report: str) -> str:
+    """Check out the run's branch. The test report and installed packages stay out of commits."""
     return f"""cd /work/repo
 if git rev-parse --verify --quiet origin/{branch} >/dev/null; then
   git checkout --quiet -b {branch} origin/{branch}
@@ -184,17 +187,21 @@ else
 fi
 git config user.name "SFAI Developer Agent"
 git config user.email "developer-agent@sfai.invalid"
-ln -s {DEPS} node_modules
-printf 'node_modules\\ntest-results/\\nplaywright-report/\\n' >> .git/info/exclude
+if [ -d {DEPS} ]; then
+  ln -s {DEPS} node_modules
+  printf 'node_modules\\ntest-results/\\nplaywright-report/\\n' >> .git/info/exclude
+fi
+printf '%s\\n' {shlex.quote("/" + report)} >> .git/info/exclude
 """
 
 
-def _prepare_script(clone_url: str, branch: str) -> str:
-    return f"set -e\ngit clone --quiet {clone_url} /work/repo\n" + _setup_repo(branch)
+def _prepare_script(clone_url: str, branch: str, report: str) -> str:
+    return f"set -e\ngit clone --quiet {clone_url} /work/repo\n" + _setup_repo(branch, report)
 
 
-def _prepare_local_script(branch: str) -> str:
-    return "set -e\ngit clone --quiet /work/run/repo.bundle /work/repo\n" + _setup_repo(branch)
+def _prepare_local_script(branch: str, report: str) -> str:
+    clone = "set -e\ngit clone --quiet /work/run/repo.bundle /work/repo\n"
+    return clone + _setup_repo(branch, report)
 
 
 RESET = "git reset --quiet --hard && git clean --quiet -fd"
@@ -395,9 +402,12 @@ class Developer:
                     json.dumps(opencode_config(self.settings, plan.tiers, parent), indent=2)
                 )
                 if proxy_run is not None:
-                    sandbox.exec(_prepare_script(proxy_run.clone_url, branch), timeout=300)
+                    sandbox.exec(
+                        _prepare_script(proxy_run.clone_url, branch, req.tests.report),
+                        timeout=300,
+                    )
                 else:
-                    sandbox.exec(_prepare_local_script(branch), timeout=300)
+                    sandbox.exec(_prepare_local_script(branch, req.tests.report), timeout=300)
                 sandbox.exec_detached(
                     f"exec opencode serve --port {OPENCODE_PORT} --hostname 0.0.0.0 "
                     "> /tmp/opencode.log 2>&1"
@@ -405,13 +415,21 @@ class Developer:
                 agent = self.opencode_factory(f"http://{sandbox.ip()}:{OPENCODE_PORT}", password)
                 agent.wait_ready()
 
+            # The commit whose tests are the suite: the base branch, even when the run's
+            # branch carries an earlier iteration's work.
+            if proxy_run is not None:
+                base_ref = proxy_run.base_sha
+            else:
+                base_ref = sandbox.exec("git rev-parse HEAD").out.strip() or "HEAD"
             feedback: TestSummary | None = None
             for number, tier in enumerate(plan.tiers, 1):
                 if number > 1:
                     if self.llm.spend(key) >= req.budget_usd:
                         break
                     sandbox.exec(f"{RESET}")
-                attempt, turn = self._attempt(req, plan, agent, sandbox, tier, number, feedback)
+                attempt, turn = self._attempt(
+                    req, plan, agent, sandbox, tier, number, feedback, base_ref
+                )
                 attempts.append(attempt)
                 summary = turn.text
                 tests = attempt.tests
@@ -467,6 +485,7 @@ class Developer:
         tier: RunTier,
         number: int,
         feedback: TestSummary | None,
+        base_ref: str,
     ) -> tuple[Attempt, Turn]:
         """One OpenCode session on one tier, then the tests.
 
@@ -478,7 +497,8 @@ class Developer:
             session = agent.create_session(f"{req.spec.title} ({tier})")
             prompt = build_prompt(
                 req.spec,
-                test_command=req.test_command,
+                test_command=req.tests.command,
+                test_paths=req.tests.paths,
                 blocked=self.blocked,
                 pack=plan.pack,
                 previous_failures=feedback,
@@ -502,10 +522,14 @@ class Developer:
                 error = "; ".join(turn.errors) or None
                 return done(RunOutcome.error if error else RunOutcome.no_changes, error=error)
             with tracer.start_as_current_span("tests.run") as test_span:
-                tests = run_playwright(sandbox, req.test_command, self.settings.test_timeout_s)
+                # The base branch's suite as it is: changes to existing tests are undone.
+                restored = restore_tests(sandbox, req.tests.paths, base_ref)
+                if restored:
+                    test_span.set_attribute("restored_tests", ", ".join(restored))
+                tests = run_tests(sandbox, req.tests, self.settings.test_timeout_s)
                 test_span.set_attribute("passed", tests.passed)
                 test_span.set_attribute("failed", tests.failed)
-            return done(RunOutcome.collected, tests=tests)
+            return done(RunOutcome.collected, tests=tests, restored_tests=restored)
 
     def _push(
         self,

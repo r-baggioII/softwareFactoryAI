@@ -162,6 +162,13 @@
           ],
           "default": null
         },
+        "restored_tests": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "usage": {
           "$ref": "#/$defs/Usage",
           "default": {
@@ -614,6 +621,36 @@
       ],
       "title": "SpecType",
       "type": "string"
+    },
+    "TestConfig": {
+      "additionalProperties": false,
+      "description": "A repository's test command, the JUnit XML report it leaves, and its test files.\n\nSet by the platform, never by an agent: the agent could otherwise choose how it is judged.",
+      "properties": {
+        "command": {
+          "description": "A shell command, run from the repository root.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "report": {
+          "description": "Where the command leaves a JUnit XML report, relative to the root.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "paths": {
+          "default": [],
+          "description": "The repository's tests and their setup: files or folders, relative to the root. An agent may add files there but not change or delete the base branch's: they are restored before the tests run.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "command",
+        "report"
+      ],
+      "title": "TestConfig",
+      "type": "object"
     },
     "TestSummary": {
       "additionalProperties": false,

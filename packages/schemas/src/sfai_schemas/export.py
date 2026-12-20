@@ -14,6 +14,7 @@ from sfai_schemas import (
     ContextPack,
     DeveloperResult,
     Spec,
+    TestConfig,
     WorkItem,
     WorkItemCreate,
 )
@@ -27,6 +28,7 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     DeveloperResult,
     AgentRun,
     ContextPack,
+    TestConfig,
 )
 
 

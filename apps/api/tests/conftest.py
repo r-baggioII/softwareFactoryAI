@@ -68,7 +68,11 @@ def _new_tenant() -> UUID:
         session.flush()
         session.add(
             Repository(
-                tenant_id=tenant_id, full_name=REPO, default_branch="main", test_command="true"
+                tenant_id=tenant_id,
+                full_name=REPO,
+                default_branch="main",
+                test_command="true",
+                test_report="junit.xml",
             )
         )
         session.commit()

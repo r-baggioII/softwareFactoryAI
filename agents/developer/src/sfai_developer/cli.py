@@ -16,7 +16,7 @@ from sfai_api.db import AgentRunRow, Repository, WorkItemRow, get_engine
 from sfai_api.settings import get_settings as api_settings
 from sfai_api.telemetry import configure_telemetry
 from sfai_git_proxy.rules import blocked_globs
-from sfai_schemas import DeveloperResult, RunOutcome, Spec, WorkItemState
+from sfai_schemas import DeveloperResult, RunOutcome, Spec, TestConfig, WorkItemState
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -104,7 +104,9 @@ def main(argv: list[str] | None = None) -> None:
             tenant_id=item.tenant_id,
             repo=item.repo,
             base_branch=args.base_branch or repo.default_branch,
-            test_command=repo.test_command,
+            tests=TestConfig(
+                command=repo.test_command, report=repo.test_report, paths=repo.test_paths
+            ),
             spec=Spec.model_validate(item.spec),
             tier=args.tier,
             budget_usd=budget,
