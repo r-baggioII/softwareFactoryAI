@@ -1,6 +1,7 @@
 # Project status
 
-Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress.
+Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress
+(slices 1–5 of 7 done).
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -11,7 +12,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews and QA Agent done; A2A next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews, QA Agent and A2A done; MCP servers next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -150,6 +151,9 @@ recall 1.0).
   database role can drop the triggers: anchoring the head hash elsewhere and a separate role
   come with M5 (ADR 12). The events `sfai-dev-run` writes have no automated test (it needs
   the database and a Developer run); the audit functions themselves are tested.
+- A2A tasks live in the agent servers' memory: restarting one ends its runs in progress as
+  errors. Agents cannot ask the client a question yet (`input-required`, spec §5 step 9),
+  and tasks cannot be cancelled (ADR 16).
 - The Orchestrator cannot interrupt a Developer run in progress (a cancel waits for it), and
   its human waits have no timers or reminders yet (spec §7.4). The workflow is tested on the
   dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
@@ -190,15 +194,23 @@ recall 1.0).
    verdict. QA's tests are pushed to the branch, and the Developer may not edit them later.
    No verdict (no report, timeout, no budget) escalates. `make eval-qa` (real models):
    fail each task's buggy tree, pass its fix.
-5. **Next: A2A** servers with Agent Cards.
-6. MCP servers `workitems`, `code-search`, `docs`. 7. The "done when" demo (real model
-   calls: ask first).
+5. **A2A: done (ADR 16).** The Developer and QA Agents are A2A servers (`a2a-sdk` 1.4.1,
+   JSON-RPC; `make agents`, on 127.0.0.1:18110 and :18111), each with an Agent Card that
+   publishes its skill (`develop`, `judge`), a bearer scheme and the JSON Schemas of its
+   input and output. The worker's activities still book and record each run, and call the
+   agent over A2A in between: JSON as text, polling `GetTask`, a Temporal heartbeat per
+   poll, W3C trace context in the message. The client refuses an agent whose card or
+   schemas differ from its own. Auth is one token (`SFAI_A2A_TOKEN`) until agentgateway
+   (M5).
+6. **Next: MCP servers** `workitems`, `code-search`, `docs`.
+7. The "done when" demo (real model calls: ask first).
 
 ## How to work here
 
 - `CLAUDE.md` has the rules that are easy to break: model quotas, tiers not model names,
   hidden eval data, tenant filtering, secrets, the target repo's `main`.
-- Start: `make up`, `make classifier-up`, `make migrate`, `make api`, `make orchestrator`.
+- Start: `make up`, `make classifier-up`, `make migrate`, `make api`, `make agents`,
+  `make orchestrator`.
 - Before saying something is done: `make check` (needs `make up`).
 - Real coding runs cost quota: `make demo-m1`, `make eval-developer` need the owner's OK.
 - The owner reads Spanish; the repo's docs and code are in English.

@@ -46,7 +46,7 @@ jobs:
       - run: uv sync --all-packages --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
+      - run: uv run mypy packages/schemas/src packages/a2a/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
       - run: uv run pytest
 
   schemas:

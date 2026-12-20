@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator developer-agent qa-agent agents demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -44,6 +44,15 @@ token: $(UV) ## Print a 12 hour development token for the demo tenant
 orchestrator: $(UV) ## Run the Orchestrator's Temporal worker (ADR 13); UI on http://localhost:18233
 	@$(RUN) $(UV) run sfai-orchestrator worker
 
+developer-agent: $(UV) ## Run the Developer Agent's A2A server on http://127.0.0.1:18110 (ADR 16)
+	@$(RUN) $(UV) run sfai-developer-agent
+
+qa-agent: $(UV) ## Run the QA Agent's A2A server on http://127.0.0.1:18111 (ADR 16)
+	@$(RUN) $(UV) run sfai-qa-agent
+
+agents: ## Run both agents' A2A servers; the Orchestrator's worker calls them
+	@$(MAKE) -j2 developer-agent qa-agent
+
 audit-verify: $(UV) ## Recompute every tenant's audit chain (ADR 12)
 	@$(RUN) $(UV) run sfai-audit-verify
 
@@ -62,7 +71,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
+	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

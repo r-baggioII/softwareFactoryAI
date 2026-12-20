@@ -115,7 +115,7 @@ def activities(
 ) -> tuple[Activities, FakeDeveloper]:
     dev = FakeDeveloper(result)
     acts = Activities(
-        sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy(), FakePreviews(),
+        sessions, dev, FakeClassifier(complexity), FakeProxy(), FakePreviews(),
         FakeQA(QA_FAIL),
     )  # fmt: skip
     return acts, dev

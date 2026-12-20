@@ -1,10 +1,13 @@
 """The workflow's side effects (spec §7.4). Every one reads the Work Item by id and tenant.
 
-Activities run in the worker's thread pool: the database and the Developer are blocking.
+Activities run in the worker's thread pool: the database and the A2A calls are blocking.
+The Developer and QA Agents are A2A servers (ADR 16); the activities book their runs, call
+them, and record what came back.
 """
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 from typing import Any, Protocol
 from uuid import UUID
@@ -32,6 +35,7 @@ from sqlalchemy.orm import Session
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
+from sfai_orchestrator.agents import heartbeat
 from sfai_orchestrator.preview import Preview, PreviewError
 from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
 
@@ -80,7 +84,7 @@ class Activities:
     def __init__(
         self,
         sessions: Callable[[], Session],
-        developer: Callable[[str], DeveloperLike],
+        developer: DeveloperLike,
         classifier: ClassifierLike,
         proxy: ProxyLike,
         previews: PreviewsLike,
@@ -88,7 +92,7 @@ class Activities:
         sandboxes: int = 1,
     ) -> None:
         self.sessions = sessions
-        self.developer = developer  # by repository: the blocked paths depend on it
+        self.developer = developer
         self.classifier = classifier
         self.proxy = proxy
         self.previews = previews
@@ -96,6 +100,16 @@ class Activities:
         # Developer and QA runs share the machine's sandbox slots (the owner: never both at
         # once on this laptop), across all workflows of this worker.
         self.sandbox_slots = threading.BoundedSemaphore(sandboxes)
+
+    @contextmanager
+    def _sandbox_slot(self) -> Iterator[None]:
+        """Wait for a slot: another Work Item's run may hold it for an hour. Heartbeat meanwhile."""
+        while not self.sandbox_slots.acquire(timeout=10):
+            heartbeat("waiting for a sandbox slot")
+        try:
+            yield
+        finally:
+            self.sandbox_slots.release()
 
     @activity.defn(name="move")
     def move(self, move: Move) -> str:
@@ -173,8 +187,8 @@ class Activities:
                     error=str(exc),
                 )
             db.commit()
-        with self.sandbox_slots:
-            result = self.developer(prepared.request.repo).run(prepared.request)
+        with self._sandbox_slot():
+            result = self.developer.run(prepared.request)
         with self.sessions() as db:
             item = service.finish(db, prepared, result)
             db.commit()
@@ -220,7 +234,7 @@ class Activities:
             except qa_service.NoBudget as exc:
                 return QADone(outcome="no_budget", budget_left_usd=Decimal(0), error=str(exc))
             db.commit()
-        with self.sandbox_slots:
+        with self._sandbox_slot():
             result = self.qa.run(prepared.request)
         with self.sessions() as db:
             item = qa_service.finish(db, prepared, result)

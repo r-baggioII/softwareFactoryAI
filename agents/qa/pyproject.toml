@@ -5,10 +5,14 @@ description = "QA Agent: judges an agent branch against its Spec, in its own san
 requires-python = ">=3.12"
 dependencies = [
   "opentelemetry-api>=1.46",
+  "sfai-a2a",
   "sfai-api",
   "sfai-developer",
   "sfai-schemas",
 ]
+
+[project.scripts]
+sfai-qa-agent = "sfai_qa.agent_server:main"
 
 [build-system]
 requires = ["hatchling"]

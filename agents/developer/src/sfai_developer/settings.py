@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     sandbox_llm_url: str = "http://litellm:4000/v1"
     sandbox_image: str = "sfai/whiteboard-sandbox:dev"
     sandbox_network: str = "sfai_sandbox"
+    # QA's sandbox also joins the previews' network (ADR 14, 15); the Orchestrator uses it too.
+    preview_network: str = "sfai_preview"
     sandbox_cpus: float = 2
     sandbox_memory: str = "3g"
     run_timeout_s: int = 30 * 60

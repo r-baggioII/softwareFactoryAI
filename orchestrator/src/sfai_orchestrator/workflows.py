@@ -25,6 +25,8 @@ with workflow.unsafe.imports_passed_through():
 S = WorkItemState
 QUICK_TIMEOUT = timedelta(minutes=2)
 QUICK_RETRY = RetryPolicy(maximum_attempts=5, maximum_interval=timedelta(seconds=30))
+# The agent activities heartbeat on every A2A poll (ADR 16): a dead worker shows in minutes.
+AGENT_HEARTBEAT = timedelta(minutes=2)
 
 
 @workflow.defn(name=WORKFLOW)
@@ -133,6 +135,7 @@ class WorkItemWorkflow:
                     DevInput(ref=self.ref, qa_report=feedback),
                     result_type=DevOutcome,
                     start_to_close_timeout=timedelta(seconds=start.developer_timeout_s),
+                    heartbeat_timeout=AGENT_HEARTBEAT,
                     retry_policy=RetryPolicy(maximum_attempts=1),  # a run costs money
                 )
             except ActivityError as exc:
@@ -203,6 +206,7 @@ class WorkItemWorkflow:
                 QAInput(ref=self.ref, preview_url=self.preview, timeout_s=start.qa_timeout_s),
                 result_type=QADone,
                 start_to_close_timeout=timedelta(seconds=start.qa_timeout_s + 600),
+                heartbeat_timeout=AGENT_HEARTBEAT,
                 retry_policy=RetryPolicy(maximum_attempts=1),  # a run costs money
             )
         except ActivityError as exc:

@@ -7,6 +7,7 @@ dependencies = [
   "httpx>=0.28",
   "opentelemetry-api>=1.46",
   "pydantic-settings>=2.16",
+  "sfai-a2a",
   "sfai-api",
   "sfai-git-proxy",
   "sfai-schemas",
@@ -17,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 sfai-dev-run = "sfai_developer.cli:main"
+sfai-developer-agent = "sfai_developer.agent_server:main"
 
 [build-system]
 requires = ["hatchling"]

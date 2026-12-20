@@ -19,6 +19,8 @@ and the preview's URL, never the Developer's reasoning.
 | `prompt.py` | The task text |
 | `report.py` | The agent's report and the verdict |
 | `service.py` | Booking a run and recording it (used by the Orchestrator) |
+| `agent_server.py` | The A2A server (`make qa-agent`, skill `judge`, port 18111; ADR 16) |
 
-The Orchestrator runs it after the Developer, never at the same time. Tests use fakes:
+The Orchestrator calls it over A2A after the Developer, never at the same time; the eval
+runs it in process. Tests use fakes:
 `make test`. The eval (`make eval-qa`) calls real models: ask first.

@@ -11,16 +11,13 @@ import getpass
 from concurrent.futures import ThreadPoolExecutor
 from uuid import UUID
 
+from sfai_a2a import get_settings as a2a_settings
 from sfai_api.db import get_engine
 from sfai_api.settings import get_settings as api_settings
 from sfai_api.telemetry import configure_telemetry
 from sfai_developer.classifier import Classifier
-from sfai_developer.cli import RULES, build_developer
 from sfai_developer.git_proxy import GitProxy
-from sfai_developer.llm_keys import LiteLLM
 from sfai_developer.settings import get_settings as developer_settings
-from sfai_git_proxy.rules import blocked_globs
-from sfai_qa.run import QAAgent
 from sfai_schemas import TASK_QUEUE, HumanAction, QAReport, Signal, workflow_id
 from sqlalchemy.orm import Session
 from temporalio.client import Client
@@ -28,6 +25,7 @@ from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.worker import Worker
 
 from sfai_orchestrator.activities import Activities, as_list
+from sfai_orchestrator.agents import RemoteDeveloper, RemoteQA
 from sfai_orchestrator.preview import Previews, PreviewSettings
 from sfai_orchestrator.settings import ROOT, get_settings
 from sfai_orchestrator.workflows import WorkItemWorkflow
@@ -58,23 +56,24 @@ def build_activities() -> Activities:
         ),
         archive=proxy.archive,
     )
+    a2a = a2a_settings()
+    token = a2a.a2a_token.get_secret_value()
     return Activities(
         sessions=lambda: Session(get_engine(), expire_on_commit=False),
-        developer=lambda repo: build_developer(blocked_globs(RULES, repo)),
+        developer=RemoteDeveloper(a2a.developer_agent_url, token, a2a.a2a_poll_s),
         classifier=Classifier(dev.litellm_url, master),
         proxy=proxy,
         previews=previews,
-        qa=QAAgent(dev, llm=LiteLLM(dev.litellm_url, master), proxy=proxy,
-                   preview_network=s.preview_network),
+        qa=RemoteQA(a2a.qa_agent_url, token, a2a.a2a_poll_s),
         sandboxes=s.max_concurrent_runs,
-    )  # fmt: skip
+    )
 
 
 async def run_worker() -> None:
     provider = configure_telemetry(api_settings(), service_name="sfai-orchestrator")
     settings = get_settings()
     client = await connect()
-    # The laptop runs one sandbox at a time (CLAUDE.md): one Developer run per worker.
+    # The laptop runs one sandbox at a time (CLAUDE.md): one agent run per worker.
     with ThreadPoolExecutor(max_workers=settings.max_concurrent_runs + 4) as pool:
         worker = Worker(
             client,

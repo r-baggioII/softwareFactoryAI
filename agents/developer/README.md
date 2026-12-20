@@ -25,6 +25,10 @@ The command moves the Work Item to `developing`, records the run in `agent_runs`
 ends in `qa` (pushed and tests green), `escalated` (anything else) or `failed` (an error).
 It calls Gemini many times: see the quota rules in `CLAUDE.md`.
 
+The Orchestrator does not run it in process: `make developer-agent` serves it as an A2A
+server (`agent_server.py`, skill `develop`, port 18110; ADR 16). `sfai-dev-run` and the
+evals still run it in process.
+
 | Module | Role |
 | --- | --- |
 | `run.py` | The run, step by step, the cascade, and its cleanup |

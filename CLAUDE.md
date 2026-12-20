@@ -11,6 +11,8 @@ says what is built, what is in flight and what comes next.
 - `make check`: lint, types and tests. Needs `make up`. Run it before saying something is done.
 - `make schemas`: after any change in `packages/schemas`.
 - `make demo`: end-to-end check of M0. Needs `make api` running.
+- `make agents`: the Developer and QA Agents as A2A servers (ADR 16). `make orchestrator`, the
+  worker, calls them.
 - `make demo-m1`: runs the Developer Agent on `scripts/m1-specs`. Calls Gemini many times: ask first.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
 - `make evals`: Expander and Classifier evals on local models. Needs `make up classifier-up`.
