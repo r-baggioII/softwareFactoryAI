@@ -393,6 +393,32 @@
       "title": "ContextSnippet",
       "type": "object"
     },
+    "CriterionResult": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "not_checked"
+          ],
+          "type": "string"
+        },
+        "evidence": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
     "DeveloperResult": {
       "additionalProperties": false,
       "description": "The Developer Agent's output artifact.",
@@ -521,6 +547,76 @@
         "model_tier"
       ],
       "title": "DeveloperResult",
+      "type": "object"
+    },
+    "HumanAction": {
+      "additionalProperties": false,
+      "description": "A person's signal: who sent it and, for change requests, what they want.",
+      "properties": {
+        "by": {
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "required": [
+        "by"
+      ],
+      "title": "HumanAction",
+      "type": "object"
+    },
+    "QAReport": {
+      "additionalProperties": false,
+      "description": "What QA found. On ``fail`` it goes back to the Developer Agent as data, not orders.",
+      "properties": {
+        "verdict": {
+          "enum": [
+            "pass",
+            "fail"
+          ],
+          "type": "string"
+        },
+        "criteria": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriterionResult"
+          },
+          "type": "array"
+        },
+        "failures": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "artifacts": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "cost_usd": {
+          "default": "0",
+          "type": "string"
+        },
+        "source": {
+          "default": "qa_agent",
+          "enum": [
+            "qa_agent",
+            "human"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict"
+      ],
+      "title": "QAReport",
       "type": "object"
     },
     "Risk": {

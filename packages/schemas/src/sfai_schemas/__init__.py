@@ -11,11 +11,25 @@ from sfai_schemas.agent_run import (
 from sfai_schemas.audit import AuditEvent
 from sfai_schemas.classification import Classification, Complexity, ModelTier, Risk
 from sfai_schemas.context import ContextFile, ContextPack, ContextSnippet
+from sfai_schemas.orchestration import (
+    TASK_QUEUE,
+    TRANSITIONS,
+    WORKFLOW,
+    HumanAction,
+    Signal,
+    WorkflowInput,
+    can_move,
+    workflow_id,
+)
+from sfai_schemas.qa import CriterionResult, QAReport
 from sfai_schemas.repository import TestConfig
 from sfai_schemas.spec import AcceptanceCriterion, Spec, SpecType
 from sfai_schemas.work_item import WorkItem, WorkItemCreate, WorkItemState
 
 __all__ = [
+    "TASK_QUEUE",
+    "TRANSITIONS",
+    "WORKFLOW",
     "AcceptanceCriterion",
     "AgentKind",
     "AgentRun",
@@ -26,11 +40,15 @@ __all__ = [
     "ContextFile",
     "ContextPack",
     "ContextSnippet",
+    "CriterionResult",
     "DeveloperResult",
+    "HumanAction",
     "ModelTier",
+    "QAReport",
     "Risk",
     "RunOutcome",
     "RunTier",
+    "Signal",
     "Spec",
     "SpecType",
     "TestConfig",
@@ -39,4 +57,7 @@ __all__ = [
     "WorkItem",
     "WorkItemCreate",
     "WorkItemState",
+    "WorkflowInput",
+    "can_move",
+    "workflow_id",
 ]

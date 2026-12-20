@@ -1,19 +1,45 @@
+from collections.abc import Awaitable
 from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from opentelemetry.context import Context
 from opentelemetry.trace import format_trace_id
-from sfai_schemas import AuditEvent, WorkItem, WorkItemCreate, WorkItemState
+from pydantic import BaseModel, ConfigDict, Field
+from sfai_schemas import (
+    AuditEvent,
+    HumanAction,
+    Signal,
+    WorkflowInput,
+    WorkItem,
+    WorkItemCreate,
+    WorkItemState,
+    can_move,
+)
 from sqlalchemy import select
+from temporalio.service import RPCError
 
 from sfai_api import audit
-from sfai_api.auth import ClientPrincipal, CurrentPrincipal
+from sfai_api.auth import (
+    CLIENT_ROLES,
+    FACTORY_DEV,
+    ClientPrincipal,
+    CurrentPrincipal,
+    FactoryDevPrincipal,
+)
 from sfai_api.db import DbSession, Repository, WorkItemRow
+from sfai_api.orchestration import OrchestratorDep, OrchestratorUnavailable
 from sfai_api.settings import Settings, get_settings
+from sfai_api.states import change_state
 from sfai_api.telemetry import tracer
 
 router = APIRouter(prefix="/workitems", tags=["work items"])
+
+
+class CancelBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(default="", max_length=2000)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -119,3 +145,93 @@ def get_work_item_audit(
     """The Work Item's audit events, oldest first (spec §7.10)."""
     row = _own_work_item(session, work_item_id, principal.tenant_id)
     return audit.events_for(session, principal.tenant_id, f"workitem:{row.id}")
+
+
+async def _call[T](action: Awaitable[T]) -> T:
+    try:
+        return await action
+    except (OrchestratorUnavailable, RPCError) as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "the Orchestrator is not reachable; try again"
+        ) from exc
+
+
+@router.post("/{work_item_id}/confirm", status_code=status.HTTP_202_ACCEPTED)
+async def confirm_work_item(
+    work_item_id: UUID,
+    principal: ClientPrincipal,
+    session: DbSession,
+    orchestrator: OrchestratorDep,
+) -> WorkItem:
+    """Spec §5 step 5: the client confirms the Spec and the Orchestrator takes over.
+
+    Confirming again is safe: it starts the workflow if a first attempt could not.
+    """
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    if row.state == WorkItemState.draft.value:
+        change_state(
+            session, row, WorkItemState.spec_confirmed, actor_type="user",
+            actor_id=str(principal.user_id),
+        )  # fmt: skip
+        session.commit()
+    elif row.state != WorkItemState.spec_confirmed.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"the Work Item is {row.state}")
+    await _call(
+        orchestrator.start(WorkflowInput(workitem_id=row.id, tenant_id=principal.tenant_id))
+    )
+    return WorkItem.model_validate(row)
+
+
+@router.post("/{work_item_id}/approve-scope", status_code=status.HTTP_202_ACCEPTED)
+async def approve_scope(
+    work_item_id: UUID,
+    principal: FactoryDevPrincipal,
+    session: DbSession,
+    orchestrator: OrchestratorDep,
+) -> WorkItem:
+    """Spec §9: a factory_dev lets a large feature go ahead."""
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    if row.state != WorkItemState.awaiting_scope_approval.value:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"the Work Item is {row.state}")
+    who = f"user:{principal.user_id}"
+    await _call(orchestrator.signal(row.id, Signal.APPROVE_SCOPE, HumanAction(by=who)))
+    audit.record(
+        session, tenant_id=row.tenant_id, actor_type="user", actor_id=str(principal.user_id),
+        action="scope.approved", target=f"workitem:{row.id}", trace_id=row.trace_id,
+    )  # fmt: skip
+    session.commit()
+    return WorkItem.model_validate(row)
+
+
+@router.post("/{work_item_id}/cancel", status_code=status.HTTP_202_ACCEPTED)
+async def cancel_work_item(
+    work_item_id: UUID,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    orchestrator: OrchestratorDep,
+    body: CancelBody | None = None,
+) -> WorkItem:
+    """A client or a factory_dev cancels. A draft stops at once; otherwise the workflow
+    stops at its next step (a Developer run in progress is not interrupted)."""
+    if not principal.roles & (CLIENT_ROLES | {FACTORY_DEV}):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "a client or factory_dev role is required")
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    state = WorkItemState(row.state)
+    reason = body.reason if body else ""
+    if state is WorkItemState.draft:
+        change_state(
+            session, row, WorkItemState.cancelled, actor_type="user",
+            actor_id=str(principal.user_id), reason=reason,
+        )  # fmt: skip
+    elif can_move(state, WorkItemState.cancelled):
+        who = f"user:{principal.user_id}"
+        await _call(orchestrator.signal(row.id, Signal.CANCEL, HumanAction(by=who, note=reason)))
+        audit.record(
+            session, tenant_id=row.tenant_id, actor_type="user", actor_id=str(principal.user_id),
+            action="workitem.cancel_requested", target=f"workitem:{row.id}",
+            trace_id=row.trace_id, payload={"reason": reason},
+        )  # fmt: skip
+    else:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"a {state} Work Item cannot be cancelled")
+    session.commit()
+    return WorkItem.model_validate(row)

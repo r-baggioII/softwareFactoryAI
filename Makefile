@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -18,7 +18,7 @@ bootstrap: $(UV) ## Install dependencies, generate local secrets, install git ho
 	$(UV) run pre-commit install
 	./scripts/bootstrap-env.sh
 
-up: ## Start Postgres, Redis, Langfuse and LiteLLM
+up: ## Start Postgres, Redis, Langfuse, LiteLLM, the Git proxy and Temporal
 	$(COMPOSE) up -d --wait
 
 down: ## Stop the stack and keep its data
@@ -41,6 +41,9 @@ api: seed ## Run the API on http://127.0.0.1:18000
 token: $(UV) ## Print a 12 hour development token for the demo tenant
 	@$(RUN) $(UV) run sfai-dev-token
 
+orchestrator: $(UV) ## Run the Orchestrator's Temporal worker (ADR 13); UI on http://localhost:18233
+	@$(RUN) $(UV) run sfai-orchestrator worker
+
 audit-verify: $(UV) ## Recompute every tenant's audit chain (ADR 12)
 	@$(RUN) $(UV) run sfai-audit-verify
 
@@ -59,7 +62,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src
+	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src orchestrator/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

@@ -40,3 +40,9 @@ class GitProxy:
 
     def revoke(self, workitem_id: UUID) -> None:
         self._http.delete(f"/runs/{workitem_id}").raise_for_status()
+
+    def mark_ready(self, repo: str, branch: str) -> str:
+        """Take the branch's PR out of draft. Only the Orchestrator calls this, after QA."""
+        response = self._http.post("/pull-requests/ready", json={"repo": repo, "branch": branch})
+        response.raise_for_status()
+        return str(response.json()["url"])

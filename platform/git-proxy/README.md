@@ -11,7 +11,10 @@ HTTP; the proxy pushes accepted branches to GitHub and opens draft PRs.
 - `POST /runs/<id>/pull-request` (admin token): opens or updates the draft PR.
 - `DELETE /runs/<id>` (admin token): revokes the run's token.
 
-There is no call to mark a PR ready or to merge.
+- `POST /pull-requests/ready` (admin token): the Orchestrator takes an `ai/<uuid>` branch's PR
+  out of draft after QA passes (ADR 13).
+
+There is no call to merge.
 
 Configuration, from the environment: `SFAI_GIT_PROXY_ADMIN_TOKEN` and
 `SFAI_GIT_PROXY_GITHUB_TOKEN` (in Compose it reads `SFAI_GITHUB_TOKEN` from `.env`). The

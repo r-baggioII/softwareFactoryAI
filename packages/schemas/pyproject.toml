@@ -3,7 +3,9 @@ name = "sfai-schemas"
 version = "0.1.0"
 description = "Data contracts shared by every service (source of truth)"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.14"]
+dependencies = [
+    "pydantic>=2.14",
+]
 
 [project.scripts]
 sfai-export-schemas = "sfai_schemas.export:main"

@@ -202,6 +202,42 @@ export interface ContextPack {
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "CriterionResult".
+ */
+export interface CriterionResult {
+  id: string;
+  status: "pass" | "fail" | "not_checked";
+  evidence?: string;
+}
+/**
+ * A person's signal: who sent it and, for change requests, what they want.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "HumanAction".
+ */
+export interface HumanAction {
+  by: string;
+  note?: string;
+}
+/**
+ * What QA found. On ``fail`` it goes back to the Developer Agent as data, not orders.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "QAReport".
+ */
+export interface QAReport {
+  verdict: "pass" | "fail";
+  criteria?: CriterionResult[];
+  /**
+   * @maxItems 50
+   */
+  failures?: string[];
+  artifacts?: string[];
+  cost_usd?: string;
+  source?: "qa_agent" | "human";
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Spec".
  */
 export interface Spec {

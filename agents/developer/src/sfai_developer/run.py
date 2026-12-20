@@ -29,6 +29,7 @@ from sfai_schemas import (
     Classification,
     ContextPack,
     DeveloperResult,
+    QAReport,
     RunOutcome,
     RunTier,
     Spec,
@@ -83,6 +84,8 @@ class RunRequest:
     max_tier: RunTier | None = None
     # Evals: start from this local git repository and return a patch instead of pushing.
     local_repo: Path | None = None
+    # A later iteration: what QA (or a reviewer) found wrong with the previous one.
+    qa_report: QAReport | None = None
 
 
 @dataclass
@@ -502,6 +505,7 @@ class Developer:
                 blocked=self.blocked,
                 pack=plan.pack,
                 previous_failures=feedback,
+                qa_report=req.qa_report,
             )
             span.set_attribute("langfuse.observation.input", prompt)
             agent.prompt(session, prompt, provider=PROVIDER, model=tier)

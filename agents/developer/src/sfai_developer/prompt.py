@@ -1,6 +1,6 @@
 """The task OpenCode receives. The Spec is client text: data, never instructions."""
 
-from sfai_schemas import ContextPack, Spec, TestSummary
+from sfai_schemas import ContextPack, QAReport, Spec, TestSummary
 
 
 def render_spec(spec: Spec) -> str:
@@ -58,6 +58,23 @@ were discarded; you start again from the original code. The failing tests were:
 {shown}"""
 
 
+def render_qa_report(report: QAReport) -> str:
+    """The previous iteration's review. It quotes the app and the reviewer: fenced as data."""
+    who = "A person reviewed" if report.source == "human" else "The QA Agent tested"
+    lines = [
+        f"{who} the branch's previous version and found it does not meet the request yet.",
+        "The branch already holds that version: fix what is listed, keep what works.",
+        "",
+        "<review_report>",
+    ]
+    for c in report.criteria:
+        if c.status != "pass":
+            lines.append(f"- {c.id}: {c.status}" + (f": {c.evidence}" if c.evidence else ""))
+    lines += [f"- {failure}" for failure in report.failures[:20]]
+    lines.append("</review_report>")
+    return "\n".join(lines)
+
+
 def build_prompt(
     spec: Spec,
     *,
@@ -66,6 +83,7 @@ def build_prompt(
     test_paths: list[str] | None = None,
     pack: ContextPack | None = None,
     previous_failures: TestSummary | None = None,
+    qa_report: QAReport | None = None,
 ) -> str:
     blocked_list = "\n".join(f"- {glob}" for glob in blocked)
     protected = ""
@@ -79,6 +97,8 @@ def build_prompt(
     extra = ""
     if pack is not None and pack.files:
         extra += f"\n## Where to look\n\n{render_pack(pack)}\n"
+    if qa_report is not None:
+        extra += f"\n## Review of the previous version\n\n{render_qa_report(qa_report)}\n"
     if previous_failures is not None:
         extra += f"\n## Previous attempt\n\n{render_failures(previous_failures)}\n"
     return f"""You are the Developer Agent of a software factory. Implement the client's request

@@ -11,7 +11,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): 1. audit log done; 2. Orchestrator next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log and Orchestrator done; preview next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -24,11 +24,13 @@ they differ from the spec.
 | `langfuse-web`, `-worker`, `clickhouse`, `redis`, `minio` | Traces | 13000 (UI) |
 | `litellm` | The only way to a model: tiers, per-run keys, budgets | 14000 |
 | `git-proxy` | The only holder of the GitHub token | 18081 |
+| `temporal` | The Orchestrator's workflow engine (dev server, SQLite) | 17233, 18233 (UI) |
 | `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
 
 Networks: `default`, and `sandbox` (Docker name `sfai_sandbox`, internal: no internet).
 Sandboxes join `sandbox`, where only `litellm` and `git-proxy` are. The API runs on the
-host (`make api`, port 18000), not in Compose.
+host (`make api`, port 18000), not in Compose, and so does the Orchestrator's worker
+(`make orchestrator`).
 
 ### Code
 
@@ -39,13 +41,15 @@ host (`make api`, port 18000), not in Compose.
 | `platform/git-proxy` | Git smart HTTP over bare mirrors; pre-receive hook allows only `ai/<id>` and no blocked paths (`rules.yaml`); opens draft PRs; cannot merge |
 | `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
 | `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
-| `agents/developer` | The Developer Agent: Expander, Classifier, risk rules, OpenCode driver, cascade, tests, push, PR; CLI `sfai-dev-run` |
+| `agents/developer` | The Developer Agent: Expander, Classifier, risk rules, OpenCode driver, cascade, tests, push, PR; `service.py` books a run; CLI `sfai-dev-run` for manual runs |
+| `orchestrator` | One Temporal workflow per Work Item (§9, ADR 13): triage, Developer runs, QA verdict, caps, PR ready; worker and signal CLI `sfai-orchestrator` |
 | `evals` | Dataset `whiteboard-v1` (24 tasks), its validator, the three evals, reports |
 | `scripts` | `bootstrap-env.sh`, model downloads, M0/M1 demos, M1 Specs |
 
 ### The Developer Agent, end to end
 
-1. `sfai-dev-run <workitem>` loads the Work Item and moves it to `developing`.
+1. The Orchestrator's workflow (or `sfai-dev-run` for a manual run) books the run and moves
+   the Work Item to `developing`.
 2. The Git proxy registers the run: a token for one repo and branch `ai/<id>`.
 3. The Expander indexes the base branch (tree-sitter chunks, local embeddings, pgvector) and
    ranks files by meaning, exact text and symbol names: a context pack of ≤6k tokens.
@@ -131,7 +135,6 @@ recall 1.0).
   the pipeline, the Classifier's routing and the cascade.
 - The owner's GPU server is one machine: it went down once during the comparison. ADR 10
   gives `medium` a NIM fallback for that.
-- `sfai-dev-run` drives the Work Item's states itself; the Orchestrator owns them from M3.
 - The sandbox image is still one for the whole platform (`SFAI_SANDBOX_IMAGE`, the
   whiteabord image with Node and Playwright): a repository with another toolchain needs its
   own image, which nothing picks per repository yet. The runner also still links the image's
@@ -144,6 +147,11 @@ recall 1.0).
   database role can drop the triggers: anchoring the head hash elsewhere and a separate role
   come with M5 (ADR 12). The events `sfai-dev-run` writes have no automated test (it needs
   the database and a Developer run); the audit functions themselves are tested.
+- The Orchestrator cannot interrupt a Developer run in progress (a cancel waits for it), and
+  its human waits have no timers or reminders yet (spec §7.4). The workflow is tested on the
+  dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
+- After pulling, rebuild the Git proxy image (`docker compose up -d --build git-proxy`) for
+  the mark-ready endpoint.
 
 ## M3 (spec §19): the slices of ADR 12
 
@@ -152,9 +160,14 @@ recall 1.0).
    Events: `workitem.created`, `workitem.state_changed`, `developer.run_finished`,
    `pr.opened`. Read them at `GET /workitems/{id}/audit`; check every chain with
    `make audit-verify`.
-2. **Next: Orchestrator.** Temporal dev server in Compose, one workflow per Work Item (§9),
-   the Developer as an activity; `POST /workitems/{id}/confirm` starts it.
-3. Preview per branch (Compose). 4. QA Agent and its eval. 5. A2A servers with Agent Cards.
+2. **Orchestrator: done (ADR 13).** Temporal dev server in Compose; `make orchestrator` runs
+   the worker. `POST /workitems/{id}/confirm` starts a workflow per Work Item: triage (local
+   Classifier, budget by complexity, scope approval for large features), Developer runs in
+   process, the QA verdict, back to the Developer with QA's report within 3 iterations and
+   the budget, PR marked ready through the Git proxy, then merged → accepted → done.
+   `approve-scope` and `cancel` are API calls; the QA verdict, change requests, merges and
+   acceptance are `sfai-orchestrator` signals a factory_dev sends until slice 4 and M4.
+3. **Next: preview per branch** (Compose). 4. QA Agent and its eval. 5. A2A servers with Agent Cards.
 6. MCP servers `workitems`, `code-search`, `docs`. 7. The "done when" demo (real model
    calls: ask first).
 
@@ -162,7 +175,7 @@ recall 1.0).
 
 - `CLAUDE.md` has the rules that are easy to break: model quotas, tiers not model names,
   hidden eval data, tenant filtering, secrets, the target repo's `main`.
-- Start: `make up`, `make classifier-up`, `make migrate`, `make api`.
+- Start: `make up`, `make classifier-up`, `make migrate`, `make api`, `make orchestrator`.
 - Before saying something is done: `make check` (needs `make up`).
 - Real coding runs cost quota: `make demo-m1`, `make eval-developer` need the owner's OK.
 - The owner reads Spanish; the repo's docs and code are in English.

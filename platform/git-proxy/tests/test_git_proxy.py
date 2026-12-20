@@ -37,6 +37,12 @@ class FakeGitHub:
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.calls.append((request.method, request.url.path))
         assert request.headers["authorization"] == "Bearer gh-token"
+        if request.url.path == "/graphql":
+            body = json.loads(request.content)
+            assert "markPullRequestReadyForReview" in body["query"]
+            pr = next(p for p in self.prs if p["node_id"] == body["variables"]["id"])
+            pr["draft"] = False
+            return httpx.Response(200, json={"data": {}})
         if request.method == "GET":
             head = request.url.params["head"].split(":", 1)[1]
             return httpx.Response(200, json=[p for p in self.prs if p["head"] == head])
@@ -45,6 +51,7 @@ class FakeGitHub:
             pr = {
                 "number": len(self.prs) + 1,
                 "html_url": f"https://gh/pr/{len(self.prs) + 1}",
+                "node_id": f"PR_{len(self.prs) + 1}",
                 **body,
             }
             self.prs.append(pr)
@@ -219,3 +226,40 @@ def test_pull_request_needs_a_push_first(proxy, tmp_path) -> None:
 def test_rules_for_whiteboard(path: str, blocked: bool) -> None:
     globs = blocked_globs(RULES, "r-baggioII/whiteabord")
     assert bool(blocked_paths([path], globs)) is blocked
+
+
+def test_the_orchestrator_marks_an_agent_pr_ready(proxy, tmp_path) -> None:
+    client, fake = proxy
+    repo, run = _clone(client, tmp_path)
+    _commit(repo, "web/app.js", "fixed\n")
+    git("push", "-q", "origin", f"HEAD:refs/heads/{run['branch']}", cwd=repo)
+    workitem = run["branch"][3:]
+    client.post(f"/runs/{workitem}/pull-request", json={"title": "t", "body": "b"})
+    ready = client.post("/pull-requests/ready", json={"repo": REPO, "branch": run["branch"]})
+    assert ready.status_code == 200, ready.text
+    assert ready.json()["draft"] is False
+    assert fake.prs[0]["draft"] is False
+    # Again: already ready, no second mutation.
+    calls = len(fake.calls)
+    assert (
+        client.post("/pull-requests/ready", json={"repo": REPO, "branch": run["branch"]}).json()[
+            "draft"
+        ]
+        is False
+    )
+    assert ("POST", "/graphql") not in fake.calls[calls:]
+
+
+@pytest.mark.parametrize("branch", ["main", "feature/x", "ai/not-a-uuid"])
+def test_only_agent_branches_can_be_marked_ready(proxy, branch: str) -> None:
+    client, _ = proxy
+    response = client.post("/pull-requests/ready", json={"repo": REPO, "branch": branch})
+    assert response.status_code == 422
+
+
+def test_ready_needs_an_open_pr_and_the_admin_token(proxy) -> None:
+    client, _ = proxy
+    body = {"repo": REPO, "branch": f"ai/{uuid4()}"}
+    assert client.post("/pull-requests/ready", json=body).status_code == 404
+    denied = client.post("/pull-requests/ready", json=body, headers={"Authorization": "Bearer x"})
+    assert denied.status_code == 401

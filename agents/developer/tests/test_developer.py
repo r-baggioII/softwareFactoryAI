@@ -5,7 +5,6 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sfai_developer.cli import next_state
 from sfai_developer.git_proxy import GitProxy
 from sfai_developer.llm_keys import LiteLLM
 from sfai_developer.opencode import OpenCode, Turn
@@ -13,6 +12,7 @@ from sfai_developer.pr import pr_body
 from sfai_developer.prompt import build_prompt
 from sfai_developer.run import Developer, RunRequest, opencode_config
 from sfai_developer.sandbox import ExecResult
+from sfai_developer.service import next_state
 from sfai_developer.settings import Settings
 from sfai_developer.testing import REPORT_MARK, parse_junit, summarize
 from sfai_schemas import (

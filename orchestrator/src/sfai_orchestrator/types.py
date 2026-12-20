@@ -1,0 +1,51 @@
+"""What the workflow and its activities pass each other. Plain data, stored in history."""
+
+from decimal import Decimal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
+from sfai_schemas import QAReport, WorkItemState
+
+
+class Ref(BaseModel):
+    """A Work Item and its tenant: every activity filters by both."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    workitem_id: UUID
+    tenant_id: UUID
+
+    def ids(self) -> dict[str, str]:
+        return {"workitem_id": str(self.workitem_id), "tenant_id": str(self.tenant_id)}
+
+
+class Move(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ref: Ref
+    to: WorkItemState
+    reason: str = ""
+
+
+class Triage(BaseModel):
+    complexity: str
+    risk: str
+    human_review_required: bool
+    needs_scope_approval: bool
+    budget_usd: Decimal
+
+
+class DevInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ref: Ref
+    qa_report: QAReport | None = None
+
+
+class DevOutcome(BaseModel):
+    outcome: str
+    green: bool
+    next_state: WorkItemState
+    iterations: int
+    budget_left_usd: Decimal
+    error: str | None = None

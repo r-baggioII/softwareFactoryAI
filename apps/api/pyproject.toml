@@ -14,6 +14,7 @@ dependencies = [
   "pyjwt>=2.10",
   "sfai-schemas",
   "sqlalchemy>=2.1",
+  "temporalio>=1.38",
   "uvicorn>=0.58",
 ]
 

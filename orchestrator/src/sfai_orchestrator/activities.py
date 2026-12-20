@@ -1,0 +1,185 @@
+"""The workflow's side effects (spec §7.4). Every one reads the Work Item by id and tenant.
+
+Activities run in the worker's thread pool: the database and the Developer are blocking.
+"""
+
+from collections.abc import Callable
+from decimal import Decimal
+from typing import Any, Protocol
+
+from opentelemetry import trace
+from sfai_api import audit
+from sfai_api.db import WorkItemRow
+from sfai_api.states import TransitionError, change_state
+from sfai_developer import service
+from sfai_developer.run import RunRequest, work_item_context
+from sfai_schemas import (
+    Classification,
+    Complexity,
+    DeveloperResult,
+    Spec,
+    SpecType,
+    WorkItemState,
+)
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from temporalio import activity
+from temporalio.exceptions import ApplicationError
+
+from sfai_orchestrator.types import DevInput, DevOutcome, Move, Ref, Triage
+
+tracer = trace.get_tracer("sfai.orchestrator")
+
+# Spec §9: the budget per Work Item by complexity (tune with evals).
+BUDGETS = {Complexity.S: Decimal("2"), Complexity.M: Decimal("8"), Complexity.L: Decimal("25")}
+
+
+class DeveloperLike(Protocol):
+    def run(self, req: RunRequest) -> DeveloperResult: ...
+
+
+class ClassifierLike(Protocol):
+    def classify(self, spec: Spec, pack: Any = None) -> Classification: ...
+
+
+class ProxyLike(Protocol):
+    def mark_ready(self, repo: str, branch: str) -> str: ...
+
+
+def _item(db: Session, ref: Ref) -> WorkItemRow:
+    item = db.scalar(
+        select(WorkItemRow)
+        .where(WorkItemRow.id == ref.workitem_id, WorkItemRow.tenant_id == ref.tenant_id)
+        .with_for_update()
+    )
+    if item is None:
+        raise ApplicationError("no such Work Item for this tenant", non_retryable=True)
+    return item
+
+
+class Activities:
+    def __init__(
+        self,
+        sessions: Callable[[], Session],
+        developer: Callable[[str], DeveloperLike],
+        classifier: ClassifierLike,
+        proxy: ProxyLike,
+    ) -> None:
+        self.sessions = sessions
+        self.developer = developer  # by repository: the blocked paths depend on it
+        self.classifier = classifier
+        self.proxy = proxy
+
+    @activity.defn(name="move")
+    def move(self, move: Move) -> str:
+        """Change the Work Item's state, checked against §9 and audited. Idempotent."""
+        with self.sessions() as db:
+            item = _item(db, move.ref)
+            if item.state == move.to.value:  # a retry after a commit whose answer was lost
+                return item.state
+            with tracer.start_as_current_span(
+                "orchestrator.move",
+                context=work_item_context(item.trace_id),
+                attributes={**move.ref.ids(), "from": item.state, "to": move.to.value},
+            ):
+                try:
+                    change_state(
+                        db, item, move.to, actor_type="system", actor_id="orchestrator",
+                        reason=move.reason,
+                    )  # fmt: skip
+                except TransitionError as exc:
+                    raise ApplicationError(str(exc), non_retryable=True) from exc
+                db.commit()
+            return item.state
+
+    @activity.defn(name="triage")
+    def triage(self, ref: Ref) -> Triage:
+        """Spec §5 step 6: classify, set the budget, and say if a factory_dev must approve."""
+        with self.sessions() as db:
+            item = _item(db, ref)
+            spec = Spec.model_validate(item.spec)
+            with tracer.start_as_current_span(
+                "orchestrator.triage",
+                context=work_item_context(item.trace_id),
+                attributes=ref.ids(),
+            ) as span:
+                classification = self.classifier.classify(spec)
+                span.set_attribute("complexity", classification.complexity.value)
+                span.set_attribute("risk", classification.risk.value)
+            item.classification = classification.model_dump(mode="json")
+            item.budget_usd = max(item.budget_usd, BUDGETS[classification.complexity])
+            audit.record(
+                db,
+                tenant_id=item.tenant_id,
+                actor_type="system",
+                actor_id="orchestrator",
+                action="workitem.triaged",
+                target=f"workitem:{item.id}",
+                trace_id=item.trace_id,
+                payload={**classification.model_dump(mode="json"), "budget_usd": item.budget_usd},
+            )
+            db.commit()
+            return Triage(
+                complexity=classification.complexity.value,
+                risk=classification.risk.value,
+                human_review_required=classification.human_review_required,
+                needs_scope_approval=(
+                    spec.type is SpecType.feature and classification.complexity is Complexity.L
+                ),
+                budget_usd=item.budget_usd,
+            )
+
+    @activity.defn(name="run_developer")
+    def run_developer(self, run: DevInput) -> DevOutcome:
+        """One Developer run on the Work Item's branch. Not retried: it costs money."""
+        with self.sessions() as db:
+            item = _item(db, run.ref)
+            try:
+                prepared = service.prepare(db, item, qa_report=run.qa_report)
+            except service.NoBudget as exc:
+                return DevOutcome(
+                    outcome="no_budget",
+                    green=False,
+                    next_state=WorkItemState.escalated,
+                    iterations=item.iterations,
+                    budget_left_usd=Decimal(0),
+                    error=str(exc),
+                )
+            db.commit()
+        result = self.developer(prepared.request.repo).run(prepared.request)
+        with self.sessions() as db:
+            item = service.finish(db, prepared, result)
+            db.commit()
+            return DevOutcome(
+                outcome=result.outcome.value,
+                green=bool(result.tests and result.tests.green),
+                next_state=service.next_state(result),
+                iterations=item.iterations,
+                budget_left_usd=max(item.budget_usd - item.spent_usd, Decimal(0)),
+                error=result.error,
+            )
+
+    @activity.defn(name="mark_pr_ready")
+    def mark_pr_ready(self, ref: Ref) -> str:
+        """Spec §5 step 14: after QA passes, the draft becomes ready for a human's review."""
+        with self.sessions() as db:
+            item = _item(db, ref)
+            if not item.branch:
+                raise ApplicationError("the Work Item has no branch", non_retryable=True)
+            url = self.proxy.mark_ready(item.repo, item.branch)
+            audit.record(
+                db,
+                tenant_id=item.tenant_id,
+                actor_type="system",
+                actor_id="orchestrator",
+                action="pr.marked_ready",
+                target=f"workitem:{item.id}",
+                trace_id=item.trace_id,
+                payload={"pr_url": url, "branch": item.branch},
+            )
+            db.commit()
+            return url
+
+
+def as_list(acts: Activities) -> list[Callable[..., Any]]:
+    return [acts.move, acts.triage, acts.run_developer, acts.mark_pr_ready]

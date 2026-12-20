@@ -1,0 +1,176 @@
+"""The workflow's activities on the test database, with a fake Developer and Classifier."""
+
+from decimal import Decimal
+from uuid import uuid4
+
+import pytest
+from sfai_api import audit
+from sfai_api.db import AgentRunRow, WorkItemRow
+from sfai_orchestrator.activities import Activities
+from sfai_orchestrator.types import DevInput, Move, Ref
+from sfai_schemas import (
+    Classification,
+    Complexity,
+    DeveloperResult,
+    QAReport,
+    Risk,
+    RunOutcome,
+    Spec,
+    TestSummary,
+    Usage,
+    WorkItemState,
+)
+from sqlalchemy import select
+from temporalio.exceptions import ApplicationError
+
+S = WorkItemState
+
+
+class FakeDeveloper:
+    def __init__(self, result: DeveloperResult) -> None:
+        self.result = result
+        self.requests: list[object] = []
+
+    def run(self, req: object) -> DeveloperResult:
+        self.requests.append(req)
+        return self.result
+
+
+class FakeClassifier:
+    def __init__(self, complexity: Complexity) -> None:
+        self.complexity = complexity
+
+    def classify(self, spec: Spec, pack: object = None) -> Classification:
+        return Classification(
+            complexity=self.complexity,
+            risk=Risk.low,
+            model_tier="small",
+            human_review_required=False,
+            rationale="test",
+        )
+
+
+class FakeProxy:
+    def __init__(self) -> None:
+        self.ready: list[tuple[str, str]] = []
+
+    def mark_ready(self, repo: str, branch: str) -> str:
+        self.ready.append((repo, branch))
+        return "https://github.com/acme/shop/pull/7"
+
+
+PUSHED = DeveloperResult(
+    outcome=RunOutcome.pushed,
+    model_tier="small",
+    usage=Usage(input_tokens=10, output_tokens=2, cost_usd=Decimal("0.25")),
+    tests=TestSummary(passed=3, failed=0),
+    branch="ai/x",
+    pr_url="https://github.com/acme/shop/pull/7",
+)
+
+
+def activities(
+    sessions, result=PUSHED, complexity=Complexity.S
+) -> tuple[Activities, FakeDeveloper]:
+    dev = FakeDeveloper(result)
+    return Activities(sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy()), dev
+
+
+def test_move_checks_the_state_machine_and_is_idempotent(sessions, workitem) -> None:
+    tenant, item = workitem("spec_confirmed")
+    acts, _ = activities(sessions)
+    ref = Ref(workitem_id=item, tenant_id=tenant)
+    assert acts.move(Move(ref=ref, to=S.developing)) == "developing"
+    assert acts.move(Move(ref=ref, to=S.developing)) == "developing"  # a retry: no-op
+    with pytest.raises(ApplicationError, match="cannot go from developing to done"):
+        acts.move(Move(ref=ref, to=S.done))
+    with sessions() as db:
+        events = audit.events_for(db, tenant, f"workitem:{item}")
+        assert [(e.actor_id, e.payload["to"]) for e in events] == [("orchestrator", "developing")]
+
+
+def test_activities_never_cross_tenants(sessions, workitem) -> None:
+    _, item = workitem("spec_confirmed")
+    acts, _ = activities(sessions)
+    stranger = Ref(workitem_id=item, tenant_id=uuid4())
+    with pytest.raises(ApplicationError, match="no such Work Item"):
+        acts.move(Move(ref=stranger, to=S.developing))
+
+
+@pytest.mark.parametrize(
+    ("complexity", "spec_type", "budget", "approval"),
+    [
+        (Complexity.S, "bug", "2", False),
+        (Complexity.M, "change", "8", False),
+        (Complexity.L, "feature", "25", True),
+        (Complexity.L, "change", "25", False),
+    ],
+)
+def test_triage_sets_the_budget_and_asks_for_scope_approval(
+    sessions, workitem, complexity, spec_type, budget, approval
+) -> None:
+    spec = {
+        "type": spec_type,
+        "title": "t",
+        "description": "d",
+        "acceptance_criteria": [{"id": "AC1", "then": "x"}],
+        **({"reproduction_steps": ["a"]} if spec_type == "bug" else {}),
+    }
+    tenant, item = workitem("spec_confirmed", spec)
+    acts, _ = activities(sessions, complexity=complexity)
+    triage = acts.triage(Ref(workitem_id=item, tenant_id=tenant))
+    assert (triage.budget_usd, triage.needs_scope_approval) == (Decimal(budget), approval)
+    with sessions() as db:
+        row = db.get_one(WorkItemRow, item)
+        assert row.classification is not None
+        assert row.classification["complexity"] == complexity.value
+        assert row.budget_usd == Decimal(budget)
+
+
+def test_run_developer_books_the_run_and_passes_the_qa_report(sessions, workitem) -> None:
+    tenant, item = workitem("developing")
+    acts, dev = activities(sessions)
+    report = QAReport(verdict="fail", failures=["the badge says 0"])
+    outcome = acts.run_developer(
+        DevInput(ref=Ref(workitem_id=item, tenant_id=tenant), qa_report=report)
+    )
+    assert (outcome.next_state, outcome.green, outcome.iterations) == (S.qa, True, 1)
+    assert outcome.budget_left_usd == Decimal("1.75")
+    [request] = dev.requests
+    assert request.qa_report == report  # type: ignore[attr-defined]
+    assert request.tests.paths == ["tests"]  # type: ignore[attr-defined]
+    with sessions() as db:
+        row = db.get_one(WorkItemRow, item)
+        assert (row.state, row.spent_usd, row.pr_url) == (
+            "developing",
+            Decimal("0.25"),
+            PUSHED.pr_url,
+        )
+        runs = db.scalars(select(AgentRunRow).where(AgentRunRow.workitem_id == item)).all()
+        assert [r.outcome for r in runs] == ["pushed"]
+        actions = [e.action for e in audit.events_for(db, tenant, f"workitem:{item}")]
+        assert actions == ["developer.run_finished", "pr.opened"]
+
+
+def test_run_developer_with_no_budget_escalates_without_running(sessions, workitem) -> None:
+    tenant, item = workitem("developing")
+    with sessions() as db:
+        db.get_one(WorkItemRow, item).spent_usd = Decimal(2)
+        db.commit()
+    acts, dev = activities(sessions)
+    outcome = acts.run_developer(DevInput(ref=Ref(workitem_id=item, tenant_id=tenant)))
+    assert (outcome.outcome, outcome.next_state) == ("no_budget", S.escalated)
+    assert dev.requests == []
+
+
+def test_mark_pr_ready_goes_through_the_proxy_and_is_audited(sessions, workitem) -> None:
+    tenant, item = workitem("qa")
+    with sessions() as db:
+        db.get_one(WorkItemRow, item).branch = f"ai/{item}"
+        db.commit()
+    acts, _ = activities(sessions)
+    url = acts.mark_pr_ready(Ref(workitem_id=item, tenant_id=tenant))
+    assert url.endswith("/pull/7")
+    assert acts.proxy.ready == [("acme/shop", f"ai/{item}")]  # type: ignore[attr-defined]
+    with sessions() as db:
+        assert audit.events_for(db, tenant, f"workitem:{item}")[-1].action == "pr.marked_ready"

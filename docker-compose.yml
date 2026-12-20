@@ -193,6 +193,32 @@ services:
       timeout: 5s
       retries: 10
 
+  # The Orchestrator's workflow engine (spec §7.4, ADR 13): Temporal's single-binary dev
+  # server, its history in SQLite on a volume. Workers and the API run on the host.
+  temporal:
+    image: temporalio/temporal:1.11.0@sha256:6a61f3ebaed5f315cec908d140fc2837d2f81ff8bacd006cbbcb9ad7285ed1fa
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - server
+      - start-dev
+      - --ip=0.0.0.0
+      - --db-filename=/home/temporal/temporal.db
+      - --namespace=sfai
+      - --log-level=warn
+    volumes: ["temporal:/home/temporal"]
+    ports: ["127.0.0.1:17233:7233", "127.0.0.1:18233:8233"]
+    healthcheck:
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   # Local model for the classifier. Opt-in, and capped at 4 threads and 2.5 GB
   # so the laptop stays usable. See docs/adr/0004.
   classifier:
@@ -266,3 +292,4 @@ volumes:
   clickhouse-logs:
   minio:
   git-proxy:
+  temporal:

@@ -13,6 +13,8 @@ from sfai_schemas import (
     Classification,
     ContextPack,
     DeveloperResult,
+    HumanAction,
+    QAReport,
     Spec,
     TestConfig,
     WorkItem,
@@ -29,6 +31,8 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     AgentRun,
     ContextPack,
     TestConfig,
+    QAReport,
+    HumanAction,
 )
 
 

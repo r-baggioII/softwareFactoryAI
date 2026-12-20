@@ -13,6 +13,7 @@ from sfai_api.settings import Settings, get_settings
 _bearer = HTTPBearer(auto_error=False)
 
 CLIENT_ROLES = frozenset({"client_requester", "client_admin"})
+FACTORY_DEV = "factory_dev"
 
 
 class Principal(BaseModel):
@@ -61,5 +62,12 @@ def require_client(principal: Annotated[Principal, Depends(get_principal)]) -> P
     return principal
 
 
+def require_factory_dev(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
+    if FACTORY_DEV not in principal.roles:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "the factory_dev role is required")
+    return principal
+
+
 CurrentPrincipal = Annotated[Principal, Depends(get_principal)]
+FactoryDevPrincipal = Annotated[Principal, Depends(require_factory_dev)]
 ClientPrincipal = Annotated[Principal, Depends(require_client)]

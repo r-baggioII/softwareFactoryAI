@@ -34,10 +34,19 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.17"
+      - name: Temporal dev server for the workflow tests (as in docker-compose.yml)
+        run: |
+          docker run -d --name temporal -p 127.0.0.1:17233:7233 \
+            temporalio/temporal:1.11.0@sha256:6a61f3ebaed5f315cec908d140fc2837d2f81ff8bacd006cbbcb9ad7285ed1fa \
+            server start-dev --ip=0.0.0.0 --namespace=sfai
+          for _ in $(seq 30); do
+            docker exec temporal temporal operator cluster health --address 127.0.0.1:7233 && break
+            sleep 2
+          done
       - run: uv sync --all-packages --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src
+      - run: uv run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src orchestrator/src
       - run: uv run pytest
 
   schemas:

@@ -9,13 +9,21 @@ dependencies = []
 package = false
 
 [tool.uv.workspace]
-members = ["packages/schemas", "apps/api", "evals", "platform/git-proxy", "agents/developer"]
+members = [
+  "packages/schemas",
+  "apps/api",
+  "evals",
+  "platform/git-proxy",
+  "agents/developer",
+  "orchestrator",
+]
 
 [tool.uv.sources]
 sfai-schemas = { workspace = true }
 sfai-api = { workspace = true }
 sfai-git-proxy = { workspace = true }
 sfai-developer = { workspace = true }
+sfai-orchestrator = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -42,6 +50,7 @@ ignore = ["B008"]
 "**/tests/**" = ["S101", "S105", "S106", "S603", "S607"]
 # Settings must be in the environment before sfai_api is imported.
 "apps/api/tests/conftest.py" = ["E402", "S105"]
+"orchestrator/tests/conftest.py" = ["E402", "S105"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -51,4 +60,4 @@ exclude = ['^\.work/', '^\.tools/', '/tests/', '/migrations/']
 
 [tool.pytest.ini_options]
 addopts = "-q --import-mode=importlib"
-testpaths = ["packages", "apps", "evals", "platform", "agents"]
+testpaths = ["packages", "apps", "evals", "platform", "agents", "orchestrator"]

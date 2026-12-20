@@ -55,6 +55,14 @@ class RunCreate(BaseModel):
     base_branch: str = "main"
 
 
+class ReadyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    repo: Repo
+    # Only agent branches: a human's PR is not the Orchestrator's to touch.
+    branch: Annotated[str, StringConstraints(pattern=r"^ai/[0-9a-f-]{36}$")]
+
+
 class RunCreated(BaseModel):
     token: str
     clone_url: str
@@ -151,6 +159,15 @@ def create_app(settings: Settings | None = None, github: GitHub | None = None) -
         pr = await run_in_threadpool(
             gh().open_or_update_draft, run.repo, run.branch, run.base_branch, body.title, body.body
         )
+        return PullRequestOut(number=pr.number, url=pr.url, draft=pr.draft)
+
+    @app.post("/pull-requests/ready", dependencies=[Depends(require_admin)])
+    async def mark_ready(body: ReadyBody) -> PullRequestOut:
+        """The Orchestrator marks an agent's PR ready after QA passes. No run needed."""
+        try:
+            pr = await run_in_threadpool(gh().mark_ready, body.repo, body.branch)
+        except LookupError as exc:
+            raise HTTPException(404, str(exc)) from exc
         return PullRequestOut(number=pr.number, url=pr.url, draft=pr.draft)
 
     def sandbox_run(repo: str, authorization: str) -> Run:
