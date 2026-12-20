@@ -49,3 +49,18 @@ class DevOutcome(BaseModel):
     iterations: int
     budget_left_usd: Decimal
     error: str | None = None
+
+
+class QAInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ref: Ref
+    preview_url: str | None = None  # on the preview network
+    timeout_s: int = 20 * 60
+
+
+class QADone(BaseModel):
+    outcome: str
+    report: QAReport | None = None
+    budget_left_usd: Decimal
+    error: str | None = None

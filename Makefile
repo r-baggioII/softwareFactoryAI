@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -62,7 +62,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src orchestrator/src
+	$(UV) run mypy packages/schemas/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest
@@ -81,3 +81,6 @@ evals: $(UV) ## Expander and Classifier evals on local models (free). Needs make
 
 eval-developer: $(UV) ## Baseline vs. pipeline on real coding models. Costs money: ask first
 	$(RUN) $(UV) run sfai-eval-developer $(ARGS)
+
+eval-qa: $(UV) ## QA Agent: fail each task's bug, pass its fix. Real models, costs money: ask first
+	$(RUN) $(UV) run sfai-eval-qa $(ARGS)

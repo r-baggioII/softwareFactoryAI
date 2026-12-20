@@ -418,12 +418,9 @@ class Developer:
                 agent = self.opencode_factory(f"http://{sandbox.ip()}:{OPENCODE_PORT}", password)
                 agent.wait_ready()
 
-            # The commit whose tests are the suite: the base branch, even when the run's
-            # branch carries an earlier iteration's work.
-            if proxy_run is not None:
-                base_ref = proxy_run.base_sha
-            else:
-                base_ref = sandbox.exec("git rev-parse HEAD").out.strip() or "HEAD"
+            # The commit whose tests are the suite: where this run starts. Later iterations
+            # start from the branch, so the tests QA added there are protected too (ADR 15).
+            base_ref = sandbox.exec("git rev-parse HEAD").out.strip() or "HEAD"
             feedback: TestSummary | None = None
             for number, tier in enumerate(plan.tiers, 1):
                 if number > 1:

@@ -3,13 +3,20 @@ name = "sfai-evals"
 version = "0.1.0"
 description = "Eval datasets and runners"
 requires-python = ">=3.12"
-dependencies = ["pyyaml>=6.0", "sfai-developer", "sfai-schemas"]
+dependencies = [
+  "pyyaml>=6.0",
+  "sfai-developer",
+  "sfai-orchestrator",
+  "sfai-qa",
+  "sfai-schemas",
+]
 
 [project.scripts]
 sfai-validate-dataset = "sfai_evals.validate:main"
 sfai-eval-expander = "sfai_evals.expander_eval:main"
 sfai-eval-classifier = "sfai_evals.classifier_eval:main"
 sfai-eval-developer = "sfai_evals.developer_eval:main"
+sfai-eval-qa = "sfai_evals.qa_eval:main"
 
 [build-system]
 requires = ["hatchling"]

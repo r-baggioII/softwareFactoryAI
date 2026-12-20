@@ -7,6 +7,7 @@ decides; its activities do the work, each one filtered by the Work Item's tenant
 | --- | --- |
 | `move` | Changes the state, checked against `sfai_schemas.TRANSITIONS`, with an audit event |
 | `triage` | Classifies the Spec, sets the budget by complexity (S $2, M $8, L $25) |
+| `run_qa` | One QA Agent run on the preview (ADR 15); shares the one sandbox slot with the Developer |
 | `run_developer` | One Developer run (`sfai_developer.service`), with QA's report on later iterations; never retried |
 | `mark_pr_ready` | Takes the PR out of draft through the Git proxy, after QA passes |
 | `deploy_preview` | Serves the branch in a hardened container on the internal preview network (ADR 14) |
@@ -21,8 +22,8 @@ A preview is at `http://<work item id, 32 hex>.preview.localhost:18090` (the Wor
 `preview_url`), through the `preview-proxy` gateway.
 
 `POST /workitems/{id}/confirm` starts a workflow; `approve-scope` and `cancel` signal it.
-Until the QA Agent (M3 slice 4) and the portal (M4) exist, a factory_dev sends the other
-signals by hand:
+The QA Agent gives the verdict. Until the portal (M4) exists, a factory_dev sends the other
+signals by hand (and the QA verdict too, for a workflow started with `qa="human"`):
 
 ```bash
 .tools/bin/uv run sfai-orchestrator qa <workitem-id> fail --failure "the badge says 0"

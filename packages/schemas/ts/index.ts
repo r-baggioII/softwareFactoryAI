@@ -29,6 +29,11 @@ export type Complexity = "S" | "M" | "L";
 export type Risk = "low" | "high";
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "QAOutcome".
+ */
+export type QAOutcome = "reported" | "no_report" | "timed_out" | "budget_exceeded" | "error";
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "SpecType".
  */
 export type SpecType = "bug" | "change" | "feature";
@@ -237,6 +242,28 @@ export interface QAReport {
   source?: "qa_agent" | "human";
 }
 /**
+ * One QA Agent run (spec §7.6): the report, and how it was reached.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "QAResult".
+ */
+export interface QAResult {
+  outcome: QAOutcome;
+  report?: QAReport | null;
+  model_tier: "small" | "medium" | "frontier" | "classifier";
+  tests?: TestSummary | null;
+  added_tests?: string[];
+  reverted?: string[];
+  commits?: string[];
+  usage?: Usage2;
+  error?: string | null;
+}
+export interface Usage2 {
+  input_tokens?: number;
+  output_tokens?: number;
+  cost_usd?: string;
+}
+/**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Spec".
  */
@@ -280,7 +307,7 @@ export interface TestConfig {
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "Usage".
  */
-export interface Usage2 {
+export interface Usage3 {
   input_tokens?: number;
   output_tokens?: number;
   cost_usd?: string;

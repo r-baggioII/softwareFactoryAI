@@ -9,7 +9,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from sfai_orchestrator.types import DevInput, DevOutcome, Move, Ref, Triage
+from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
 from sfai_orchestrator.workflows import WorkItemWorkflow
 from sfai_schemas import WORKFLOW, HumanAction, QAReport, Signal, WorkflowInput, WorkItemState
 from temporalio import activity
@@ -39,6 +39,11 @@ def green(iterations: int, budget: str = "1") -> DevOutcome:
     )
 
 
+def qa(verdict: str, *failures: str, budget: str = "1") -> QADone:
+    report = QAReport(verdict=verdict, failures=list(failures))  # type: ignore[arg-type]
+    return QADone(outcome="reported", report=report, budget_left_usd=Decimal(budget))
+
+
 @dataclass
 class Fakes:
     """Scripted activities: what the workflow asked for, in order."""
@@ -58,6 +63,8 @@ class Fakes:
     marked_ready: int = 0
     previews: list[str] = field(default_factory=list)
     preview_fails: bool = False
+    qa_results: list[QADone] = field(default_factory=list)
+    qa_inputs: list[QAInput] = field(default_factory=list)
 
     def activities(self) -> list[Callable[..., Any]]:
         @activity.defn(name="move")
@@ -73,6 +80,11 @@ class Fakes:
         async def run_developer(run: DevInput) -> DevOutcome:
             self.dev_inputs.append(run)
             return self.dev_results.pop(0)
+
+        @activity.defn(name="run_qa")
+        async def run_qa(run: QAInput) -> QADone:
+            self.qa_inputs.append(run)
+            return self.qa_results.pop(0)
 
         @activity.defn(name="mark_pr_ready")
         async def mark_pr_ready(ref: Ref) -> str:
@@ -90,7 +102,9 @@ class Fakes:
         async def remove_preview(ref: Ref) -> None:
             self.previews.append("removed")
 
-        return [move, triage, run_developer, mark_pr_ready, deploy_preview, remove_preview]
+        return [
+            move, triage, run_developer, run_qa, mark_pr_ready, deploy_preview, remove_preview,
+        ]  # fmt: skip
 
     def states(self) -> list[str]:
         return [m.split(" ")[0] for m in self.moves]
@@ -138,15 +152,10 @@ async def reach(handle: WorkflowHandle[Any, Any], state: WorkItemState) -> None:
 
 
 async def test_dev_qa_fail_dev_qa_pass_pr_ready_merged_done(env: Running) -> None:
-    """The "done when" of M3, with a person giving the QA verdicts until slice 4."""
+    """The "done when" of M3: Dev → QA fails → Dev → QA passes → PR ready."""
     env.fakes.dev_results = [green(1), green(2)]
+    env.fakes.qa_results = [qa("fail", "the badge says 0"), qa("pass")]
     handle = await env.start()
-    await reach(handle, S.qa)
-    report = QAReport(verdict="fail", failures=["the badge says 0"], source="human")
-    await handle.signal(Signal.QA_VERDICT, report)
-    await reach(handle, S.developing)
-    await reach(handle, S.qa)
-    await handle.signal(Signal.QA_VERDICT, QAReport(verdict="pass"))
     await reach(handle, S.pr_ready)
     await handle.signal(Signal.MERGED, ME)
     await reach(handle, S.merged)
@@ -155,11 +164,16 @@ async def test_dev_qa_fail_dev_qa_pass_pr_ready_merged_done(env: Running) -> Non
     assert env.fakes.states() == [
         "developing", "qa", "developing", "qa", "pr_ready", "merged", "accepted", "done",
     ]  # fmt: skip
-    # The second run got QA's report; the first had none.
+    # The second Developer run got QA's report; the first had none.
     assert env.fakes.dev_inputs[0].qa_report is None
-    assert env.fakes.dev_inputs[1].qa_report == report
+    second = env.fakes.dev_inputs[1].qa_report
+    assert second is not None and second.failures == ["the badge says 0"]
+    # QA tested the preview of each version.
+    item = env.fakes.qa_inputs[0].ref.workitem_id
+    assert [q.preview_url for q in env.fakes.qa_inputs] == [
+        f"http://sfai-preview-{item.hex}:8080"
+    ] * 2
     assert env.fakes.marked_ready == 1
-    # A fresh preview for each version QA saw; removed when the workflow ended.
     assert env.fakes.previews == ["deployed", "deployed", "removed"]
 
 
@@ -170,15 +184,13 @@ async def test_a_preview_that_does_not_start_escalates(env: Running) -> None:
     assert await handle.result() == "escalated"
     assert env.fakes.moves[-1].startswith("escalated (the preview failed")
     assert env.fakes.previews == ["removed"]
+    assert env.fakes.qa_inputs == []
 
 
 async def test_qa_fails_past_the_iteration_cap_escalates(env: Running) -> None:
     env.fakes.dev_results = [green(1), green(2)]
+    env.fakes.qa_results = [qa("fail", "no"), qa("fail", "still no")]
     handle = await env.start(max_iterations=2)
-    for _ in range(2):
-        await reach(handle, S.qa)
-        await handle.signal(Signal.QA_VERDICT, QAReport(verdict="fail", failures=["no"]))
-        await asyncio.sleep(0.2)
     assert await handle.result() == "escalated"
     assert env.fakes.moves[-1] == "escalated (QA failed and 2 of 2 iterations are used)"
     assert env.fakes.marked_ready == 0
@@ -186,11 +198,21 @@ async def test_qa_fails_past_the_iteration_cap_escalates(env: Running) -> None:
 
 async def test_qa_fails_with_no_budget_left_escalates(env: Running) -> None:
     env.fakes.dev_results = [green(1, budget="0")]
+    env.fakes.qa_results = [qa("fail")]
     handle = await env.start()
-    await reach(handle, S.qa)
-    await handle.signal(Signal.QA_VERDICT, QAReport(verdict="fail"))
     assert await handle.result() == "escalated"
     assert "budget is spent" in env.fakes.moves[-1]
+
+
+async def test_qa_that_cannot_judge_escalates(env: Running) -> None:
+    env.fakes.dev_results = [green(1)]
+    env.fakes.qa_results = [
+        QADone(outcome="no_report", budget_left_usd=Decimal(1), error="no JSON report")
+    ]
+    handle = await env.start()
+    assert await handle.result() == "escalated"
+    assert env.fakes.moves[-1] == "escalated (QA no_report: no JSON report)"
+    assert env.fakes.dev_inputs[1:] == []  # not sent back to the Developer
 
 
 async def test_a_large_feature_waits_for_scope_approval(env: Running) -> None:
@@ -198,12 +220,13 @@ async def test_a_large_feature_waits_for_scope_approval(env: Running) -> None:
         update={"complexity": "L", "needs_scope_approval": True}
     )
     env.fakes.dev_results = [green(1)]
+    env.fakes.qa_results = [qa("pass")]
     handle = await env.start()
     await reach(handle, S.awaiting_scope_approval)
     await asyncio.sleep(0.3)
     assert env.fakes.dev_inputs == []  # nothing runs before the approval
     await handle.signal(Signal.APPROVE_SCOPE, ME)
-    await reach(handle, S.qa)
+    await reach(handle, S.pr_ready)
     await handle.signal(Signal.CANCEL, ME)
     assert await handle.result() == "cancelled"
 
@@ -229,12 +252,14 @@ async def test_a_run_without_green_tests_ends_the_workflow(
 
 async def test_changes_requested_go_back_to_the_developer(env: Running) -> None:
     env.fakes.dev_results = [green(1), green(2)]
+    env.fakes.qa_results = [qa("pass"), qa("pass")]
     handle = await env.start()
-    await reach(handle, S.qa)
-    await handle.signal(Signal.QA_VERDICT, QAReport(verdict="pass"))
     await reach(handle, S.pr_ready)
     await handle.signal(Signal.REQUEST_CHANGES, HumanAction(by="reviewer", note="use the API"))
-    await reach(handle, S.qa)
+    for _ in range(100):  # back to pr_ready after the second round
+        if len(env.fakes.qa_inputs) == 2 and await handle.query("state") == "pr_ready":
+            break
+        await asyncio.sleep(0.05)
     feedback = env.fakes.dev_inputs[1].qa_report
     assert feedback is not None
     assert (feedback.source, feedback.failures) == ("human", ["use the API"])
@@ -243,11 +268,23 @@ async def test_changes_requested_go_back_to_the_developer(env: Running) -> None:
     assert await handle.result() == "cancelled"
 
 
+async def test_a_person_can_give_the_verdict_instead(env: Running) -> None:
+    """For demos without model calls: `qa="human"` and `sfai-orchestrator qa`."""
+    env.fakes.dev_results = [green(1)]
+    handle = await env.start(qa="human")
+    await reach(handle, S.qa)
+    await handle.signal(Signal.QA_VERDICT, QAReport(verdict="pass", source="human"))
+    await reach(handle, S.pr_ready)
+    assert env.fakes.qa_inputs == []
+    await handle.signal(Signal.CANCEL, ME)
+    assert await handle.result() == "cancelled"
+
+
 async def test_a_verdict_outside_qa_is_ignored(env: Running) -> None:
     env.fakes.triage_result = env.fakes.triage_result.model_copy(
         update={"needs_scope_approval": True}
     )
-    handle = await env.start()
+    handle = await env.start(qa="human")
     await reach(handle, S.awaiting_scope_approval)
     await handle.signal(Signal.QA_VERDICT, QAReport(verdict="pass"))
     await handle.signal(Signal.MERGED, ME)

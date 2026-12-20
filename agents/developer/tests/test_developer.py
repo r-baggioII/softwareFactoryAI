@@ -76,6 +76,8 @@ class FakeSandbox:
         self.scripts.append(script)
         if "--diff-filter=MDT" in script:
             return ExecResult(0, self.restored, "")
+        if script == "git rev-parse HEAD":
+            return ExecResult(0, "start123\n", "")
         if script.startswith("git status"):
             return ExecResult(0, self.changes, "")
         if REPORT_MARK in script:
@@ -513,8 +515,8 @@ def test_changed_existing_tests_are_restored_and_reported() -> None:
     restore = next(i for i, s in enumerate(sandbox.scripts) if "--diff-filter=MDT" in s)
     run = next(i for i, s in enumerate(sandbox.scripts) if REPORT_MARK in s)
     assert restore < run  # restored before the suite runs
-    # Against the base branch's commit, not the run branch's head.
-    assert "--diff-filter=MDT base -- tests" in sandbox.scripts[restore]
+    # Against the commit the run started from: the base suite and QA's tests (ADR 15).
+    assert "--diff-filter=MDT start123 -- tests" in sandbox.scripts[restore]
     assert "Do not change or delete existing test files" in agent.prompts[0]
     body = next(b for b in gw.bodies if "title" in b)
     assert "Existing tests restored" in str(body["body"])

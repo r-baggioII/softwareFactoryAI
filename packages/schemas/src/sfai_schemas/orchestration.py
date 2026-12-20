@@ -3,7 +3,7 @@
 The API starts and signals workflows by these names, so it needs no Orchestrator code.
 """
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -38,6 +38,11 @@ class WorkflowInput(BaseModel):
     max_iterations: Annotated[int, Field(ge=1, le=10)] = 3
     # Wall clock for one Developer run, the cascade's second try included (spec §7.4).
     developer_timeout_s: Annotated[int, Field(ge=60)] = 75 * 60
+    # Spec §7.4: 20 minutes for a QA run.
+    qa_timeout_s: Annotated[int, Field(ge=60)] = 20 * 60
+    # Who gives the verdict: the QA Agent, or a person through `sfai-orchestrator qa` (for
+    # demos without model calls).
+    qa: Literal["agent", "human"] = "agent"
 
 
 class HumanAction(BaseModel):

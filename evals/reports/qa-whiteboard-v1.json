@@ -1,0 +1,73 @@
+[
+  {
+    "task": "wb-001",
+    "case": "buggy",
+    "outcome": "reported",
+    "verdict": "fail",
+    "correct": true,
+    "tier": "medium",
+    "cost_usd": 0.0,
+    "seconds": 259.9,
+    "input_tokens": 29974,
+    "output_tokens": 7168,
+    "added_tests": 1,
+    "failures": [
+      "web/js/backend.js:13 \u2014 colorFor indexes with USER_COLORS.length - 1 (mod 7), so the 8th color #5f3dc4 is never assigned; use the full palette length (mod 8) so all 8 colors can be assigned.",
+      "test fails: palette.spec.mjs \u203a AC1: la lista de tableros muestra los 8 colores, incluido el violeta oscuro",
+      "test fails: palette.spec.mjs \u203a AC1: los 8 colores de la paleta se pueden asignar seg\u00fan el id",
+      "AC1 fail: tests/palette.spec.mjs (2 tests) fail: colorFor over 500 ids returns only 7 colors, missing '#5f3dc4'; and in the board list (60 boards, thumbnails read from #board-grid .card-thumb --c) only 7 colors appear. Confirmed live at the preview URL: signed up, created 12 boards via the '+ Nuevo tablero' b"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-001",
+    "case": "fixed",
+    "outcome": "reported",
+    "verdict": "pass",
+    "correct": true,
+    "tier": "medium",
+    "cost_usd": 0.0,
+    "seconds": 537.7,
+    "input_tokens": 38743,
+    "output_tokens": 20034,
+    "added_tests": 1,
+    "failures": [],
+    "error": null
+  },
+  {
+    "task": "wb-002",
+    "case": "buggy",
+    "outcome": "reported",
+    "verdict": "fail",
+    "correct": true,
+    "tier": "medium",
+    "cost_usd": 0.0,
+    "seconds": 415.9,
+    "input_tokens": 54967,
+    "output_tokens": 14305,
+    "added_tests": 1,
+    "failures": [
+      "web/js/backend.js:21 \u2014 displayName must trim the name and fall back to the email prefix when it is empty or whitespace-only, e.g. `const displayName = (name, email) => String(name || '').trim() || String(email || '').split('@')[0];` (this also fixes LocalBackend.signUp at backend.js:382 and SupabaseBackend._map at backend.js:82); leading/trailing spaces must be removed while interior spaces are kept.",
+      "test fails: registration-name.spec.mjs \u203a AC1: registrarse con el nombre en solo espacios muestra la parte del email, no un nombre en blanco",
+      "test fails: registration-name.spec.mjs \u203a AC1: un nombre con solo espacios usa la parte del email antes de la arroba",
+      "test fails: registration-name.spec.mjs \u203a AC2: los espacios al principio y al final del nombre se quitan",
+      "test fails: registration-name.spec.mjs \u203a AC2: registrarse con un nombre con espacios de los costados lo muestra sin ellos"
+    ],
+    "error": null
+  },
+  {
+    "task": "wb-002",
+    "case": "fixed",
+    "outcome": "reported",
+    "verdict": "pass",
+    "correct": true,
+    "tier": "medium",
+    "cost_usd": 0.0,
+    "seconds": 119.3,
+    "input_tokens": 15741,
+    "output_tokens": 2808,
+    "added_tests": 1,
+    "failures": [],
+    "error": null
+  }
+]

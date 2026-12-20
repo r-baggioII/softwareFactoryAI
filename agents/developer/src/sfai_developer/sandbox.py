@@ -84,6 +84,10 @@ class Sandbox:
             env=env,
         )
 
+    def connect(self, network: str) -> None:
+        """Join one more internal network, e.g. QA's sandbox to reach the preview."""
+        _docker("network", "connect", network, self.name)
+
     def exec(
         self, script: str, *, timeout: float = 120, check: bool = True, workdir: str = "/work/repo"
     ) -> ExecResult:

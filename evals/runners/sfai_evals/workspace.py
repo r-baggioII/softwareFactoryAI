@@ -85,3 +85,17 @@ def starting_tree(task: EvalTask, target: Target, dest: Path) -> None:
         *("commit", "--quiet", "-m", "Starting point"),
         cwd=dest,
     )
+
+
+def reference_tree(task: EvalTask, target: Target, dest: Path) -> None:
+    """The reference solution, shaped like the starting tree: the base commit, no history."""
+    clone = target_clone(target)
+    ensure_commit(clone, task.base_commit)
+    export_commit(clone, task.base_commit, dest)
+    _git("init", "--quiet", "--initial-branch=main", cwd=dest)
+    _git("add", "--all", cwd=dest)
+    _git(
+        *("-c", "user.name=sfai", "-c", "user.email=sfai@localhost"),
+        *("commit", "--quiet", "-m", "Starting point"),
+        cwd=dest,
+    )

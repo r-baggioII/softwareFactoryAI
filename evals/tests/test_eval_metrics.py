@@ -44,3 +44,28 @@ def test_developer_summary_and_report() -> None:
     text = report("d", {"pipeline": runs})
     assert "| pipeline | 2 | 50% |" in text and "small → medium" in text
     assert s["mean_input_tokens"] == 1
+
+
+def test_qa_eval_counts_caught_bugs_and_false_alarms() -> None:
+    from sfai_evals.qa_eval import QARun, report, summary
+
+    def run(task: str, case: str, verdict: str | None) -> QARun:
+        expected = "fail" if case == "buggy" else "pass"
+        return QARun(
+            task=task, case=case, outcome="reported" if verdict else "no_report",
+            verdict=verdict, correct=verdict == expected, tier="medium", cost_usd=0.0,
+            seconds=10, input_tokens=100, output_tokens=10, added_tests=1, failures=[],
+        )  # fmt: skip
+
+    runs = [
+        run("wb-001", "buggy", "fail"),
+        run("wb-001", "fixed", "pass"),
+        run("wb-002", "buggy", "pass"),  # missed
+        run("wb-002", "fixed", "fail"),  # false alarm
+        run("wb-003", "buggy", None),
+    ]
+    s = summary(runs)
+    assert s["catch_rate"] == 1 / 3
+    assert s["false_alarm_rate"] == 1 / 2
+    assert s["no_verdict_rate"] == 1 / 5
+    assert "| wb-002 | buggy | pass | no |" in report("whiteboard-v1", runs)

@@ -1,7 +1,7 @@
 """One workflow per Work Item: the state machine of spec §9 (ADR 13).
 
 Workflow code is replayed from history, so it only decides: every read, write or call is an
-activity. Until the QA Agent exists (M3 slice 4) the verdict arrives as a signal.
+activity. The QA Agent gives the verdict (ADR 15), or a person when `qa="human"`.
 """
 
 from datetime import timedelta
@@ -20,7 +20,7 @@ with workflow.unsafe.imports_passed_through():
         WorkItemState,
     )
 
-    from sfai_orchestrator.types import DevInput, DevOutcome, Move, Ref, Triage
+    from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
 
 S = WorkItemState
 QUICK_TIMEOUT = timedelta(minutes=2)
@@ -151,15 +151,13 @@ class WorkItemWorkflow:
             except ActivityError as exc:
                 return await self._move(S.escalated, f"the preview failed: {exc.cause or exc}")
             await self._move(S.qa)
-            self.verdict = None
-            await workflow.wait_condition(lambda: bool(self.verdict) or bool(self.cancelled))
-            if stopped := await self._stop_if_cancelled():
-                return stopped
-            assert self.verdict is not None  # noqa: S101  # the condition above
-            if self.verdict.verdict == "fail":
+            report = await self._qa(start)
+            if isinstance(report, str):  # stopped: cancelled, or QA could not judge
+                return report
+            if report.verdict == "fail":
                 if out_of := self._caps(dev, start.max_iterations):
                     return await self._move(S.escalated, f"QA failed and {out_of}")
-                feedback = self.verdict
+                feedback = report
                 continue
 
             await workflow.execute_activity(
@@ -188,6 +186,34 @@ class WorkItemWorkflow:
         await workflow.wait_condition(lambda: self.is_accepted)
         await self._move(S.accepted)
         return await self._move(S.done)
+
+    async def _qa(self, start: WorkflowInput) -> QAReport | str:
+        """The verdict: from the QA Agent, or from a person when the workflow says so."""
+        self.verdict = None
+        if start.qa == "human":
+            await workflow.wait_condition(lambda: bool(self.verdict) or bool(self.cancelled))
+            if stopped := await self._stop_if_cancelled():
+                return stopped
+            assert self.verdict is not None  # noqa: S101  # the condition above
+            return self.verdict
+        assert self.ref is not None  # noqa: S101  # set by run
+        try:
+            done = await workflow.execute_activity(
+                "run_qa",
+                QAInput(ref=self.ref, preview_url=self.preview, timeout_s=start.qa_timeout_s),
+                result_type=QADone,
+                start_to_close_timeout=timedelta(seconds=start.qa_timeout_s + 600),
+                retry_policy=RetryPolicy(maximum_attempts=1),  # a run costs money
+            )
+        except ActivityError as exc:
+            return await self._move(S.failed, f"the QA run failed: {exc.cause or exc}")
+        if stopped := await self._stop_if_cancelled():
+            return stopped
+        if done.report is None:
+            # QA could not judge (no report, timeout, no budget): a person decides.
+            return await self._move(S.escalated, f"QA {done.outcome}: {done.error or ''}"[:500])
+        report: QAReport = done.report
+        return report
 
     @staticmethod
     def _caps(dev: DevOutcome, max_iterations: int) -> str | None:

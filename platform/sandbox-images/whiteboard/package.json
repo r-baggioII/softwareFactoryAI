@@ -1,8 +1,9 @@
 {
   "name": "sfai-whiteboard-deps",
   "private": true,
-  "description": "Test dependencies of the target repo, installed in the sandbox image.",
+  "description": "Test dependencies of the target repo, and the QA Agent's Playwright MCP server, installed in the sandbox image.",
   "devDependencies": {
-    "@playwright/test": "1.66.0"
+    "@playwright/test": "1.66.0",
+    "@playwright/mcp": "0.0.87"
   }
 }

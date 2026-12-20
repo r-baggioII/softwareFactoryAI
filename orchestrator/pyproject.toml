@@ -9,6 +9,7 @@ dependencies = [
   "sfai-api",
   "sfai-developer",
   "sfai-git-proxy",
+  "sfai-qa",
   "sfai-schemas",
   "sqlalchemy>=2.1",
   "temporalio>=1.38",

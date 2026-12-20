@@ -13,6 +13,7 @@ members = [
     "sfai-evals",
     "sfai-git-proxy",
     "sfai-orchestrator",
+    "sfai-qa",
     "sfai-schemas",
     "software-factory-ai",
 ]
@@ -1344,6 +1345,8 @@ source = { editable = "evals" }
 dependencies = [
     { name = "pyyaml" },
     { name = "sfai-developer" },
+    { name = "sfai-orchestrator" },
+    { name = "sfai-qa" },
     { name = "sfai-schemas" },
 ]
 
@@ -1351,6 +1354,8 @@ dependencies = [
 requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sfai-developer", editable = "agents/developer" },
+    { name = "sfai-orchestrator", editable = "orchestrator" },
+    { name = "sfai-qa", editable = "agents/qa" },
     { name = "sfai-schemas", editable = "packages/schemas" },
 ]
 
@@ -1385,6 +1390,7 @@ dependencies = [
     { name = "sfai-api" },
     { name = "sfai-developer" },
     { name = "sfai-git-proxy" },
+    { name = "sfai-qa" },
     { name = "sfai-schemas" },
     { name = "sqlalchemy" },
     { name = "temporalio" },
@@ -1397,9 +1403,29 @@ requires-dist = [
     { name = "sfai-api", editable = "apps/api" },
     { name = "sfai-developer", editable = "agents/developer" },
     { name = "sfai-git-proxy", editable = "platform/git-proxy" },
+    { name = "sfai-qa", editable = "agents/qa" },
     { name = "sfai-schemas", editable = "packages/schemas" },
     { name = "sqlalchemy", specifier = ">=2.1" },
     { name = "temporalio", specifier = ">=1.38" },
+]
+
+[[package]]
+name = "sfai-qa"
+version = "0.1.0"
+source = { editable = "agents/qa" }
+dependencies = [
+    { name = "opentelemetry-api" },
+    { name = "sfai-api" },
+    { name = "sfai-developer" },
+    { name = "sfai-schemas" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "opentelemetry-api", specifier = ">=1.46" },
+    { name = "sfai-api", editable = "apps/api" },
+    { name = "sfai-developer", editable = "agents/developer" },
+    { name = "sfai-schemas", editable = "packages/schemas" },
 ]
 
 [[package]]

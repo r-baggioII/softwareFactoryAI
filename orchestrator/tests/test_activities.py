@@ -8,13 +8,15 @@ from sfai_api import audit
 from sfai_api.db import AgentRunRow, WorkItemRow
 from sfai_orchestrator.activities import Activities
 from sfai_orchestrator.preview import Preview
-from sfai_orchestrator.types import DevInput, Move, Ref
+from sfai_orchestrator.types import DevInput, Move, QAInput, Ref
 from sfai_schemas import (
     Classification,
     Complexity,
     DeveloperResult,
     PreviewConfig,
+    QAOutcome,
     QAReport,
+    QAResult,
     Risk,
     RunOutcome,
     Spec,
@@ -69,6 +71,26 @@ class FakePreviews:
         self.removed.append(workitem_id)
 
 
+class FakeQA:
+    def __init__(self, result: QAResult) -> None:
+        self.result = result
+        self.requests: list[object] = []
+
+    def run(self, req: object) -> QAResult:
+        self.requests.append(req)
+        return self.result
+
+
+QA_FAIL = QAResult(
+    outcome=QAOutcome.reported,
+    report=QAReport(verdict="fail", failures=["AC1 fail: the badge says 0"]),
+    model_tier="medium",
+    tests=TestSummary(passed=4, failed=1, failures=["qa-badge.spec.mjs: badge"]),
+    added_tests=["tests/qa-badge.spec.mjs"],
+    usage=Usage(cost_usd=Decimal("0.5")),
+)
+
+
 class FakeProxy:
     def __init__(self) -> None:
         self.ready: list[tuple[str, str]] = []
@@ -93,8 +115,9 @@ def activities(
 ) -> tuple[Activities, FakeDeveloper]:
     dev = FakeDeveloper(result)
     acts = Activities(
-        sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy(), FakePreviews()
-    )
+        sessions, lambda repo: dev, FakeClassifier(complexity), FakeProxy(), FakePreviews(),
+        FakeQA(QA_FAIL),
+    )  # fmt: skip
     return acts, dev
 
 
@@ -235,3 +258,50 @@ def test_a_repository_without_a_preview_command_has_no_preview(sessions, workite
     acts, _ = activities(sessions)
     assert acts.deploy_preview(Ref(workitem_id=item, tenant_id=tenant)) is None
     assert acts.previews.deployed == []  # type: ignore[attr-defined]
+
+
+def test_run_qa_books_the_run_on_the_triaged_tier_and_records_the_verdict(
+    sessions, workitem
+) -> None:
+    tenant, item = workitem("qa")
+    with sessions() as db:
+        row = db.get_one(WorkItemRow, item)
+        row.iterations = 1
+        row.classification = {"model_tier": "medium"}
+        db.commit()
+    acts, _ = activities(sessions)
+    preview = f"http://sfai-preview-{item.hex}:8080"
+    done = acts.run_qa(QAInput(ref=Ref(workitem_id=item, tenant_id=tenant), preview_url=preview))
+    assert done.outcome == "reported"
+    assert done.report is not None and done.report.verdict == "fail"
+    assert done.budget_left_usd == Decimal("1.5")
+    [request] = acts.qa.requests  # type: ignore[attr-defined]
+    assert (request.tier, request.preview_url, request.iteration) == ("medium", preview, 1)
+    # QA gets the Spec, the branch and the preview: no Developer summary or reasoning.
+    assert not hasattr(request, "summary") and not hasattr(request, "qa_report")
+    with sessions() as db:
+        runs = db.scalars(select(AgentRunRow).where(AgentRunRow.workitem_id == item)).all()
+        assert [(r.agent, r.outcome, r.model_tier) for r in runs] == [("qa", "reported", "medium")]
+        assert db.get_one(WorkItemRow, item).spent_usd == Decimal("0.5")
+        [event] = audit.events_for(db, tenant, f"workitem:{item}")
+        assert (event.action, event.actor_id, event.payload["verdict"]) == (
+            "qa.run_finished", "qa", "fail",
+        )  # fmt: skip
+
+
+def test_run_qa_with_no_budget_does_not_run(sessions, workitem) -> None:
+    tenant, item = workitem("qa")
+    with sessions() as db:
+        db.get_one(WorkItemRow, item).spent_usd = Decimal(2)
+        db.commit()
+    acts, _ = activities(sessions)
+    done = acts.run_qa(QAInput(ref=Ref(workitem_id=item, tenant_id=tenant)))
+    assert (done.outcome, done.report) == ("no_budget", None)
+    assert acts.qa.requests == []  # type: ignore[attr-defined]
+
+
+def test_developer_and_qa_share_one_sandbox_slot(sessions) -> None:
+    acts, _ = activities(sessions)
+    assert acts.sandbox_slots.acquire(blocking=False)
+    assert not acts.sandbox_slots.acquire(blocking=False)  # a second run would wait
+    acts.sandbox_slots.release()

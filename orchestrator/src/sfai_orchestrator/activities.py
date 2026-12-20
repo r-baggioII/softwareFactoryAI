@@ -3,6 +3,7 @@
 Activities run in the worker's thread pool: the database and the Developer are blocking.
 """
 
+import threading
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, Protocol
@@ -14,11 +15,14 @@ from sfai_api.db import Repository, WorkItemRow
 from sfai_api.states import TransitionError, change_state
 from sfai_developer import service
 from sfai_developer.run import RunRequest, work_item_context
+from sfai_qa import service as qa_service
+from sfai_qa.run import QARequest
 from sfai_schemas import (
     Classification,
     Complexity,
     DeveloperResult,
     PreviewConfig,
+    QAResult,
     Spec,
     SpecType,
     WorkItemState,
@@ -29,7 +33,7 @@ from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
 from sfai_orchestrator.preview import Preview, PreviewError
-from sfai_orchestrator.types import DevInput, DevOutcome, Move, Ref, Triage
+from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
 
 tracer = trace.get_tracer("sfai.orchestrator")
 
@@ -47,6 +51,10 @@ class ClassifierLike(Protocol):
 
 class ProxyLike(Protocol):
     def mark_ready(self, repo: str, branch: str) -> str: ...
+
+
+class QALike(Protocol):
+    def run(self, req: QARequest) -> QAResult: ...
 
 
 class PreviewsLike(Protocol):
@@ -76,12 +84,18 @@ class Activities:
         classifier: ClassifierLike,
         proxy: ProxyLike,
         previews: PreviewsLike,
+        qa: QALike,
+        sandboxes: int = 1,
     ) -> None:
         self.sessions = sessions
         self.developer = developer  # by repository: the blocked paths depend on it
         self.classifier = classifier
         self.proxy = proxy
         self.previews = previews
+        self.qa = qa
+        # Developer and QA runs share the machine's sandbox slots (the owner: never both at
+        # once on this laptop), across all workflows of this worker.
+        self.sandbox_slots = threading.BoundedSemaphore(sandboxes)
 
     @activity.defn(name="move")
     def move(self, move: Move) -> str:
@@ -159,7 +173,8 @@ class Activities:
                     error=str(exc),
                 )
             db.commit()
-        result = self.developer(prepared.request.repo).run(prepared.request)
+        with self.sandbox_slots:
+            result = self.developer(prepared.request.repo).run(prepared.request)
         with self.sessions() as db:
             item = service.finish(db, prepared, result)
             db.commit()
@@ -192,6 +207,30 @@ class Activities:
             )
             db.commit()
             return url
+
+    @activity.defn(name="run_qa")
+    def run_qa(self, run: QAInput) -> QADone:
+        """Spec §5 step 12: the QA Agent judges the branch. Not retried: it costs money."""
+        with self.sessions() as db:
+            item = _item(db, run.ref)
+            try:
+                prepared = qa_service.prepare(
+                    db, item, preview_url=run.preview_url, timeout_s=run.timeout_s
+                )
+            except qa_service.NoBudget as exc:
+                return QADone(outcome="no_budget", budget_left_usd=Decimal(0), error=str(exc))
+            db.commit()
+        with self.sandbox_slots:
+            result = self.qa.run(prepared.request)
+        with self.sessions() as db:
+            item = qa_service.finish(db, prepared, result)
+            db.commit()
+            return QADone(
+                outcome=result.outcome.value,
+                report=result.report,
+                budget_left_usd=max(item.budget_usd - item.spent_usd, Decimal(0)),
+                error=result.error,
+            )
 
     @activity.defn(name="deploy_preview")
     def deploy_preview(self, ref: Ref) -> str | None:
@@ -245,6 +284,7 @@ def as_list(acts: Activities) -> list[Callable[..., Any]]:
         acts.move,
         acts.triage,
         acts.run_developer,
+        acts.run_qa,
         acts.mark_pr_ready,
         acts.deploy_preview,
         acts.remove_preview,

@@ -11,7 +11,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator and previews done; QA Agent next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews and QA Agent done; A2A next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -44,6 +44,7 @@ host (`make api`, port 18000), not in Compose, and so does the Orchestrator's wo
 | `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
 | `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
 | `agents/developer` | The Developer Agent: Expander, Classifier, risk rules, OpenCode driver, cascade, tests, push, PR; `service.py` books a run; CLI `sfai-dev-run` for manual runs |
+| `agents/qa` | The QA Agent (ADR 15): own sandbox, tests per criterion, Playwright MCP on the preview, runner-decided verdict |
 | `orchestrator` | One Temporal workflow per Work Item (§9, ADR 13): triage, Developer runs, QA verdict, caps, PR ready; worker and signal CLI `sfai-orchestrator` |
 | `evals` | Dataset `whiteboard-v1` (24 tasks), its validator, the three evals, reports |
 | `scripts` | `bootstrap-env.sh`, model downloads, M0/M1 demos, M1 Specs |
@@ -154,6 +155,9 @@ recall 1.0).
   dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
 - After pulling, rebuild the Git proxy image (`docker compose up -d --build git-proxy`) for
   its mark-ready and archive endpoints.
+- The QA eval has run on 2 of 24 tasks (wb-001, wb-002 with Qwen4: 4 of 4 verdicts right,
+  both bugs caught with the right cause, no false alarm; `evals/reports/qa-whiteboard-v1.md`).
+  That is a smoke test, not yet a measure of the agent.
 - A preview is one container: a target that needs a database or other services for its
   preview needs a Compose project per preview (ADR 14). The real-preview test skips where
   the sandbox image is missing, as in CI.
@@ -178,11 +182,15 @@ recall 1.0).
    `http://<id hex>.preview.localhost:18090` through `preview-proxy`. Per repository:
    `preview_command` (whiteabord: the platform's static server on `web/`). Removed when the
    workflow ends.
-4. **Next: QA Agent.** Decided with the owner: it asks LiteLLM for the same tiers as the
-   Developer (no new models), and it runs after the Developer, never in parallel: one
-   sandbox at a time. Its eval: fail each task's starting tree, pass the reference
-   solution.
-5. A2A servers with Agent Cards.
+4. **QA Agent: done (ADR 15).** Decided with the owner: the same LiteLLM tiers as the
+   Developer (the one triage gave), and never at the same time as a Developer run (one
+   sandbox slot per worker). Its own sandbox joins the preview network; Playwright MCP
+   (in the image, limited to the preview's origin) checks the preview; QA writes tests in
+   new files only, and the runner undoes anything else, runs the suite and decides the
+   verdict. QA's tests are pushed to the branch, and the Developer may not edit them later.
+   No verdict (no report, timeout, no budget) escalates. `make eval-qa` (real models):
+   fail each task's buggy tree, pass its fix.
+5. **Next: A2A** servers with Agent Cards.
 6. MCP servers `workitems`, `code-search`, `docs`. 7. The "done when" demo (real model
    calls: ask first).
 

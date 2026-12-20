@@ -1,8 +1,8 @@
 """`sfai-orchestrator`: the worker, and the signals a factory_dev sends by hand (ADR 13).
 
-Until the QA Agent (M3 slice 4) and the portal (M4) exist, a person gives the QA verdict,
-asks for changes and reports merges here. Every signal names the person in the audit log
-when the workflow acts on it.
+Until the portal (M4) exists, a person asks for changes, reports merges and acceptance
+here, and gives the QA verdict for workflows started with `qa="human"` (ADR 15). The
+workflow records who sent each signal in the audit log when it acts on it.
 """
 
 import argparse
@@ -17,8 +17,10 @@ from sfai_api.telemetry import configure_telemetry
 from sfai_developer.classifier import Classifier
 from sfai_developer.cli import RULES, build_developer
 from sfai_developer.git_proxy import GitProxy
+from sfai_developer.llm_keys import LiteLLM
 from sfai_developer.settings import get_settings as developer_settings
 from sfai_git_proxy.rules import blocked_globs
+from sfai_qa.run import QAAgent
 from sfai_schemas import TASK_QUEUE, HumanAction, QAReport, Signal, workflow_id
 from sqlalchemy.orm import Session
 from temporalio.client import Client
@@ -62,7 +64,10 @@ def build_activities() -> Activities:
         classifier=Classifier(dev.litellm_url, master),
         proxy=proxy,
         previews=previews,
-    )
+        qa=QAAgent(dev, llm=LiteLLM(dev.litellm_url, master), proxy=proxy,
+                   preview_network=s.preview_network),
+        sandboxes=s.max_concurrent_runs,
+    )  # fmt: skip
 
 
 async def run_worker() -> None:

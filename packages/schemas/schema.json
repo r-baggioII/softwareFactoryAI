@@ -567,6 +567,17 @@
       "title": "HumanAction",
       "type": "object"
     },
+    "QAOutcome": {
+      "enum": [
+        "reported",
+        "no_report",
+        "timed_out",
+        "budget_exceeded",
+        "error"
+      ],
+      "title": "QAOutcome",
+      "type": "string"
+    },
     "QAReport": {
       "additionalProperties": false,
       "description": "What QA found. On ``fail`` it goes back to the Developer Agent as data, not orders.",
@@ -617,6 +628,92 @@
         "verdict"
       ],
       "title": "QAReport",
+      "type": "object"
+    },
+    "QAResult": {
+      "additionalProperties": false,
+      "description": "One QA Agent run (spec \u00a77.6): the report, and how it was reached.",
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/QAOutcome"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QAReport"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "model_tier": {
+          "enum": [
+            "small",
+            "medium",
+            "frontier",
+            "classifier"
+          ],
+          "type": "string"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "added_tests": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reverted": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "commits": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage",
+          "default": {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": "0"
+          }
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "outcome",
+        "model_tier"
+      ],
+      "title": "QAResult",
       "type": "object"
     },
     "Risk": {
