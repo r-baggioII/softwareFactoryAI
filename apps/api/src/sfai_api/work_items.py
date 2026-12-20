@@ -13,6 +13,7 @@ from sfai_schemas import (
     WorkflowInput,
     WorkItem,
     WorkItemCreate,
+    WorkItemNote,
     WorkItemState,
     can_move,
 )
@@ -27,7 +28,7 @@ from sfai_api.auth import (
     CurrentPrincipal,
     FactoryDevPrincipal,
 )
-from sfai_api.db import DbSession, Repository, WorkItemRow
+from sfai_api.db import DbSession, Repository, WorkItemNoteRow, WorkItemRow
 from sfai_api.orchestration import OrchestratorDep, OrchestratorUnavailable
 from sfai_api.settings import Settings, get_settings
 from sfai_api.states import change_state
@@ -145,6 +146,23 @@ def get_work_item_audit(
     """The Work Item's audit events, oldest first (spec §7.10)."""
     row = _own_work_item(session, work_item_id, principal.tenant_id)
     return audit.events_for(session, principal.tenant_id, f"workitem:{row.id}")
+
+
+@router.get("/{work_item_id}/notes")
+def get_work_item_notes(
+    work_item_id: UUID, principal: CurrentPrincipal, session: DbSession
+) -> list[WorkItemNote]:
+    """Notes the agents left on the Work Item (ADR 17), oldest first."""
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    notes = session.scalars(
+        select(WorkItemNoteRow)
+        .where(WorkItemNoteRow.tenant_id == principal.tenant_id,
+               WorkItemNoteRow.workitem_id == row.id)
+        .order_by(WorkItemNoteRow.created_at, WorkItemNoteRow.id)
+    )  # fmt: skip
+    return [
+        WorkItemNote(id=n.id, author=n.author, text=n.text, created_at=n.created_at) for n in notes
+    ]
 
 
 async def _call[T](action: Awaitable[T]) -> T:

@@ -27,7 +27,8 @@ It calls Gemini many times: see the quota rules in `CLAUDE.md`.
 
 The Orchestrator does not run it in process: `make developer-agent` serves it as an A2A
 server (`agent_server.py`, skill `develop`, port 18110; ADR 16). `sfai-dev-run` and the
-evals still run it in process.
+evals still run it in process. A booked run gets the MCP servers `workitems`,
+`code-search` and `docs` (ADR 17) with a token for that run.
 
 | Module | Role |
 | --- | --- |

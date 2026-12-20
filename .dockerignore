@@ -1,10 +1,14 @@
-# Images built from the repo root (git proxy, agents) need only sources and the lock.
+# Images built from the repo root (git proxy, MCP servers) need only sources and the lock.
 *
 !pyproject.toml
 !uv.lock
 !packages/schemas/pyproject.toml
 !packages/schemas/src
 !apps/api/pyproject.toml
+!apps/api/src
+!packages/a2a
+!orchestrator/pyproject.toml
+!mcp-servers
 !evals/pyproject.toml
 !platform/git-proxy
 !agents

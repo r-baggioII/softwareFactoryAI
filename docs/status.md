@@ -1,7 +1,7 @@
 # Project status
 
 Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress
-(slices 1–5 of 7 done).
+(slices 1–6 of 7 done).
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -12,7 +12,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews, QA Agent and A2A done; MCP servers next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews, QA Agent, A2A and MCP servers done; the demo next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -27,6 +27,7 @@ they differ from the spec.
 | `git-proxy` | The only holder of the GitHub token | 18081 |
 | `temporal` | The Orchestrator's workflow engine (dev server, SQLite) | 17233, 18233 (UI) |
 | `preview-proxy` | The one way into previews of agent branches (ADR 14) | 18090 |
+| `mcp` | The MCP servers `workitems`, `code-search`, `docs` (ADR 17) | 18083 |
 | `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
 
 Networks: `default`, `sandbox` (Docker name `sfai_sandbox`) and `preview` (`sfai_preview`),
@@ -151,14 +152,18 @@ recall 1.0).
   database role can drop the triggers: anchoring the head hash elsewhere and a separate role
   come with M5 (ADR 12). The events `sfai-dev-run` writes have no automated test (it needs
   the database and a Developer run); the audit functions themselves are tested.
+- The MCP servers search the latest commit the Expander indexed for the tenant; a
+  repository no run has indexed has no code search yet. Tool descriptions are not pinned by
+  hash and the Voice Agent is not in the tool table: both wait for agentgateway and M4.
 - A2A tasks live in the agent servers' memory: restarting one ends its runs in progress as
   errors. Agents cannot ask the client a question yet (`input-required`, spec §5 step 9),
   and tasks cannot be cancelled (ADR 16).
 - The Orchestrator cannot interrupt a Developer run in progress (a cancel waits for it), and
   its human waits have no timers or reminders yet (spec §7.4). The workflow is tested on the
   dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
-- After pulling, rebuild the Git proxy image (`docker compose up -d --build git-proxy`) for
-  its mark-ready and archive endpoints.
+- After pulling, rebuild the images (`docker compose up -d --build git-proxy mcp`): the
+  Git proxy has mark-ready, archive and file endpoints, and `mcp` is new. Run
+  `scripts/bootstrap-env.sh` for `SFAI_A2A_TOKEN` and `SFAI_MCP_TOKEN_SECRET`.
 - The QA eval has run on 2 of 24 tasks (wb-001, wb-002 with Qwen4: 4 of 4 verdicts right,
   both bugs caught with the right cause, no false alarm; `evals/reports/qa-whiteboard-v1.md`).
   That is a smoke test, not yet a measure of the agent.
@@ -202,8 +207,15 @@ recall 1.0).
    poll, W3C trace context in the message. The client refuses an agent whose card or
    schemas differ from its own. Auth is one token (`SFAI_A2A_TOKEN`) until agentgateway
    (M5).
-6. **Next: MCP servers** `workitems`, `code-search`, `docs`.
-7. The "done when" demo (real model calls: ask first).
+6. **MCP servers: done (ADR 17).** `workitems`, `code-search` and `docs` in one Compose
+   service (`mcp`), on the sandbox network. Each agent run gets a token signed by the
+   runner; it names the run, Work Item, tenant, repository and agent, and stops working
+   when the run is recorded finished. Each agent sees only its tools (`MCP_TOOLS`: QA gets
+   no `docs` and no related Work Items), every call is audited (`mcp.call`) and traced.
+   Code search uses the Expander's index; `read_file` reads through a new Git proxy
+   endpoint; agents' notes are at `GET /workitems/{id}/notes`. Checked live: OpenCode in a
+   sandbox connects to all three.
+7. **Next: the "done when" demo** (real model calls: ask first).
 
 ## How to work here
 

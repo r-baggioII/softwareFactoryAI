@@ -71,7 +71,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src
+	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src mcp-servers/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

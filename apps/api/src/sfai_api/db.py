@@ -117,6 +117,23 @@ class AgentRunRow(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class WorkItemNoteRow(Base):
+    """A note an agent left through MCP `workitems.append_note` (ADR 17). Append only."""
+
+    __tablename__ = "work_item_notes"
+    __table_args__ = (
+        Index("ix_work_item_notes_tenant_workitem", "tenant_id", "workitem_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id"))
+    workitem_id: Mapped[UUID] = mapped_column(ForeignKey("work_items.id"))
+    run_id: Mapped[UUID | None] = mapped_column(ForeignKey("agent_runs.id"))
+    author: Mapped[str] = mapped_column(String(64))
+    text: Mapped[str] = mapped_column(String(4000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class AuditEventRow(Base):
     """One link of a tenant's hash chain (ADR 12). Append only: triggers refuse changes."""
 

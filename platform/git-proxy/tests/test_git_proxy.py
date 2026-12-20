@@ -292,3 +292,41 @@ def test_archive_is_for_agent_branches_and_admins_only(proxy) -> None:
         headers={"Authorization": "Bearer x"},
     )
     assert denied.status_code == 401
+
+
+def test_file_reads_one_file_of_any_branch(proxy, tmp_path: Path) -> None:
+    client, _ = proxy
+    main = client.get("/file", params={"repo": REPO, "branch": "main", "path": ".github/ci.yml"})
+    assert main.status_code == 200, main.text
+    assert main.content == b"on: push\n"
+    repo, run = _clone(client, tmp_path)
+    _commit(repo, "web/app.js", "export const x = 1;\n")
+    git("push", "-q", "origin", f"HEAD:refs/heads/{run['branch']}", cwd=repo)
+    mine = client.get("/file", params={"repo": REPO, "branch": run["branch"], "path": "web/app.js"})
+    assert mine.content == b"export const x = 1;\n"
+    assert mine.headers["x-commit"] == git("rev-parse", "HEAD", cwd=repo).strip()
+    for path in ["web/nope.js", ".github"]:  # missing, or a directory
+        response = client.get("/file", params={"repo": REPO, "branch": "main", "path": path})
+        assert response.status_code == 404, path
+
+
+@pytest.mark.parametrize(
+    ("branch", "path"),
+    [
+        ("main", "../etc/passwd"), ("main", "web/../../x"), ("main", "/etc/passwd"),
+        ("main", "-p"), ("main..ai", "x"), ("HEAD~1", "x"), ("-main", "x"), ("main", ""),
+    ],
+)  # fmt: skip
+def test_file_refuses_odd_paths_and_refs(proxy, branch: str, path: str) -> None:
+    client, _ = proxy
+    response = client.get("/file", params={"repo": REPO, "branch": branch, "path": path})
+    assert response.status_code == 422
+
+
+def test_file_is_for_admins_only(proxy) -> None:
+    client, _ = proxy
+    response = client.get(
+        "/file", params={"repo": REPO, "branch": "main", "path": "README.md"},
+        headers={"Authorization": "Bearer x"},
+    )  # fmt: skip
+    assert response.status_code == 401

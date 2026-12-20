@@ -1023,6 +1023,35 @@
       "title": "WorkItemCreate",
       "type": "object"
     },
+    "WorkItemNote": {
+      "additionalProperties": false,
+      "description": "A note an agent left on a Work Item for the people who follow it.",
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "author",
+        "text",
+        "created_at"
+      ],
+      "title": "WorkItemNote",
+      "type": "object"
+    },
     "WorkItemState": {
       "enum": [
         "draft",

@@ -63,6 +63,7 @@ def prepare(
         iteration=item.iterations,
         preview_url=preview_url,
         timeout_s=timeout_s,
+        run_id=row.id,
     )
     return PreparedQA(request, row.id)
 

@@ -37,8 +37,11 @@ from sfai_developer.run import (
     _git_auth_env,
     _prepare_local_script,
     _prepare_script,
+    mcp_servers,
+    mcp_token,
     opencode_config,
     traceparent,
+    uses_mcp,
     work_item_context,
 )
 from sfai_developer.sandbox import ExecResult, Sandbox, SandboxError
@@ -71,6 +74,8 @@ class QARequest:
     timeout_s: int = 20 * 60
     # Evals: judge this local git repository; nothing is pushed.
     local_repo: Path | None = None
+    # The `agent_runs` row the caller booked: the run's MCP token names it (ADR 17).
+    run_id: UUID | None = None
 
 
 class SandboxLike(Protocol):
@@ -236,12 +241,16 @@ class QAAgent:
                 }
                 if proxy_run is not None:
                     env |= _git_auth_env(proxy_run.token)
+                if uses_mcp(self.settings, req):
+                    env["SFAI_MCP_TOKEN"] = mcp_token(self.settings, req, "qa", req.timeout_s + 900)
                 sandbox.start(env, run_dir)
                 if req.preview_url:
                     sandbox.connect(self.preview_network)
                 with tracer.start_as_current_span("opencode.session") as oc_span:
                     parent = traceparent(oc_span)
                 config = qa_config(self.settings, req.tier, parent, req.preview_url)
+                if uses_mcp(self.settings, req):
+                    config.setdefault("mcp", {}).update(mcp_servers(self.settings, "qa"))
                 (run_dir / "opencode.json").write_text(json.dumps(config, indent=2))
                 if proxy_run is not None:
                     script = _prepare_script(proxy_run.clone_url, branch, req.tests.report)
@@ -262,6 +271,7 @@ class QAAgent:
                     test_command=req.tests.command,
                     test_paths=req.tests.paths,
                     preview_url=req.preview_url,
+                    tools=uses_mcp(self.settings, req),
                 )
                 span.set_attribute("langfuse.observation.input", prompt)
                 session = agent.create_session(f"QA: {req.spec.title}")

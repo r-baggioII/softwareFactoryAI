@@ -193,6 +193,41 @@ services:
       timeout: 5s
       retries: 10
 
+  # The platform's MCP servers (spec §7.7, ADR 17): workitems, code-search, docs. Sandboxes
+  # reach them on the sandbox network with a per-run token; they hold the credentials.
+  mcp:
+    build:
+      context: .
+      dockerfile: mcp-servers/Dockerfile
+    image: sfai/mcp:dev
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      git-proxy: {condition: service_healthy}
+    environment:
+      SFAI_DATABASE_URL: postgresql+psycopg://sfai:sfai@postgres:5432/sfai
+      SFAI_MCP_TOKEN_SECRET: ${SFAI_MCP_TOKEN_SECRET:?run make bootstrap}
+      SFAI_LITELLM_URL: http://litellm:4000
+      SFAI_LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?run make bootstrap}
+      SFAI_GIT_PROXY_URL: http://git-proxy:8080
+      SFAI_GIT_PROXY_ADMIN_TOKEN: ${SFAI_GIT_PROXY_ADMIN_TOKEN:?run make bootstrap}
+      SFAI_LANGFUSE_HOST: http://langfuse-web:3000
+      SFAI_LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      SFAI_LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+    ports: ["127.0.0.1:18083:8080"]
+    networks: [default, sandbox]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/healthz')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   # The Orchestrator's workflow engine (spec §7.4, ADR 13): Temporal's single-binary dev
   # server, its history in SQLite on a volume. Workers and the API run on the host.
   temporal:

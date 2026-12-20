@@ -347,3 +347,15 @@ export interface WorkItemCreate {
   repo: string;
   spec: Spec;
 }
+/**
+ * A note an agent left on a Work Item for the people who follow it.
+ *
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "WorkItemNote".
+ */
+export interface WorkItemNote {
+  id: string;
+  author: string;
+  text: string;
+  created_at: string;
+}

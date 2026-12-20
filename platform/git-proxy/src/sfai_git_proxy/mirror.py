@@ -93,6 +93,31 @@ def archive(path: Path, sha: str) -> bytes:
     return result.stdout
 
 
+class FileTooLarge(GitError):
+    pass
+
+
+def read_blob(path: Path, sha: str, file: str, limit: int) -> bytes | None:
+    """One file at a commit, or None if the commit has no such file (MCP read_file, ADR 17)."""
+    spec = f"{sha}:{file}"
+    kind = subprocess.run(  # noqa: S603  # fixed arguments, no shell
+        ["git", "cat-file", "-t", spec],  # noqa: S607
+        cwd=path, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    if kind.returncode or kind.stdout.strip() != "blob":
+        return None
+    size = int(git("cat-file", "-s", spec, cwd=path).strip())
+    if size > limit:
+        raise FileTooLarge(f"{file} has {size} bytes; the limit is {limit}")
+    result = subprocess.run(  # noqa: S603  # fixed arguments, no shell
+        ["git", "cat-file", "blob", spec],  # noqa: S607
+        cwd=path, capture_output=True, check=False,
+    )  # fmt: skip
+    if result.returncode:
+        raise GitError(result.stderr.decode(errors="replace").strip() or "git cat-file failed")
+    return result.stdout
+
+
 def push_upstream(settings: Settings, repo: str, ref: str) -> None:
     git(
         *("push", "--quiet", "upstream", f"+{ref}:{ref}"),

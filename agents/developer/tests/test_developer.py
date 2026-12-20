@@ -68,12 +68,15 @@ class FakeSandbox:
         self.changes = changes
         self.restored = ""  # what the test-restore step reports
         self.reports = reports or []  # one per test run (None: no report); then REPORT
+        self.config: dict[str, object] = {}  # OpenCode's config, as written for the run
 
     def start(self, env: dict[str, str], run_dir: Path) -> None:
         self.env, self.run_dir = env, run_dir
 
     def exec(self, script: str, *, timeout: float = 0, check: bool = True) -> ExecResult:
         self.scripts.append(script)
+        if not self.config and self.run_dir and (self.run_dir / "opencode.json").exists():
+            self.config = json.loads((self.run_dir / "opencode.json").read_text())
         if "--diff-filter=MDT" in script:
             return ExecResult(0, self.restored, "")
         if script == "git rev-parse HEAD":
@@ -161,10 +164,12 @@ class Gateways:
         return httpx.Response(200, json={})
 
 
-def developer(sandbox: FakeSandbox, agent: FakeOpenCode, gw: Gateways) -> Developer:
+def developer(
+    sandbox: FakeSandbox, agent: FakeOpenCode, gw: Gateways, conf: Settings | None = None
+) -> Developer:
     transport = httpx.MockTransport(gw.handler)
     return Developer(
-        settings(),
+        conf or settings(),
         llm=LiteLLM("http://llm", "m", transport),
         proxy=GitProxy("http://proxy", "g", transport),
         blocked=[".github/**", "web/js/config.js"],
@@ -520,3 +525,41 @@ def test_changed_existing_tests_are_restored_and_reported() -> None:
     assert "Do not change or delete existing test files" in agent.prompts[0]
     body = next(b for b in gw.bodies if "title" in b)
     assert "Existing tests restored" in str(body["body"])
+
+
+MCP_SECRET = "runner-and-mcp-share-this-secret-0000"
+
+
+def test_a_booked_run_gets_its_mcp_servers_and_token() -> None:
+    from sfai_api.run_tokens import verify
+
+    sandbox, agent, gw = FakeSandbox(), FakeOpenCode(), Gateways()
+    conf = Settings(litellm_master_key="m" * 20, git_proxy_admin_token="g" * 40,
+                    mcp_token_secret=MCP_SECRET)  # fmt: skip
+    req = request(run_id=uuid4())
+    developer(sandbox, agent, gw, conf).run(req)
+    claims = verify(sandbox.env["SFAI_MCP_TOKEN"], MCP_SECRET)
+    assert (claims.run_id, claims.workitem_id, claims.tenant_id, claims.repo, claims.agent) == (
+        req.run_id,
+        req.workitem_id,
+        req.tenant_id,
+        req.repo,
+        "developer",
+    )
+    servers = sandbox.config["mcp"]
+    assert isinstance(servers, dict) and sorted(servers) == ["code-search", "docs", "workitems"]
+    assert servers["docs"]["url"] == "http://mcp:8080/docs/mcp"
+    assert servers["docs"]["headers"] == {"Authorization": "Bearer {env:SFAI_MCP_TOKEN}"}
+    assert MCP_SECRET not in json.dumps(sandbox.config) + json.dumps(sandbox.env)
+    assert "`code-search`" in agent.prompts[0]
+
+
+@pytest.mark.parametrize("case", ["no_secret", "no_run_id"])
+def test_runs_without_a_secret_or_a_booking_get_no_mcp(case: str) -> None:
+    sandbox, agent, gw = FakeSandbox(), FakeOpenCode(), Gateways()
+    secret = None if case == "no_secret" else MCP_SECRET
+    conf = Settings(litellm_master_key="m" * 20, git_proxy_admin_token="g" * 40,
+                    mcp_token_secret=secret)  # fmt: skip
+    developer(sandbox, agent, gw, conf).run(request(run_id=uuid4() if secret is None else None))
+    assert "SFAI_MCP_TOKEN" not in sandbox.env and "mcp" not in sandbox.config
+    assert "`code-search`" not in agent.prompts[0]

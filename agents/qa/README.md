@@ -21,6 +21,8 @@ and the preview's URL, never the Developer's reasoning.
 | `service.py` | Booking a run and recording it (used by the Orchestrator) |
 | `agent_server.py` | The A2A server (`make qa-agent`, skill `judge`, port 18111; ADR 16) |
 
+A booked run also gets the MCP servers `workitems` and `code-search` (ADR 17).
+
 The Orchestrator calls it over A2A after the Developer, never at the same time; the eval
 runs it in process. Tests use fakes:
 `make test`. The eval (`make eval-qa`) calls real models: ask first.

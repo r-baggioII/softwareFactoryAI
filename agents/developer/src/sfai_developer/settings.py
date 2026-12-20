@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     run_timeout_s: int = 30 * 60
     test_timeout_s: int = 10 * 60
     langfuse_public_url: str = "http://localhost:13000/project/sfai"
+    # The MCP servers (ADR 17), as seen from inside a sandbox, and the secret that signs a
+    # run's token for them. Without the secret, runs get no MCP servers.
+    sandbox_mcp_url: str = "http://mcp:8080"
+    mcp_token_secret: SecretStr | None = None
 
 
 @lru_cache

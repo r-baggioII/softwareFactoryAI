@@ -20,6 +20,7 @@ from sfai_schemas import (
     TestConfig,
     WorkItem,
     WorkItemCreate,
+    WorkItemNote,
 )
 
 EXPORTED: tuple[type[BaseModel], ...] = (
@@ -35,6 +36,7 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     QAReport,
     QAResult,
     HumanAction,
+    WorkItemNote,
 )
 
 

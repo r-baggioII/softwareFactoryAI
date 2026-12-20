@@ -52,3 +52,11 @@ class GitProxy:
         response = self._http.get("/archive", params={"repo": repo, "branch": branch})
         response.raise_for_status()
         return response.content, response.headers["x-commit"]
+
+    def read_file(self, repo: str, branch: str, path: str) -> bytes | None:
+        """One file of a branch (at most 1 MB), or None if it has no such file or branch."""
+        response = self._http.get("/file", params={"repo": repo, "branch": branch, "path": path})
+        if response.status_code == 404:
+            return None
+        response.raise_for_status()
+        return response.content

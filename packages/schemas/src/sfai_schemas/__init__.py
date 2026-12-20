@@ -11,6 +11,7 @@ from sfai_schemas.agent_run import (
 from sfai_schemas.audit import AuditEvent
 from sfai_schemas.classification import Classification, Complexity, ModelTier, Risk
 from sfai_schemas.context import ContextFile, ContextPack, ContextSnippet
+from sfai_schemas.mcp import MCP_TOOLS, McpAgent, McpServer, RunClaims, WorkItemNote, allowed
 from sfai_schemas.orchestration import (
     TASK_QUEUE,
     TRANSITIONS,
@@ -27,6 +28,7 @@ from sfai_schemas.spec import AcceptanceCriterion, Spec, SpecType
 from sfai_schemas.work_item import WorkItem, WorkItemCreate, WorkItemState
 
 __all__ = [
+    "MCP_TOOLS",
     "TASK_QUEUE",
     "TRANSITIONS",
     "WORKFLOW",
@@ -43,12 +45,15 @@ __all__ = [
     "CriterionResult",
     "DeveloperResult",
     "HumanAction",
+    "McpAgent",
+    "McpServer",
     "ModelTier",
     "PreviewConfig",
     "QAOutcome",
     "QAReport",
     "QAResult",
     "Risk",
+    "RunClaims",
     "RunOutcome",
     "RunTier",
     "Signal",
@@ -59,8 +64,10 @@ __all__ = [
     "Usage",
     "WorkItem",
     "WorkItemCreate",
+    "WorkItemNote",
     "WorkItemState",
     "WorkflowInput",
+    "allowed",
     "can_move",
     "workflow_id",
 ]

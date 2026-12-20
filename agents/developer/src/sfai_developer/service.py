@@ -82,6 +82,7 @@ def prepare(
         classify=not baseline,
         cascade=not baseline,
         qa_report=qa_report,
+        run_id=run_row.id,
     )
     return PreparedRun(request, run_row.id)
 

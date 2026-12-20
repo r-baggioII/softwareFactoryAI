@@ -24,12 +24,16 @@ from uuid import UUID
 
 from opentelemetry import trace
 from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
+from sfai_api.run_tokens import mint
 from sfai_schemas import (
+    MCP_TOOLS,
     Attempt,
     Classification,
     ContextPack,
     DeveloperResult,
+    McpAgent,
     QAReport,
+    RunClaims,
     RunOutcome,
     RunTier,
     Spec,
@@ -86,6 +90,8 @@ class RunRequest:
     local_repo: Path | None = None
     # A later iteration: what QA (or a reviewer) found wrong with the previous one.
     qa_report: QAReport | None = None
+    # The `agent_runs` row the caller booked: the run's MCP token names it (ADR 17).
+    run_id: UUID | None = None
 
 
 @dataclass
@@ -165,6 +171,47 @@ def opencode_config(settings: Settings, tiers: list[RunTier], parent: str) -> di
             "question": "deny",
         },
     }
+
+
+class RunIds(Protocol):
+    @property
+    def workitem_id(self) -> UUID: ...
+    @property
+    def tenant_id(self) -> UUID: ...
+    @property
+    def repo(self) -> str: ...
+    @property
+    def run_id(self) -> UUID | None: ...
+    @property
+    def local_repo(self) -> Path | None: ...
+
+
+def uses_mcp(settings: Settings, req: RunIds) -> bool:
+    """A booked run on a real Work Item gets the MCP servers; evals and unbooked runs do not."""
+    return bool(settings.mcp_token_secret and req.run_id is not None and req.local_repo is None)
+
+
+def mcp_servers(settings: Settings, agent: McpAgent) -> dict[str, Any]:
+    """OpenCode's remote MCP servers for this agent (spec §7.7); the token is in the env."""
+    base = settings.sandbox_mcp_url.rstrip("/")
+    return {
+        name: {
+            "type": "remote",
+            "url": f"{base}/{name}/mcp",
+            "headers": {"Authorization": "Bearer {env:SFAI_MCP_TOKEN}"},
+            "enabled": True,
+        }
+        for name in MCP_TOOLS[agent]
+    }
+
+
+def mcp_token(settings: Settings, req: RunIds, agent: McpAgent, ttl_s: int) -> str:
+    """Signed here, on the platform side; the sandbox only carries it (ADR 17)."""
+    if settings.mcp_token_secret is None or req.run_id is None:
+        raise ValueError("an MCP token needs the secret and a booked run")
+    claims = RunClaims(run_id=req.run_id, workitem_id=req.workitem_id,
+                       tenant_id=req.tenant_id, repo=req.repo, agent=agent)  # fmt: skip
+    return mint(claims, settings.mcp_token_secret.get_secret_value(), ttl_s)
 
 
 def _basic(token: str) -> str:
@@ -398,12 +445,16 @@ class Developer:
                 }
                 if proxy_run is not None:
                     env |= _git_auth_env(proxy_run.token)
+                minutes = len(plan.tiers) * self.settings.run_timeout_s // 60 + 30
+                if uses_mcp(self.settings, req):
+                    env["SFAI_MCP_TOKEN"] = mcp_token(self.settings, req, "developer", minutes * 60)
                 sandbox.start(env, run_dir)
                 with tracer.start_as_current_span("opencode.session") as oc_span:
                     parent = traceparent(oc_span)
-                (run_dir / "opencode.json").write_text(
-                    json.dumps(opencode_config(self.settings, plan.tiers, parent), indent=2)
-                )
+                config = opencode_config(self.settings, plan.tiers, parent)
+                if uses_mcp(self.settings, req):
+                    config["mcp"] = mcp_servers(self.settings, "developer")
+                (run_dir / "opencode.json").write_text(json.dumps(config, indent=2))
                 if proxy_run is not None:
                     sandbox.exec(
                         _prepare_script(proxy_run.clone_url, branch, req.tests.report),
@@ -503,6 +554,7 @@ class Developer:
                 pack=plan.pack,
                 previous_failures=feedback,
                 qa_report=req.qa_report,
+                tools=uses_mcp(self.settings, req),
             )
             span.set_attribute("langfuse.observation.input", prompt)
             agent.prompt(session, prompt, provider=PROVIDER, model=tier)

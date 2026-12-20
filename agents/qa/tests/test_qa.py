@@ -4,7 +4,8 @@ import json
 import subprocess
 from decimal import Decimal
 from pathlib import Path
-from uuid import uuid4
+from typing import Any
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -149,15 +150,19 @@ class FakeSandbox:
         self.networks: list[str] = []
         self.env: dict[str, str] = {}
         self.removed = False
+        self.run_dir: Path | None = None
+        self.config: dict[str, Any] = {}
 
     def start(self, env: dict[str, str], run_dir: Path) -> None:
-        self.env = env
+        self.env, self.run_dir = env, run_dir
 
     def connect(self, network: str) -> None:
         self.networks.append(network)
 
     def exec(self, script: str, *, timeout: float = 0, check: bool = True) -> ExecResult:
         self.scripts.append(script)
+        if not self.config and self.run_dir and (self.run_dir / "opencode.json").exists():
+            self.config = json.loads((self.run_dir / "opencode.json").read_text())
         if script == "git rev-parse HEAD":
             return ExecResult(0, "start1\n", "")
         if script.startswith("git status --porcelain"):
@@ -228,9 +233,15 @@ JUNIT = """<testsuite name="s"><testcase classname="app.spec.mjs" name="a"/>
 <testcase classname="qa.spec.mjs" name="counts elements"/></testsuite>"""
 
 
-def run_qa(sandbox: FakeSandbox, agent: FakeOpenCode, preview: str | None = PREVIEW):
+def run_qa(
+    sandbox: FakeSandbox,
+    agent: FakeOpenCode,
+    preview: str | None = PREVIEW,
+    settings: Settings | None = None,
+    run_id: UUID | None = None,
+):
     transport, calls = gateways()
-    settings = Settings(litellm_master_key="m" * 20, git_proxy_admin_token="g" * 40)
+    settings = settings or Settings(litellm_master_key="m" * 20, git_proxy_admin_token="g" * 40)
     qa = QAAgent(
         settings,
         llm=LiteLLM("http://llm", "m", transport),
@@ -242,7 +253,7 @@ def run_qa(sandbox: FakeSandbox, agent: FakeOpenCode, preview: str | None = PREV
         workitem_id=uuid4(), tenant_id=uuid4(), repo="a/b", base_branch="main",
         tests=TestConfig(command="npm test", report="out/junit.xml", paths=["tests"]),
         spec=SPEC, tier="small", budget_usd=Decimal(1), trace_id="ab" * 16,
-        preview_url=preview,
+        preview_url=preview, run_id=run_id,
     )  # fmt: skip
     return qa.run(request), calls
 
@@ -299,3 +310,19 @@ def test_no_preview_means_no_preview_network_and_no_browser() -> None:
     result, _ = run_qa(sandbox, agent, preview=None)
     assert sandbox.networks == []
     assert result.report is not None and result.report.verdict == "fail"
+
+
+def test_a_booked_qa_run_gets_workitems_and_code_search_but_not_docs() -> None:
+    from sfai_api.run_tokens import verify
+
+    secret = "runner-and-mcp-share-this-secret-0000"
+    conf = Settings(litellm_master_key="m" * 20, git_proxy_admin_token="g" * 40,
+                    mcp_token_secret=secret)  # fmt: skip
+    sandbox = FakeSandbox(JUNIT)
+    agent = FakeOpenCode(said(("AC1", "pass"), ("AC2", "pass")))
+    run_id = uuid4()
+    run_qa(sandbox, agent, settings=conf, run_id=run_id)
+    claims = verify(sandbox.env["SFAI_MCP_TOKEN"], secret)
+    assert (claims.agent, claims.run_id) == ("qa", run_id)
+    assert sorted(sandbox.config["mcp"]) == ["code-search", "playwright", "workitems"]
+    assert "`code-search`" in agent.prompts[0]

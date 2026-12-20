@@ -14,15 +14,17 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 
 from sfai_git_proxy.github import GitHub
 from sfai_git_proxy.mirror import (
+    FileTooLarge,
     GitError,
     archive,
     ensure_mirror,
     mirror_path,
     push_upstream,
+    read_blob,
     ref_sha,
     set_head,
 )
@@ -58,6 +60,29 @@ class RunCreate(BaseModel):
 
 # Only agent branches: a human's branch is not the Orchestrator's to touch.
 AgentBranch = Annotated[str, StringConstraints(pattern=r"^ai/[0-9a-f-]{36}$")]
+
+
+def _branch(value: str) -> str:
+    """Any branch, for reads: no `..`, no leading `-` or `/`, no ref syntax (`~^:@{`)."""
+    if ".." in value or value.startswith(("-", "/")):
+        raise ValueError("not a branch name")
+    return value
+
+
+def _tree_path(value: str) -> str:
+    """A path inside the tree: relative, no `..` segment, no leading `-`."""
+    if value.startswith(("-", "/")) or ".." in value.split("/"):
+        raise ValueError("not a path inside the repository")
+    return value
+
+
+Branch = Annotated[
+    str, StringConstraints(pattern=r"^[\w./-]+$", max_length=200), AfterValidator(_branch)
+]
+TreePath = Annotated[
+    str, StringConstraints(pattern=r"^[\w .@+/-]+$", max_length=500), AfterValidator(_tree_path)
+]
+MAX_FILE_BYTES = 1_000_000
 
 
 class ReadyBody(BaseModel):
@@ -181,6 +206,28 @@ def create_app(settings: Settings | None = None, github: GitHub | None = None) -
             raise HTTPException(404, f"{repo} has no branch {branch}")
         content = await run_in_threadpool(archive, path, sha)
         return Response(content, media_type="application/x-tar", headers={"X-Commit": sha})
+
+    @app.get("/file", dependencies=[Depends(require_admin)])
+    async def read_file(repo: Repo, branch: Branch, path: TreePath) -> Response:
+        """One file of a branch, for the MCP servers (ADR 17). Read only, from the mirror."""
+        s = conf()
+        mirror = mirror_path(s, repo)
+        sha = ref_sha(mirror, f"refs/heads/{branch}") if (mirror / "HEAD").exists() else None
+        if sha is None:
+            try:
+                mirror = await run_in_threadpool(ensure_mirror, s, repo)
+            except GitError as exc:
+                raise HTTPException(502, f"could not fetch {repo}: {exc}") from exc
+            sha = ref_sha(mirror, f"refs/heads/{branch}")
+        if sha is None:
+            raise HTTPException(404, f"{repo} has no branch {branch}")
+        try:
+            content = await run_in_threadpool(read_blob, mirror, sha, path, MAX_FILE_BYTES)
+        except FileTooLarge as exc:
+            raise HTTPException(413, str(exc)) from exc
+        if content is None:
+            raise HTTPException(404, f"{branch} has no file {path}")
+        return Response(content, media_type="application/octet-stream", headers={"X-Commit": sha})
 
     @app.post("/pull-requests/ready", dependencies=[Depends(require_admin)])
     async def mark_ready(body: ReadyBody) -> PullRequestOut:
