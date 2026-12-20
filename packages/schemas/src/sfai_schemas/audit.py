@@ -1,4 +1,4 @@
-"""Audit events. Hash chaining and the append-only table arrive in M3."""
+"""Audit events: one hash chain per tenant in an append-only table (spec §7.10, ADR 12)."""
 
 from typing import Any, Literal
 from uuid import UUID

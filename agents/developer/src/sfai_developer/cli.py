@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from uuid import UUID
 
+from sfai_api import audit
 from sfai_api.db import AgentRunRow, Repository, WorkItemRow, get_engine
 from sfai_api.settings import get_settings as api_settings
 from sfai_api.telemetry import configure_telemetry
@@ -31,6 +32,22 @@ from sfai_developer.settings import get_settings
 
 CLOSED = {WorkItemState.merged, WorkItemState.accepted, WorkItemState.done, WorkItemState.cancelled}
 RULES = Path(__file__).parents[4] / "platform/git-proxy/rules.yaml"
+
+
+def _change_state(db: Session, item: WorkItemRow, new: WorkItemState) -> None:
+    """Move the Work Item and record it. The Orchestrator takes this over in M3 (ADR 12)."""
+    old = item.state
+    item.state = new.value
+    audit.record(
+        db,
+        tenant_id=item.tenant_id,
+        actor_type="system",
+        actor_id="sfai-dev-run",
+        action="workitem.state_changed",
+        target=f"workitem:{item.id}",
+        trace_id=item.trace_id,
+        payload={"from": old, "to": new.value},
+    )
 
 
 def next_state(result: DeveloperResult) -> WorkItemState:
@@ -89,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
         if budget <= 0:
             sys.exit("the Work Item's budget is spent")
         item.iterations += 1
-        item.state = WorkItemState.developing.value
+        _change_state(db, item, WorkItemState.developing)
         run_row = AgentRunRow(
             tenant_id=item.tenant_id,
             workitem_id=item.id,
@@ -133,7 +150,36 @@ def main(argv: list[str] | None = None) -> None:
             item.branch = result.branch
         if result.pr_url:
             item.pr_url = result.pr_url
-        item.state = next_state(result).value
+        audit.record(
+            db,
+            tenant_id=item.tenant_id,
+            actor_type="agent",
+            actor_id="developer",
+            action="developer.run_finished",
+            target=f"workitem:{item.id}",
+            trace_id=item.trace_id,
+            payload={
+                "run_id": str(row.id),
+                "iteration": row.iteration,
+                "outcome": result.outcome.value,
+                "model_tier": result.model_tier,
+                "tests": result.tests.model_dump() if result.tests else None,
+                "restored_tests": sorted({p for a in result.attempts for p in a.restored_tests}),
+                "cost_usd": str(result.usage.cost_usd),
+            },
+        )
+        if result.pr_url:
+            audit.record(
+                db,
+                tenant_id=item.tenant_id,
+                actor_type="agent",
+                actor_id="developer",
+                action="pr.opened",
+                target=f"workitem:{item.id}",
+                trace_id=item.trace_id,
+                payload={"pr_url": result.pr_url, "branch": result.branch, "draft": True},
+            )
+        _change_state(db, item, next_state(result))
         db.commit()
     provider.shutdown()
     print(json.dumps(result.model_dump(mode="json", exclude={"summary"}), indent=2))

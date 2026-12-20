@@ -1,8 +1,8 @@
 # Project status
 
-Last updated 2026-12-20: M2 done, plus the per-repository test config (ADR 11). Read this
-with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where they differ
-from the spec.
+Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress.
+Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
+they differ from the spec.
 
 ## Where the project is
 
@@ -11,7 +11,7 @@ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | Not started: next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): 1. audit log done; 2. Orchestrator next |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -35,7 +35,7 @@ host (`make api`, port 18000), not in Compose.
 | Path | What it is |
 | --- | --- |
 | `packages/schemas` | Pydantic contracts (Spec, WorkItem, Classification, ContextPack, DeveloperResult, AgentRun, AuditEvent, TestConfig); TS types are generated (`make schemas`) |
-| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0005 |
+| `apps/api` | FastAPI: Work Items per tenant, dev JWTs until Keycloak (ADR 2), OTel, Alembic migrations 0001–0006, hash-chained audit log (`audit.py`, ADR 12) |
 | `platform/git-proxy` | Git smart HTTP over bare mirrors; pre-receive hook allows only `ai/<id>` and no blocked paths (`rules.yaml`); opens draft PRs; cannot merge |
 | `platform/litellm` | `config.yaml` (tiers, ADR 10), `ci.yaml` (local models only, for the CI evals) |
 | `platform/sandbox-images/whiteboard` | Playwright image + OpenCode + the target's test deps; user 1001 |
@@ -64,7 +64,8 @@ host (`make api`, port 18000), not in Compose.
 8. Commit, push through the proxy, draft PR with the Spec, summary, tests, classification,
    attempts, cost and trace link. Everything is revoked and removed at the end.
 9. The Work Item ends in `qa` (pushed, green), `escalated` or `failed`; `agent_runs` keeps
-   the record. All spans join the Work Item's trace in Langfuse (ADR 5).
+   the record, and the audit log gets the state changes, the run's outcome and the PR. All
+   spans join the Work Item's trace in Langfuse (ADR 5).
 
 Eval runs use the same Developer with `local_repo`: the code goes in as a git bundle, the
 change comes back as a patch, nothing is pushed. They run the tests with the same command
@@ -139,14 +140,23 @@ recall 1.0).
   API for repositories yet). The dev database's old `r-baggioII/medusa` row got the default
   report path, which `yarn test` does not write.
 - Lint and type checks are not run yet (spec §7.5); ADR 11 leaves room for more commands.
+- The audit chain can be rewritten whole by someone with full database access, and the one
+  database role can drop the triggers: anchoring the head hash elsewhere and a separate role
+  come with M5 (ADR 12). The events `sfai-dev-run` writes have no automated test (it needs
+  the database and a Developer run); the audit functions themselves are tested.
 
-## Next: M3 (spec §19)
+## M3 (spec §19): the slices of ADR 12
 
-- Temporal workflow for the state machine (§9); the Developer and QA as A2A servers.
-- QA Agent (§7.6): checks a PR against the Spec with Playwright MCP on a preview, not only
-  the tests; reports failures back to the Developer.
-- MCP servers `workitems`, `code-search` (move the Expander's retrieval there), `docs`.
-- Audit log (§7.10).
+1. **Audit log: done.** Table `audit_events`, one hash chain per tenant, appended in the same
+   transaction as the change it records; triggers refuse `UPDATE`, `DELETE`, `TRUNCATE`.
+   Events: `workitem.created`, `workitem.state_changed`, `developer.run_finished`,
+   `pr.opened`. Read them at `GET /workitems/{id}/audit`; check every chain with
+   `make audit-verify`.
+2. **Next: Orchestrator.** Temporal dev server in Compose, one workflow per Work Item (§9),
+   the Developer as an activity; `POST /workitems/{id}/confirm` starts it.
+3. Preview per branch (Compose). 4. QA Agent and its eval. 5. A2A servers with Agent Cards.
+6. MCP servers `workitems`, `code-search`, `docs`. 7. The "done when" demo (real model
+   calls: ask first).
 
 ## How to work here
 

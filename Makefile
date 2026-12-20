@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -40,6 +40,9 @@ api: seed ## Run the API on http://127.0.0.1:18000
 
 token: $(UV) ## Print a 12 hour development token for the demo tenant
 	@$(RUN) $(UV) run sfai-dev-token
+
+audit-verify: $(UV) ## Recompute every tenant's audit chain (ADR 12)
+	@$(RUN) $(UV) run sfai-audit-verify
 
 demo: ## Create a Work Item with curl and wait for its trace in Langfuse
 	@./scripts/demo-m0.sh

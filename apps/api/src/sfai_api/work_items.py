@@ -4,9 +4,10 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from opentelemetry.context import Context
 from opentelemetry.trace import format_trace_id
-from sfai_schemas import WorkItem, WorkItemCreate, WorkItemState
+from sfai_schemas import AuditEvent, WorkItem, WorkItemCreate, WorkItemState
 from sqlalchemy import select
 
+from sfai_api import audit
 from sfai_api.auth import ClientPrincipal, CurrentPrincipal
 from sfai_api.db import DbSession, Repository, WorkItemRow
 from sfai_api.settings import Settings, get_settings
@@ -61,6 +62,16 @@ def create_work_item(
         )
         with tracer.start_as_current_span("work_item.persist", attributes=ids):
             session.add(row)
+            audit.record(
+                session,
+                tenant_id=principal.tenant_id,
+                actor_type="user",
+                actor_id=str(principal.user_id),
+                action="workitem.created",
+                target=f"workitem:{work_item_id}",
+                trace_id=row.trace_id,
+                payload={"repo": body.repo, "type": body.spec.type.value, "state": row.state},
+            )
             session.commit()
         item = WorkItem.model_validate(row)
         span.set_attribute("langfuse.observation.output", f'{{"state": "{item.state}"}}')
@@ -84,14 +95,27 @@ def list_work_items(
     return [WorkItem.model_validate(row) for row in rows]
 
 
-@router.get("/{work_item_id}")
-def get_work_item(work_item_id: UUID, principal: CurrentPrincipal, session: DbSession) -> WorkItem:
+def _own_work_item(session: DbSession, work_item_id: UUID, tenant_id: UUID) -> WorkItemRow:
     row = session.scalar(
         select(WorkItemRow).where(
-            WorkItemRow.id == work_item_id, WorkItemRow.tenant_id == principal.tenant_id
+            WorkItemRow.id == work_item_id, WorkItemRow.tenant_id == tenant_id
         )
     )
     # Another tenant's Work Item answers exactly like one that does not exist.
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "work item not found")
-    return WorkItem.model_validate(row)
+    return row
+
+
+@router.get("/{work_item_id}")
+def get_work_item(work_item_id: UUID, principal: CurrentPrincipal, session: DbSession) -> WorkItem:
+    return WorkItem.model_validate(_own_work_item(session, work_item_id, principal.tenant_id))
+
+
+@router.get("/{work_item_id}/audit")
+def get_work_item_audit(
+    work_item_id: UUID, principal: CurrentPrincipal, session: DbSession
+) -> list[AuditEvent]:
+    """The Work Item's audit events, oldest first (spec §7.10)."""
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    return audit.events_for(session, principal.tenant_id, f"workitem:{row.id}")

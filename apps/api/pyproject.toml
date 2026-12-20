@@ -20,6 +20,7 @@ dependencies = [
 [project.scripts]
 sfai-dev-seed = "sfai_api.dev:seed_main"
 sfai-dev-token = "sfai_api.dev:token_main"
+sfai-audit-verify = "sfai_api.audit:verify_main"
 
 [build-system]
 requires = ["hatchling"]
