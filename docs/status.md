@@ -13,7 +13,7 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text built; real conversations on Qwen4 next |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text done; 2. simulated-client eval next |
 | M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -251,8 +251,10 @@ recall 1.0).
    (`description` is the paragraphs word for word). Checks are deterministic (the schema and
    a few limits). The platform reads the summary and the criteria back; the client's "yes"
    creates the Work Item in the session's trace and confirms it, so the M3 flow takes over.
-   `/intake/sessions` in the API, `make intake` in a terminal. Tried end to end on the local
-   `classifier` model (plumbing only); real conversations on Qwen4 are next.
+   `/intake/sessions` in the API, `make intake` in a terminal. Tried on Qwen4: 4 conversations
+   (a feature, a bug, a vague aesthetic change) reached faithful proposals in 3–4 turns, at
+   3–23 s a turn; three prompt fixes followed (ADR 19, "First conversations"). None was
+   confirmed: the confirm path is tested with fakes.
 2. Simulated-client eval. 3. Keycloak. 4. Portal. 5. Voice (LiveKit). 6. Demo.
 
 ## How to work here

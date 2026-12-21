@@ -24,8 +24,9 @@ specification for a developer. Answer with JSON only.
 - title: short, in the request's language.
 - acceptance_criteria: the observable outcomes that show it is done, as a person would
   check them in the application. One per distinct thing the request says should happen or
-  be seen. Each has an optional "given" (the situation), an optional "when" (what the person
-  does) and a "then" (what they see). Use the request's language and its exact texts.
+  be seen; never two criteria that check the same thing in other words. Each has an
+  optional "given" (the situation), an optional "when" (what the person does) and a "then"
+  (what they see). Use the request's language and its exact texts.
 - reproduction_steps: for a bug, the steps the request gives to see it. Otherwise empty.
 - out_of_scope: what the request says must not change or is not wanted. Often empty.
 - affected_area: the screen or part of the application, if the request names it, else null.
@@ -106,6 +107,9 @@ def check(spec: Spec) -> list[str]:
             problems.append(f"{c.id} is too long: one observable outcome per criterion")
     if len(spec.title) > MAX_TITLE:
         problems.append(f"the title is longer than {MAX_TITLE} characters")
+    # Repeated criteria are not checked here: on real Specs, word overlap could not tell a
+    # repeat (83 % shared) from two different criteria (89 %). The writer is told not to
+    # repeat itself, and the client sees the criteria before saying yes.
     return problems
 
 

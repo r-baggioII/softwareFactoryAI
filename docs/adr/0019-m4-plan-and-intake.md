@@ -110,6 +110,33 @@ QA judges against the acceptance criteria, so the client must see them.
 **Not in M4:** questions from the Developer to the client (`needs_input`), and the
 `customer-context` MCP server. Each can come later as its own part.
 
+## First conversations on Qwen4 (2026-12-21)
+
+There were 4 conversations, with Claude playing the client, plus 2 repeats after fixes:
+about 30 calls in all. Each stopped at the proposal without confirming, so no Work Item
+reached the Developer.
+
+| Request | Turns to a proposal | What came out |
+| --- | --- | --- |
+| A clear feature (sort the board list) | 3 | 5 faithful criteria. A correction ("by name, A to Z") gave a new proposal with it |
+| A bug (Ctrl+Z in a note erases everything) | 4, then 3 after the fixes | `bug` with reproduction steps. After the fixes: 1 criterion and nothing invented |
+| A vague, aesthetic change ("it's ugly, grey") | 3 | The agent proposed something concrete, the client agreed, and that became 3 criteria |
+
+**Speed:** 3–9 s for a question, 16–23 s for a turn that also writes the Spec. The local
+2B `classifier` took 48 s for the same.
+
+**What the conversations showed, and what was done about each:**
+
+| Problem | Fix | After the fix |
+| --- | --- | --- |
+| The writer repeated a criterion in other words | The writer's prompt says so | Two runs on the same summary: one criterion each time |
+| The summary added a reason the client never gave | The conversation prompt forbids reasons, consequences or details of the agent's own | Nothing invented on the repeat |
+| The agent once read its own summary back in `reply`, so the client had to say yes twice | It must put a summary in `summary`, never in `reply` | On the repeat the platform read it back after 3 turns |
+
+**A check tried and dropped:** spotting repeated criteria by shared words, deterministically.
+On the real Specs, a real repeat shared 83 % of its words, while two different criteria
+shared 89 %. A check like that would reject good Specs.
+
 ## Consequences
 
 - The conversation agent never sees the Spec's schema, and the writer never talks to anyone.
