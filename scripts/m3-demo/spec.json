@@ -1,0 +1,37 @@
+{
+  "repo": "r-baggioII/whiteabord",
+  "spec": {
+    "type": "feature",
+    "title": "Buscar tableros por nombre en la lista",
+    "description": "Tengo muchos tableros y me cuesta encontrar uno. Quiero un campo de búsqueda arriba de la lista que filtre los tableros por nombre mientras escribo.",
+    "acceptance_criteria": [
+      {
+        "id": "AC1",
+        "when": "miro la lista de tableros",
+        "then": "hay un campo de búsqueda con id board-search y el texto de ayuda «Buscar tableros»"
+      },
+      {
+        "id": "AC2",
+        "given": "tableros llamados «Plan 2027», «Retro» y «plan de ventas»",
+        "when": "escribo «plan»",
+        "then": "se ven solo «Plan 2027» y «plan de ventas» (sin distinguir mayúsculas)"
+      },
+      {
+        "id": "AC3",
+        "when": "borro el texto de búsqueda",
+        "then": "vuelven a verse todos los tableros"
+      },
+      {
+        "id": "AC4",
+        "given": "ningún tablero coincide",
+        "when": "escribo un texto",
+        "then": "se ve el mensaje «Ningún tablero coincide con la búsqueda.»"
+      }
+    ],
+    "out_of_scope": [
+      "Buscar dentro del contenido de los tableros"
+    ],
+    "affected_area": "Lista de tableros",
+    "language": "es"
+  }
+}

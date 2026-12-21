@@ -20,7 +20,16 @@ with workflow.unsafe.imports_passed_through():
         WorkItemState,
     )
 
-    from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
+    from sfai_orchestrator.types import (
+        DevInput,
+        DevOutcome,
+        Fault,
+        Move,
+        QADone,
+        QAInput,
+        Ref,
+        Triage,
+    )
 
 S = WorkItemState
 QUICK_TIMEOUT = timedelta(minutes=2)
@@ -41,6 +50,7 @@ class WorkItemWorkflow:
         self.cancelled: HumanAction | None = None
         self.ref: Ref | None = None
         self.preview: str | None = None  # its URL on the preview network, for QA
+        self.fault_injected = False  # the demo's fault (ADR 18) happens once
 
     # Signals: people and (from slice 4) the QA Agent.
     @workflow.signal(name=Signal.APPROVE_SCOPE)
@@ -132,7 +142,7 @@ class WorkItemWorkflow:
             try:
                 dev = await workflow.execute_activity(
                     "run_developer",
-                    DevInput(ref=self.ref, qa_report=feedback),
+                    DevInput(ref=self.ref, qa_report=feedback, tier=start.tier),
                     result_type=DevOutcome,
                     start_to_close_timeout=timedelta(seconds=start.developer_timeout_s),
                     heartbeat_timeout=AGENT_HEARTBEAT,
@@ -144,6 +154,18 @@ class WorkItemWorkflow:
                 return stopped
             if dev.next_state is not S.qa:
                 return await self._move(dev.next_state, dev.error or f"developer: {dev.outcome}")
+            if start.demo_fault and not self.fault_injected:
+                self.fault_injected = True  # once: the next iteration must fix it
+                try:
+                    await workflow.execute_activity(
+                        "inject_fault", self.ref, result_type=Fault,
+                        start_to_close_timeout=timedelta(minutes=10),
+                        retry_policy=RetryPolicy(maximum_attempts=2),
+                    )  # fmt: skip
+                except ActivityError as exc:
+                    return await self._move(
+                        S.failed, f"the demo's fault failed: {exc.cause or exc}"
+                    )
 
             try:
                 # The QA Agent tests this preview from slice 4; people can use it now.
@@ -203,7 +225,12 @@ class WorkItemWorkflow:
         try:
             done = await workflow.execute_activity(
                 "run_qa",
-                QAInput(ref=self.ref, preview_url=self.preview, timeout_s=start.qa_timeout_s),
+                QAInput(
+                    ref=self.ref,
+                    preview_url=self.preview,
+                    timeout_s=start.qa_timeout_s,
+                    tier=start.tier,
+                ),
                 result_type=QADone,
                 start_to_close_timeout=timedelta(seconds=start.qa_timeout_s + 600),
                 heartbeat_timeout=AGENT_HEARTBEAT,

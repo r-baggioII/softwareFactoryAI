@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator developer-agent qa-agent agents demo demo-m1 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -61,6 +61,9 @@ demo: ## Create a Work Item with curl and wait for its trace in Langfuse
 
 demo-m1: ## M1: run the Developer Agent on the Specs in scripts/m1-specs (calls Gemini)
 	./scripts/demo-m1.sh
+
+demo-m3: ## M3: Dev → QA fails → Dev → QA passes → PR ready (real models: ask first; ADR 18)
+	./scripts/demo-m3.sh
 
 schemas: $(UV) ## Regenerate the JSON Schema and TypeScript types
 	$(UV) run sfai-export-schemas packages/schemas/schema.json

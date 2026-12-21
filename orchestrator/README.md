@@ -12,6 +12,7 @@ decides; its activities do the work, each one filtered by the Work Item's tenant
 | `mark_pr_ready` | Takes the PR out of draft through the Git proxy, after QA passes |
 | `deploy_preview` | Serves the branch in a hardened container on the internal preview network (ADR 14) |
 | `remove_preview` | Removes it when the workflow ends |
+| `inject_fault` | Demo only (ADR 18): undoes the Developer's first code change, keeping its tests |
 
 ```bash
 make up            # Temporal's dev server is in Compose: gRPC 17233, UI http://localhost:18233

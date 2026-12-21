@@ -43,6 +43,11 @@ class WorkflowInput(BaseModel):
     # Who gives the verdict: the QA Agent, or a person through `sfai-orchestrator qa` (for
     # demos without model calls).
     qa: Literal["agent", "human"] = "agent"
+    # Both agents on this tier instead of the one triage picks (demos, quotas; ADR 18).
+    tier: Literal["small", "medium", "frontier"] | None = None
+    # Demo only (ADR 18): after the first green Developer run, the platform undoes the
+    # Developer's code changes on the branch, keeping its tests, so QA has a bug to catch.
+    demo_fault: bool = False
 
 
 class HumanAction(BaseModel):

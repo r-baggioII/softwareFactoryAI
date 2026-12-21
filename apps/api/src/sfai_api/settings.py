@@ -2,7 +2,7 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,17 @@ class Settings(BaseSettings):
     langfuse_host: str | None = None
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
+
+    # How confirming a Work Item starts its workflow (ADR 18): operator settings, never the
+    # client's. A forced tier for both agents, and the demo's fault injection (local only).
+    workflow_tier: Literal["small", "medium", "frontier"] | None = None
+    demo_fault: bool = False
+
+    @model_validator(mode="after")
+    def _no_demo_fault_in_production(self) -> "Settings":
+        if self.demo_fault and self.environment == "production":
+            raise ValueError("SFAI_DEMO_FAULT is for local demos, never production")
+        return self
 
 
 @lru_cache

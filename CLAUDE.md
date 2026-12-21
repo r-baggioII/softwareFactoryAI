@@ -14,6 +14,8 @@ says what is built, what is in flight and what comes next.
 - `make agents`: the Developer and QA Agents as A2A servers (ADR 16). `make orchestrator`, the
   worker, calls them.
 - `make demo-m1`: runs the Developer Agent on `scripts/m1-specs`. Calls Gemini many times: ask first.
+- `make demo-m3`: M3's demo (ADR 18): Developer and QA on `medium`, a draft PR on whiteabord. Ask
+  first. `scripts/demo-m3.sh --check` starts and checks everything without model calls.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
 - `make evals`: Expander and Classifier evals on local models. Needs `make up classifier-up`.
 - `make eval-developer`: baseline vs. pipeline with real coding models. Costs money: ask first.

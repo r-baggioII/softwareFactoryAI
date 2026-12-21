@@ -194,9 +194,14 @@ async def confirm_work_item(
         session.commit()
     elif row.state != WorkItemState.spec_confirmed.value:
         raise HTTPException(status.HTTP_409_CONFLICT, f"the Work Item is {row.state}")
-    await _call(
-        orchestrator.start(WorkflowInput(workitem_id=row.id, tenant_id=principal.tenant_id))
+    settings = get_settings()
+    start = WorkflowInput(
+        workitem_id=row.id,
+        tenant_id=principal.tenant_id,
+        tier=settings.workflow_tier,
+        demo_fault=settings.demo_fault,
     )
+    await _call(orchestrator.start(start))
     return WorkItem.model_validate(row)
 
 

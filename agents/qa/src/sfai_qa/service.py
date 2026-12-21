@@ -29,7 +29,12 @@ def qa_tier(item: WorkItemRow) -> RunTier:
 
 
 def prepare(
-    db: Session, item: WorkItemRow, *, preview_url: str | None, timeout_s: int = 20 * 60
+    db: Session,
+    item: WorkItemRow,
+    *,
+    preview_url: str | None,
+    timeout_s: int = 20 * 60,
+    tier: RunTier | None = None,
 ) -> PreparedQA:
     """Book a QA run on the Work Item's current iteration. The caller commits."""
     repo = db.scalars(
@@ -40,7 +45,7 @@ def prepare(
     remaining = item.budget_usd - item.spent_usd
     if remaining <= 0:
         raise NoBudget("the Work Item's budget is spent")
-    tier = qa_tier(item)
+    tier = tier or qa_tier(item)
     row = AgentRunRow(
         tenant_id=item.tenant_id,
         workitem_id=item.id,

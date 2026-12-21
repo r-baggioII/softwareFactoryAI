@@ -305,3 +305,34 @@ def test_developer_and_qa_share_one_sandbox_slot(sessions) -> None:
     assert acts.sandbox_slots.acquire(blocking=False)
     assert not acts.sandbox_slots.acquire(blocking=False)  # a second run would wait
     acts.sandbox_slots.release()
+
+
+def test_inject_fault_runs_the_injector_and_is_audited(sessions, workitem) -> None:
+    from sfai_orchestrator.types import Fault
+
+    tenant, item = workitem("developing")
+    with sessions() as db:
+        db.get_one(WorkItemRow, item).branch = f"ai/{item}"
+        db.commit()
+    calls: list[tuple[object, ...]] = []
+
+    def injector(*args: object) -> Fault:
+        calls.append(args)
+        return Fault(undone=["web/js/app.js"], commit="f00d")
+
+    acts, _ = activities(sessions)
+    acts.injector = injector
+    fault = acts.inject_fault(Ref(workitem_id=item, tenant_id=tenant))
+    assert fault.undone == ["web/js/app.js"]
+    assert calls == [(item, "acme/shop", "main", ["tests"])]
+    with sessions() as db:
+        (event,) = audit.events_for(db, tenant, f"workitem:{item}")
+    assert event.action == "demo.fault_injected"
+    assert event.payload == {"undone": ["web/js/app.js"], "commit": "f00d"}
+
+
+def test_a_worker_without_an_injector_refuses_the_fault(sessions, workitem) -> None:
+    tenant, item = workitem("developing")
+    acts, _ = activities(sessions)
+    with pytest.raises(ApplicationError, match="no fault injector"):
+        acts.inject_fault(Ref(workitem_id=item, tenant_id=tenant))

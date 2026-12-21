@@ -9,7 +9,16 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
+from sfai_orchestrator.types import (
+    DevInput,
+    DevOutcome,
+    Fault,
+    Move,
+    QADone,
+    QAInput,
+    Ref,
+    Triage,
+)
 from sfai_orchestrator.workflows import WorkItemWorkflow
 from sfai_schemas import WORKFLOW, HumanAction, QAReport, Signal, WorkflowInput, WorkItemState
 from temporalio import activity
@@ -65,6 +74,7 @@ class Fakes:
     preview_fails: bool = False
     qa_results: list[QADone] = field(default_factory=list)
     qa_inputs: list[QAInput] = field(default_factory=list)
+    faults: int = 0
 
     def activities(self) -> list[Callable[..., Any]]:
         @activity.defn(name="move")
@@ -102,8 +112,15 @@ class Fakes:
         async def remove_preview(ref: Ref) -> None:
             self.previews.append("removed")
 
+        @activity.defn(name="inject_fault")
+        async def inject_fault(ref: Ref) -> Fault:
+            self.faults += 1
+            self.moves.append("fault")
+            return Fault(undone=["web/js/app.js"], commit="f00d")
+
         return [
             move, triage, run_developer, run_qa, mark_pr_ready, deploy_preview, remove_preview,
+            inject_fault,
         ]  # fmt: skip
 
     def states(self) -> list[str]:
@@ -175,6 +192,29 @@ async def test_dev_qa_fail_dev_qa_pass_pr_ready_merged_done(env: Running) -> Non
     ] * 2
     assert env.fakes.marked_ready == 1
     assert env.fakes.previews == ["deployed", "deployed", "removed"]
+
+
+async def test_the_demo_injects_one_fault_and_forces_the_tier(env: Running) -> None:
+    """ADR 18: the fault comes once, after the first green run; QA catches it."""
+    env.fakes.dev_results = [green(1), green(2)]
+    env.fakes.qa_results = [qa("fail", "AC2: the list is not filtered"), qa("pass")]
+    handle = await env.start(demo_fault=True, tier="medium")
+    await reach(handle, S.pr_ready)
+    assert env.fakes.faults == 1
+    assert env.fakes.states()[:5] == ["developing", "fault", "qa", "developing", "qa"]
+    assert [d.tier for d in env.fakes.dev_inputs] == ["medium", "medium"]
+    assert [q.tier for q in env.fakes.qa_inputs] == ["medium", "medium"]
+    await handle.signal(Signal.CANCEL, ME)
+
+
+async def test_without_the_demo_flag_there_is_no_fault(env: Running) -> None:
+    env.fakes.dev_results = [green(1)]
+    env.fakes.qa_results = [qa("pass")]
+    handle = await env.start()
+    await reach(handle, S.pr_ready)
+    assert env.fakes.faults == 0
+    assert env.fakes.dev_inputs[0].tier is None
+    await handle.signal(Signal.CANCEL, ME)
 
 
 async def test_a_preview_that_does_not_start_escalates(env: Running) -> None:

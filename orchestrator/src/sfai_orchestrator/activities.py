@@ -37,7 +37,7 @@ from temporalio.exceptions import ApplicationError
 
 from sfai_orchestrator.agents import heartbeat
 from sfai_orchestrator.preview import Preview, PreviewError
-from sfai_orchestrator.types import DevInput, DevOutcome, Move, QADone, QAInput, Ref, Triage
+from sfai_orchestrator.types import DevInput, DevOutcome, Fault, Move, QADone, QAInput, Ref, Triage
 
 tracer = trace.get_tracer("sfai.orchestrator")
 
@@ -59,6 +59,10 @@ class ProxyLike(Protocol):
 
 class QALike(Protocol):
     def run(self, req: QARequest) -> QAResult: ...
+
+
+# The demo's fault injection (ADR 18): Work Item, repository, base branch, test paths.
+FaultInjector = Callable[[UUID, str, str, list[str]], Fault]
 
 
 class PreviewsLike(Protocol):
@@ -90,6 +94,7 @@ class Activities:
         previews: PreviewsLike,
         qa: QALike,
         sandboxes: int = 1,
+        injector: FaultInjector | None = None,
     ) -> None:
         self.sessions = sessions
         self.developer = developer
@@ -97,6 +102,7 @@ class Activities:
         self.proxy = proxy
         self.previews = previews
         self.qa = qa
+        self.injector = injector
         # Developer and QA runs share the machine's sandbox slots (the owner: never both at
         # once on this laptop), across all workflows of this worker.
         self.sandbox_slots = threading.BoundedSemaphore(sandboxes)
@@ -176,7 +182,7 @@ class Activities:
         with self.sessions() as db:
             item = _item(db, run.ref)
             try:
-                prepared = service.prepare(db, item, qa_report=run.qa_report)
+                prepared = service.prepare(db, item, qa_report=run.qa_report, tier=run.tier)
             except service.NoBudget as exc:
                 return DevOutcome(
                     outcome="no_budget",
@@ -229,7 +235,7 @@ class Activities:
             item = _item(db, run.ref)
             try:
                 prepared = qa_service.prepare(
-                    db, item, preview_url=run.preview_url, timeout_s=run.timeout_s
+                    db, item, preview_url=run.preview_url, timeout_s=run.timeout_s, tier=run.tier
                 )
             except qa_service.NoBudget as exc:
                 return QADone(outcome="no_budget", budget_left_usd=Decimal(0), error=str(exc))
@@ -245,6 +251,36 @@ class Activities:
                 budget_left_usd=max(item.budget_usd - item.spent_usd, Decimal(0)),
                 error=result.error,
             )
+
+    @activity.defn(name="inject_fault")
+    def inject_fault(self, ref: Ref) -> Fault:
+        """Demo only (ADR 18): undo the Developer's code changes on the branch, once."""
+        if self.injector is None:
+            raise ApplicationError("this worker has no fault injector", non_retryable=True)
+        with self.sessions() as db:
+            item = _item(db, ref)
+            repo = db.scalars(
+                select(Repository).where(
+                    Repository.tenant_id == item.tenant_id, Repository.full_name == item.repo
+                )
+            ).one()
+            if not item.branch:
+                raise ApplicationError("the Work Item has no branch", non_retryable=True)
+            args = (item.id, item.repo, repo.default_branch, list(repo.test_paths))
+            trace_id = item.trace_id
+        with tracer.start_as_current_span(
+            "demo.inject_fault", context=work_item_context(trace_id), attributes=ref.ids()
+        ) as span:
+            fault = self.injector(*args)
+            span.set_attribute("undone", ", ".join(fault.undone))
+        with self.sessions() as db:
+            audit.record(
+                db, tenant_id=ref.tenant_id, actor_type="system", actor_id="orchestrator",
+                action="demo.fault_injected", target=f"workitem:{ref.workitem_id}",
+                trace_id=trace_id, payload=fault.model_dump(mode="json"),
+            )  # fmt: skip
+            db.commit()
+        return fault
 
     @activity.defn(name="deploy_preview")
     def deploy_preview(self, ref: Ref) -> str | None:
@@ -302,4 +338,5 @@ def as_list(acts: Activities) -> list[Callable[..., Any]]:
         acts.mark_pr_ready,
         acts.deploy_preview,
         acts.remove_preview,
+        acts.inject_fault,
     ]

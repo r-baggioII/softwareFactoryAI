@@ -9,6 +9,7 @@ import argparse
 import asyncio
 import getpass
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from uuid import UUID
 
 from sfai_a2a import get_settings as a2a_settings
@@ -26,6 +27,7 @@ from temporalio.worker import Worker
 
 from sfai_orchestrator.activities import Activities, as_list
 from sfai_orchestrator.agents import RemoteDeveloper, RemoteQA
+from sfai_orchestrator.fault import inject
 from sfai_orchestrator.preview import Previews, PreviewSettings
 from sfai_orchestrator.settings import ROOT, get_settings
 from sfai_orchestrator.workflows import WorkItemWorkflow
@@ -66,6 +68,7 @@ def build_activities() -> Activities:
         previews=previews,
         qa=RemoteQA(a2a.qa_agent_url, token, a2a.a2a_poll_s),
         sandboxes=s.max_concurrent_runs,
+        injector=partial(inject, proxy, dev.git_proxy_url),
     )
 
 

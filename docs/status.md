@@ -1,7 +1,7 @@
 # Project status
 
 Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress
-(slices 1–6 of 7 done).
+(slices 1–6 of 7 done; the demo of slice 7 is ready to run).
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -12,7 +12,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): audit log, Orchestrator, previews, QA Agent, A2A and MCP servers done; the demo next |
+| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): slices 1–6 done; the demo (`make demo-m3`, ADR 18) is ready and waits for the owner's go |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -215,7 +215,14 @@ recall 1.0).
    Code search uses the Expander's index; `read_file` reads through a new Git proxy
    endpoint; agents' notes are at `GET /workitems/{id}/notes`. Checked live: OpenCode in a
    sandbox connects to all three.
-7. **Next: the "done when" demo** (real model calls: ask first).
+7. **The "done when" demo: ready, not run (ADR 18).** `make demo-m3` creates and confirms
+   a Work Item through the API (the board search Spec, `scripts/m3-demo/spec.json`), with
+   both agents on `medium` (Qwen4) and the demo's fault injection: after the first green
+   Developer run the platform undoes its code changes, keeping its tests, so QA must catch
+   it and the Developer must fix it with QA's report. It follows the Work Item to
+   `pr_ready` and prints the trace, cost, PR and audit log. `--check` starts and checks
+   everything without models (it passes). Running it calls models and opens a draft PR on
+   whiteabord: ask the owner first.
 
 ## How to work here
 

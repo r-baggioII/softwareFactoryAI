@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sfai_api.db import WorkItemRow, get_engine
 from sfai_api.main import app
 from sfai_api.orchestration import OrchestratorUnavailable, get_orchestrator
+from sfai_api.settings import Settings, get_settings
 from sfai_schemas import WorkflowInput
 from sqlalchemy.orm import Session
 
@@ -139,3 +140,21 @@ def test_cancel_a_draft_at_once_and_a_running_item_by_signal(
     assert (
         client.post(f"/workitems/{running['id']}/cancel", headers=auth(tenant)).status_code == 409
     )
+
+
+def test_the_operator_can_force_a_tier_and_the_demo_fault(
+    client, tenant, auth, orchestrator, monkeypatch
+) -> None:
+    """ADR 18: workflow options come from the API's settings, never from the client."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "workflow_tier", "medium")
+    monkeypatch.setattr(settings, "demo_fault", True)
+    item = _create(client, auth(tenant))
+    assert client.post(f"/workitems/{item['id']}/confirm", headers=auth(tenant)).status_code == 202
+    (started,) = orchestrator.started
+    assert (started.tier, started.demo_fault) == ("medium", True)
+
+
+def test_production_refuses_the_demo_fault() -> None:
+    with pytest.raises(ValueError, match="never production"):
+        Settings(environment="production", demo_fault=True, jwt_secret="x" * 32)
