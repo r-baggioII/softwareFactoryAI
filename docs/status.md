@@ -1,7 +1,6 @@
 # Project status
 
-Last updated 2026-12-20: M2 done, the per-repository test config (ADR 11), M3 in progress
-(slices 1–6 of 7 done; the demo of slice 7 is ready to run).
+Last updated 2026-12-20: M3 done; its demo passed (ADR 18). M4 is next.
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -12,7 +11,7 @@ they differ from the spec.
 | M0 Foundations | Done |
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
-| M3 Orchestrator, QA Agent, MCP | In progress, in slices (ADR 12): slices 1–6 done; the demo (`make demo-m3`, ADR 18) is ready and waits for the owner's go |
+| M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
 | M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -215,14 +214,32 @@ recall 1.0).
    Code search uses the Expander's index; `read_file` reads through a new Git proxy
    endpoint; agents' notes are at `GET /workitems/{id}/notes`. Checked live: OpenCode in a
    sandbox connects to all three.
-7. **The "done when" demo: ready, not run (ADR 18).** `make demo-m3` creates and confirms
+7. **The "done when" demo: passed (ADR 18).** `make demo-m3` creates and confirms
    a Work Item through the API (the board search Spec, `scripts/m3-demo/spec.json`), with
    both agents on `medium` (Qwen4) and the demo's fault injection: after the first green
    Developer run the platform undoes its code changes, keeping its tests, so QA must catch
    it and the Developer must fix it with QA's report. It follows the Work Item to
    `pr_ready` and prints the trace, cost, PR and audit log. `--check` starts and checks
-   everything without models (it passes). Running it calls models and opens a draft PR on
-   whiteabord: ask the owner first.
+   everything without models. Running it calls models and opens a draft PR on whiteabord:
+   ask the owner first.
+
+   **The run of 2026-12-20** (Work Item `41735c9e`, 17 minutes, $0 on Qwen4):
+
+   | Step | What happened |
+   | --- | --- |
+   | Triage | M, low risk, `medium`, $8 budget |
+   | Developer 1 | 4 minutes, tests green (39), draft [PR #4](https://github.com/r-baggioII/whiteabord/pull/4) |
+   | Fault | The platform undid `web/index.html`, `web/js/shell.js`, `web/css/styles.css` |
+   | QA 1 | Fail: all four criteria, with browser evidence on the preview ("no #board-search anywhere") and the cause (the input and the filter are gone); its 4 new tests and the Developer's 4 fail |
+   | Developer 2 | 1 minute with QA's report: the feature back, 43 tests green; QA's test file untouched |
+   | QA 2 | Pass: 50 tests green, each criterion seen working on the preview |
+   | End | PR #4 marked ready for review; not merged |
+
+   One Langfuse trace holds the whole run: 182 spans, 64 model calls through LiteLLM. The
+   A2A spans were in traces of their own; fixed after the run (the call now joins the Work
+   Item's trace, tested, not yet seen live). The audit chain checks out (31 events). The
+   agents made 2 MCP calls (QA: `get_spec`, a `read_file` of a missing file) and left no
+   notes: the tools are there, the agents barely use them.
 
 ## How to work here
 

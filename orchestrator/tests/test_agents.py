@@ -115,6 +115,21 @@ def test_the_developer_gets_the_request_and_returns_its_result(serve) -> None:
     assert got == [req]  # Spec, test config, QA report and Decimals arrive intact
 
 
+def test_the_agents_side_joins_the_work_items_trace(serve) -> None:
+    from opentelemetry import trace
+
+    seen: list[int] = []
+
+    def run(req: RunRequest) -> DeveloperResult:
+        seen.append(trace.get_current_span().get_span_context().trace_id)
+        return DeveloperResult(outcome=RunOutcome.pushed, model_tier="medium")
+
+    url = serve(dataclasses.replace(developer_server.SKILL, run=run), "Developer Agent")
+    req = dev_request(trace_id="5f2c" * 8)
+    RemoteDeveloper(url, TOKEN, poll_s=0.05).run(req)
+    assert seen == [int(req.trace_id, 16)]
+
+
 def test_the_developer_refuses_a_local_repository(serve) -> None:
     url = serve(developer_server.SKILL, "Developer Agent")  # the real run: must never start
     result = RemoteDeveloper(url, TOKEN, poll_s=0.05).run(dev_request(local_repo=Path("/etc")))
