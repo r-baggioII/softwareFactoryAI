@@ -1,0 +1,14 @@
+# LiveKit for the Voice Agent's calls (spec §7.3, ADR 22). Local only: everything binds to
+# 127.0.0.1, so the browser and the worker on this machine reach it and nothing else does.
+# The API key and secret come from the environment (LIVEKIT_KEYS, set in docker-compose.yml).
+port: 17880
+bind_addresses: ["127.0.0.1"]
+rtc:
+  tcp_port: 17881
+  udp_port: 17882     # one UDP port for all media, so host networking stays simple
+  use_external_ip: false
+  node_ip: 127.0.0.1
+logging:
+  level: info
+room:
+  empty_timeout: 60   # a call's room closes a minute after everyone leaves

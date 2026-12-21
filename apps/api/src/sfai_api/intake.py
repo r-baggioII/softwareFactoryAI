@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from sfai_api import audit
 from sfai_api.auth import ClientPrincipal, CurrentPrincipal, Principal
 from sfai_api.db import DbSession, IntakeSessionRow, Repository, WorkItemRow
-from sfai_api.orchestration import OrchestratorDep
+from sfai_api.orchestration import Orchestrator, OrchestratorDep
 from sfai_api.settings import Settings, get_settings
 from sfai_api.telemetry import trace_context, tracer
 from sfai_api.work_items import confirm, new_work_item
@@ -153,6 +153,10 @@ def list_repositories(principal: CurrentPrincipal, db: DbSession) -> list[str]:
 @router.post("", status_code=status.HTTP_201_CREATED)
 def start_session(body: SessionCreate, principal: ClientPrincipal, db: DbSession) -> Reply:
     """A new conversation about one of the tenant's repositories, with its own trace."""
+    return open_session(body, principal, db, channel="chat")
+
+
+def open_session(body: SessionCreate, principal: Principal, db: Session, *, channel: str) -> Reply:
     known = db.scalar(
         select(Repository.id).where(
             Repository.tenant_id == principal.tenant_id, Repository.full_name == body.repo
@@ -184,7 +188,7 @@ def start_session(body: SessionCreate, principal: ClientPrincipal, db: DbSession
             trace_id=format_trace_id(span.get_span_context().trace_id),
         )
         db.add(row)
-        _audit(db, row, principal, "intake.started", {"repo": body.repo})
+        _audit(db, row, principal, "intake.started", {"repo": body.repo, "channel": channel})
         db.commit()
     return Reply(reply=greeting, session=_out(row))
 
@@ -206,6 +210,19 @@ async def send_message(
 ) -> Reply:
     """One turn: the client's words in, the agent's reply out. On "yes", the Work Item."""
     row = _own(db, session_id, principal)
+    return await take_turn(row, body.text, principal, db, intake, orchestrator, settings)
+
+
+async def take_turn(
+    row: IntakeSessionRow,
+    text: str,
+    principal: Principal,
+    db: Session,
+    intake: Intake,
+    orchestrator: Orchestrator,
+    settings: Settings,
+) -> Reply:
+    """A turn of any channel: the portal's chat, the voice agent, `sfai-intake chat`."""
     if row.state == "confirmed":
         raise HTTPException(status.HTTP_409_CONFLICT, "this session is already confirmed")
     before = len(row.messages)
@@ -217,10 +234,10 @@ async def send_message(
             attributes={
                 "tenant_id": str(row.tenant_id),
                 "intake_session_id": str(row.id),
-                "langfuse.observation.input": body.text,
+                "langfuse.observation.input": text,
             },
         ) as span:
-            outcome = intake.handle(_state(row), body.text)
+            outcome = intake.handle(_state(row), text)
             span.set_attribute("langfuse.observation.output", outcome.reply)
             return outcome
 

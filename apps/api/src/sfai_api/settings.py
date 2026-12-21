@@ -41,6 +41,19 @@ class Settings(BaseSettings):
     events_poll_s: float = 2.0
     events_max_s: float = 600.0
 
+    # Voice (ADR 22): LiveKit as the browser reaches it, its keys, the worker's name, and
+    # the secret that signs the worker's per-call tokens.
+    livekit_url: str = "ws://127.0.0.1:17880"
+    livekit_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("SFAI_LIVEKIT_API_KEY", "LIVEKIT_API_KEY")
+    )
+    livekit_api_secret: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SFAI_LIVEKIT_API_SECRET", "LIVEKIT_API_SECRET"),
+    )
+    voice_agent_name: str = "sfai-intake"
+    voice_token_secret: SecretStr | None = None
+
     # The intake (ADR 19): one LiteLLM tier for the conversation and the Spec writer.
     litellm_url: str = "http://127.0.0.1:14000"
     litellm_master_key: SecretStr | None = Field(

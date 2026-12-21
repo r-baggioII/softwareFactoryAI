@@ -254,6 +254,27 @@ services:
       timeout: 5s
       retries: 30
 
+  # Calls with the Voice Agent (spec §7.3, ADR 22). Host networking, bound to 127.0.0.1 by
+  # platform/livekit/livekit.yaml: WebRTC through Docker's port mapping is fragile.
+  livekit:
+    image: livekit/livekit-server:v1.14.1@sha256:d5156d09b1053fd51a11d4cb568031185813044ea6a93a19363705fa270b1b3c
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?run make bootstrap}: ${LIVEKIT_API_SECRET:?run make bootstrap}"
+    volumes: ["./platform/livekit/livekit.yaml:/etc/livekit.yaml:ro"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:17880"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   # The Orchestrator's workflow engine (spec §7.4, ADR 13): Temporal's single-binary dev
   # server, its history in SQLite on a volume. Workers and the API run on the host.
   temporal:

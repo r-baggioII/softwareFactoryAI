@@ -13,7 +13,7 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake, 2. its eval, 3. Keycloak, 4. portal done; 5. voice next |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1–5 done (intake, eval, Keycloak, portal, voice); 6. the demo next |
 | M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -30,6 +30,7 @@ they differ from the spec.
 | `preview-proxy` | The one way into previews of agent branches (ADR 14) | 18090 |
 | `mcp` | The MCP servers `workitems`, `code-search`, `docs` (ADR 17) | 18083 |
 | `keycloak` | Sign-in: realm `sfai`, roles, the tenant claim (ADR 20) | 18180 |
+| `livekit` | Voice calls (ADR 22), host network on 127.0.0.1 | 17880–17882 |
 | `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
 
 Networks: `default`, `sandbox` (Docker name `sfai_sandbox`) and `preview` (`sfai_preview`),
@@ -273,7 +274,14 @@ recall 1.0).
    inbox; the trace for `factory_dev` only. The API adds CORS, `/runs`, `/events` and
    `/repositories`. `make web`; `make web-e2e` signs in for real and walks the pages
    (passes).
-5. Voice (LiveKit). 6. Demo.
+5. **Voice: done (ADR 22).** LiveKit in Compose; `POST /voice/sessions` opens an intake
+   session and a room whose token dispatches the worker (`make voice`, LiveKit Agents
+   1.9.6) with a per-call token for that session only. The worker transcribes with Cartesia
+   Ink, sends each turn to the intake and speaks the reply with Cartesia Sonic ("Ximena");
+   turn handling is local (VAD, 1.2 s of silence), never LiveKit Cloud. The portal's
+   "Hablar" page calls from the browser. A real call with the simulated caller
+   (`sfai-voice-caller`) on Qwen4 reached a faithful proposal in 3 spoken turns.
+6. **Next: the demo**: a recorded call → a confirmed Spec → a PR.
 
 ## How to work here
 

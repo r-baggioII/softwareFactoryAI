@@ -18,6 +18,7 @@ members = [
   "agents/developer",
   "agents/qa",
   "agents/intake",
+  "agents/voice",
   "orchestrator",
   "mcp-servers",
 ]
@@ -31,6 +32,7 @@ sfai-developer = { workspace = true }
 sfai-orchestrator = { workspace = true }
 sfai-qa = { workspace = true }
 sfai-intake = { workspace = true }
+sfai-voice = { workspace = true }
 sfai-mcp = { workspace = true }
 
 [dependency-groups]

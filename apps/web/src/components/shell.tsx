@@ -28,6 +28,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const links = [
     { href: "/workitems", label: "Mis pedidos" },
     { href: "/intake", label: "Nuevo pedido" },
+    { href: "/call", label: "Hablar" },
     ...(isFactoryDev(session) ? [{ href: "/inbox", label: "Bandeja" }] : []),
   ];
   return (

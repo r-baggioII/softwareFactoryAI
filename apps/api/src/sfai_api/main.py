@@ -8,6 +8,7 @@ from sfai_api.intake import repositories
 from sfai_api.intake import router as intake_router
 from sfai_api.settings import get_settings
 from sfai_api.telemetry import configure_telemetry
+from sfai_api.voice import router as voice_router
 from sfai_api.work_items import router
 
 
@@ -35,6 +36,7 @@ app.add_middleware(
 app.include_router(router)
 app.include_router(intake_router)
 app.include_router(repositories)
+app.include_router(voice_router)
 
 
 @app.get("/healthz", tags=["health"])

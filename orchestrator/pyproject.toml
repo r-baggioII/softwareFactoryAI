@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Orchestrator: one Temporal workflow per Work Item (spec §7.4, §9)"
 requires-python = ">=3.12"
 dependencies = [
-  "opentelemetry-api>=1.46",
+  "opentelemetry-api>=1.45",
   "pydantic-settings>=2.16",
   "sfai-a2a",
   "sfai-api",

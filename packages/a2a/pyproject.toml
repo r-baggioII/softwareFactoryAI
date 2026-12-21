@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "a2a-sdk[http-server]==1.4.1",
   "httpx>=0.28",
-  "opentelemetry-api>=1.46",
+  "opentelemetry-api>=1.45",
   "pydantic>=2.14",
   "pydantic-settings>=2.16",
   "uvicorn>=0.58",

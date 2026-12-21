@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "QA Agent: judges an agent branch against its Spec, in its own sandbox"
 requires-python = ">=3.12"
 dependencies = [
-  "opentelemetry-api>=1.46",
+  "opentelemetry-api>=1.45",
   "sfai-a2a",
   "sfai-api",
   "sfai-developer",

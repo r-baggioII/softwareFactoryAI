@@ -1,6 +1,7 @@
 """What the portal needs from the API (ADR 21): runs with QA's evidence, live events, CORS."""
 
 import json
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -36,6 +37,7 @@ def test_runs_show_the_developers_summary_and_qas_evidence(client, tenant, other
                     workitem_id=UUID(item),
                     agent="developer",
                     iteration=1,
+                    started_at=datetime(2026, 12, 21, 10, 0, tzinfo=UTC),
                     model_tier="medium",
                     outcome="pushed",
                     cost_usd=Decimal("0.01"),
@@ -49,6 +51,7 @@ def test_runs_show_the_developers_summary_and_qas_evidence(client, tenant, other
                     workitem_id=UUID(item),
                     agent="qa",
                     iteration=1,
+                    started_at=datetime(2026, 12, 21, 10, 5, tzinfo=UTC),
                     model_tier="medium",
                     outcome="reported",
                     result={

@@ -13,6 +13,8 @@ says what is built, what is in flight and what comes next.
 - `make demo`: end-to-end check of M0. Needs `make api` running.
 - `make agents`: the Developer and QA Agents as A2A servers (ADR 16). `make orchestrator`, the
   worker, calls them.
+- `make voice`: the Voice Agent's worker (ADR 22). Uses Cartesia's paid credits: ask before
+  calls, or before `sfai-voice-caller`.
 - `make demo-m1`: runs the Developer Agent on `scripts/m1-specs`. Calls Gemini many times: ask first.
 - `make demo-m3`: M3's demo (ADR 18): Developer and QA on `medium`, a draft PR on whiteabord. Ask
   first. `scripts/demo-m3.sh --check` starts and checks everything without model calls.

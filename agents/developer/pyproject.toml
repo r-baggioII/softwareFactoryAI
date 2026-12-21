@@ -5,7 +5,7 @@ description = "Developer Agent: drives OpenCode in a sandbox and hands back a br
 requires-python = ">=3.12"
 dependencies = [
   "httpx>=0.28",
-  "opentelemetry-api>=1.46",
+  "opentelemetry-api>=1.45",
   "pydantic-settings>=2.16",
   "sfai-a2a",
   "sfai-api",

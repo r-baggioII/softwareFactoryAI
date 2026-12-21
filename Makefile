@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify voice web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -40,6 +40,9 @@ api: seed ## Run the API on http://127.0.0.1:18000
 
 token: $(UV) ## A 12 hour dev token for the demo tenant; ARGS=--keycloak for a real one (ADR 20)
 	@$(RUN) $(UV) run sfai-dev-token $(ARGS)
+
+voice: $(UV) ## The Voice Agent's worker (ADR 22): LiveKit + Cartesia (paid credits); needs make api
+	@$(RUN) LIVEKIT_URL=ws://127.0.0.1:17880 $(UV) run sfai-voice dev
 
 web: ## The portal on http://localhost:13100 (ADR 21); needs `make api` and Keycloak
 	cd apps/web && npm ci --no-fund --no-audit && npm run dev
@@ -83,7 +86,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src agents/intake/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src mcp-servers/src
+	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src agents/intake/src agents/voice/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src mcp-servers/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

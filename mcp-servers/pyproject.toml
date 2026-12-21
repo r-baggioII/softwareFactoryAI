@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "anyio>=4.9",
   "mcp==2.4.0",
-  "opentelemetry-api>=1.46",
+  "opentelemetry-api>=1.45",
   "pydantic-settings>=2.16",
   "sfai-api",
   "sfai-developer",

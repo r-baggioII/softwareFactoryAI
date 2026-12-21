@@ -34,6 +34,13 @@ export interface IntakeReply {
   session: IntakeSession;
 }
 
+export interface VoiceCall {
+  url: string;
+  token: string;
+  room: string;
+  session: IntakeSession;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -83,6 +90,8 @@ export const api = {
   startIntake: (t: string, repo: string) =>
     call<IntakeReply>(t, "/intake/sessions", post({ repo, language: "es" })),
   intake: (t: string, id: string) => call<IntakeSession>(t, `/intake/sessions/${id}`),
+  startCall: (t: string, repo: string) =>
+    call<VoiceCall>(t, "/voice/sessions", post({ repo, language: "es" })),
   say: (t: string, id: string, text: string) =>
     call<IntakeReply>(t, `/intake/sessions/${id}/messages`, post({ text })),
 };
