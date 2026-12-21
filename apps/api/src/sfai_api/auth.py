@@ -1,11 +1,14 @@
 """Who is calling, and for which tenant. Only the verified token decides both."""
 
-from typing import Annotated
+from functools import lru_cache
+from typing import Annotated, Any
 from uuid import UUID
 
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from jwt import PyJWKClient
+from jwt.types import Options
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from sfai_api.settings import Settings, get_settings
@@ -32,6 +35,34 @@ def _unauthorized() -> HTTPException:
     )
 
 
+@lru_cache
+def _jwks(url: str) -> PyJWKClient:
+    return PyJWKClient(url, cache_keys=True, lifespan=600)
+
+
+def jwks_client(settings: Settings) -> PyJWKClient:
+    """Keycloak's public keys, fetched once and cached (tests replace this)."""
+    return _jwks(settings.keycloak_jwks_url)
+
+
+def verify(token: str, settings: Settings) -> dict[str, Any]:
+    """Keycloak's RS256 tokens (ADR 20); local dev tokens (HS256) unless they are off."""
+    required: Options = {"require": ["exp", "sub", "aud", "iss"]}
+    alg = jwt.get_unverified_header(token).get("alg")
+    if alg == "RS256" and settings.keycloak_issuer:
+        key = jwks_client(settings).get_signing_key_from_jwt(token).key
+        return jwt.decode(
+            token, key, algorithms=["RS256"], audience=settings.keycloak_audience,
+            issuer=settings.keycloak_issuer, options=required,
+        )  # fmt: skip
+    if alg == "HS256" and settings.dev_tokens:
+        return jwt.decode(
+            token, settings.jwt_secret.get_secret_value(), algorithms=["HS256"],
+            audience=settings.jwt_audience, issuer=settings.jwt_issuer, options=required,
+        )  # fmt: skip
+    raise jwt.InvalidTokenError(f"tokens signed with {alg} are not accepted here")
+
+
 def get_principal(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
     settings: Annotated[Settings, Depends(get_settings)],
@@ -39,20 +70,13 @@ def get_principal(
     if credentials is None:
         raise _unauthorized()
     try:
-        claims = jwt.decode(
-            credentials.credentials,
-            settings.jwt_secret.get_secret_value(),
-            algorithms=["HS256"],
-            audience=settings.jwt_audience,
-            issuer=settings.jwt_issuer,
-            options={"require": ["exp", "sub", "aud", "iss"]},
-        )
+        claims = verify(credentials.credentials, settings)
         return Principal(
             user_id=claims["sub"],
             tenant_id=claims.get("tenant_id"),
             roles=claims.get("roles", []),
         )
-    except (jwt.InvalidTokenError, ValidationError) as error:
+    except (jwt.InvalidTokenError, jwt.PyJWKClientError, ValidationError) as error:
         raise _unauthorized() from error
 
 

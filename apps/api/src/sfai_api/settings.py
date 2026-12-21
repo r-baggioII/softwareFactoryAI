@@ -13,10 +13,19 @@ class Settings(BaseSettings):
 
     environment: Literal["local", "test", "production"] = "local"
     database_url: SecretStr
-    # Signs local development tokens. Keycloak's public keys replace it in M4.
+    # Signs local development tokens (`make token`, tests). Off in production (ADR 20).
     jwt_secret: SecretStr = Field(min_length=32)
     jwt_audience: str = "sfai-api"
     jwt_issuer: str = "sfai-dev"
+    dev_tokens: bool = True
+
+    # Keycloak (ADR 20): the realm's issuer, as tokens state it, and the audience they carry.
+    keycloak_issuer: str | None = "http://localhost:18180/realms/sfai"
+    keycloak_audience: str = "sfai-api"
+
+    @property
+    def keycloak_jwks_url(self) -> str:
+        return f"{self.keycloak_issuer}/protocol/openid-connect/certs"
 
     # Until the classifier runs, every Work Item gets the S budget (spec section 9).
     default_budget_usd: Decimal = Decimal("2.00")
@@ -39,9 +48,12 @@ class Settings(BaseSettings):
     demo_fault: bool = False
 
     @model_validator(mode="after")
-    def _no_demo_fault_in_production(self) -> "Settings":
-        if self.demo_fault and self.environment == "production":
-            raise ValueError("SFAI_DEMO_FAULT is for local demos, never production")
+    def _no_demo_settings_in_production(self) -> "Settings":
+        if self.environment == "production":
+            if self.demo_fault:
+                raise ValueError("SFAI_DEMO_FAULT is for local demos, never production")
+            if self.dev_tokens:
+                raise ValueError("production takes Keycloak tokens only: SFAI_DEV_TOKENS=false")
         return self
 
 

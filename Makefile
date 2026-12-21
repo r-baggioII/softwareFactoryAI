@@ -38,8 +38,8 @@ seed: migrate ## Create the demo tenant and its repository
 api: seed ## Run the API on http://127.0.0.1:18000
 	@$(RUN) $(UV) run uvicorn sfai_api.main:app --host 127.0.0.1 --port 18000 --reload --reload-dir apps --reload-dir packages
 
-token: $(UV) ## Print a 12 hour development token for the demo tenant
-	@$(RUN) $(UV) run sfai-dev-token
+token: $(UV) ## A 12 hour dev token for the demo tenant; ARGS=--keycloak for a real one (ADR 20)
+	@$(RUN) $(UV) run sfai-dev-token $(ARGS)
 
 intake: $(UV) ## Talk to the intake in a terminal (ADR 19); needs `make api`; calls the model
 	@$(RUN) SFAI_TOKEN=$$($(UV) run sfai-dev-token) $(UV) run sfai-intake chat

@@ -1,8 +1,12 @@
 """Local development helpers: a demo tenant and a token for it. Refused in production."""
 
+import argparse
+import os
+import sys
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+import httpx
 import jwt
 from sfai_schemas import PreviewConfig, TestConfig
 from sqlalchemy import select
@@ -73,12 +77,38 @@ def seed_main() -> None:
     print(f"Seeded the demo tenant with {DEMO_REPO}")
 
 
+def keycloak_token(settings: Settings, user: str, password: str) -> str:
+    """A real Keycloak token for a demo user, through the local-only `sfai-dev-cli` client."""
+    response = httpx.post(
+        f"{settings.keycloak_issuer}/protocol/openid-connect/token",
+        data={
+            "grant_type": "password",
+            "client_id": "sfai-dev-cli",
+            "username": user,
+            "password": password,
+            "scope": "openid",
+        },
+        timeout=30,
+    )
+    response.raise_for_status()
+    return str(response.json()["access_token"])
+
+
 def token_main() -> None:
+    """`make token`: a dev token; `make token ARGS=--keycloak` (or `--user dev`): Keycloak's."""
+    parser = argparse.ArgumentParser(description=token_main.__doc__)
+    parser.add_argument("--keycloak", action="store_true", help="a real token from Keycloak")
+    parser.add_argument("--user", default="cliente", help="Keycloak demo user: cliente or dev")
+    args = parser.parse_args()
+    settings = get_settings()
+    if args.keycloak or args.user != "cliente":
+        password = os.environ.get("SFAI_KEYCLOAK_DEMO_PASSWORD")
+        if not password:
+            sys.exit("SFAI_KEYCLOAK_DEMO_PASSWORD is not set: run scripts/bootstrap-env.sh")
+        print(keycloak_token(settings, args.user, password))
+        return
     print(
         make_token(
-            get_settings(),
-            tenant_id=DEMO_TENANT_ID,
-            user_id=DEMO_USER_ID,
-            roles=["client_requester"],
+            settings, tenant_id=DEMO_TENANT_ID, user_id=DEMO_USER_ID, roles=["client_requester"]
         )
     )

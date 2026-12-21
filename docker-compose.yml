@@ -228,6 +228,32 @@ services:
       timeout: 5s
       retries: 10
 
+  # Sign-in for the portal and the API (spec §7.1, ADR 20): realm `sfai`, imported from
+  # platform/keycloak once. Dev mode keeps its data in a file on the volume.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run make bootstrap}
+      # Tokens say this issuer whoever asks, so the API checks one value.
+      KC_HOSTNAME: http://localhost:18180
+      SFAI_KEYCLOAK_DEMO_PASSWORD: ${SFAI_KEYCLOAK_DEMO_PASSWORD:?run make bootstrap}
+    volumes:
+      - keycloak:/opt/keycloak/data
+      - ./platform/keycloak/realm-sfai.json:/opt/keycloak/data/import/realm-sfai.json:ro
+    ports: ["127.0.0.1:18180:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
   # The Orchestrator's workflow engine (spec §7.4, ADR 13): Temporal's single-binary dev
   # server, its history in SQLite on a volume. Workers and the API run on the host.
   temporal:
@@ -352,3 +378,4 @@ volumes:
   minio:
   git-proxy:
   temporal:
+  keycloak:

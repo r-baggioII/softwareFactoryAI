@@ -13,7 +13,7 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text and 2. its eval done; 3. Keycloak next |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake, 2. its eval, 3. Keycloak done; 4. portal next |
 | M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -29,6 +29,7 @@ they differ from the spec.
 | `temporal` | The Orchestrator's workflow engine (dev server, SQLite) | 17233, 18233 (UI) |
 | `preview-proxy` | The one way into previews of agent branches (ADR 14) | 18090 |
 | `mcp` | The MCP servers `workitems`, `code-search`, `docs` (ADR 17) | 18083 |
+| `keycloak` | Sign-in: realm `sfai`, roles, the tenant claim (ADR 20) | 18180 |
 | `classifier`, `embedder` (profile `classifier`) | Local llama.cpp models | 18080, 18082 |
 
 Networks: `default`, `sandbox` (Docker name `sfai_sandbox`) and `preview` (`sfai_preview`),
@@ -259,7 +260,13 @@ recall 1.0).
    Qwen4, 24/24 tasks reached a confirmed Spec in 5.5 turns, covering 95 % of the original
    criteria; 1 misunderstanding (wb-017), 2 details never asked for. The Spec type was
    wrong in 4 tasks until a writer fix, checked on their saved summaries.
-3. Keycloak. 4. Portal. 5. Voice (LiveKit). 6. Demo.
+3. **Keycloak: done (ADR 20).** Realm `sfai` in Compose: roles `client_requester`,
+   `client_admin`, `factory_dev`; clients `sfai-portal` (PKCE) and `sfai-dev-cli` (local
+   password grant); users `cliente` and `dev` (password in `.env`). Tokens carry `tenant_id`
+   (a user attribute only an admin can edit) and `roles`. The API checks them against the
+   realm's keys; dev tokens still work, and production refuses them.
+   `make token ARGS=--keycloak` prints a real one.
+4. Portal. 5. Voice (LiveKit). 6. Demo.
 
 ## How to work here
 
