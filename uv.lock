@@ -1935,6 +1935,7 @@ source = { editable = "evals" }
 dependencies = [
     { name = "pyyaml" },
     { name = "sfai-developer" },
+    { name = "sfai-intake" },
     { name = "sfai-orchestrator" },
     { name = "sfai-qa" },
     { name = "sfai-schemas" },
@@ -1944,6 +1945,7 @@ dependencies = [
 requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sfai-developer", editable = "agents/developer" },
+    { name = "sfai-intake", editable = "agents/intake" },
     { name = "sfai-orchestrator", editable = "orchestrator" },
     { name = "sfai-qa", editable = "agents/qa" },
     { name = "sfai-schemas", editable = "packages/schemas" },

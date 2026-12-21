@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -99,3 +99,6 @@ eval-developer: $(UV) ## Baseline vs. pipeline on real coding models. Costs mone
 
 eval-qa: $(UV) ## QA Agent: fail each task's bug, pass its fix. Real models, costs money: ask first
 	$(RUN) $(UV) run sfai-eval-qa $(ARGS)
+
+eval-intake: $(UV) ## Intake with simulated clients (ADR 19). Calls the model ~12 times a task: ask first
+	$(RUN) $(UV) run sfai-eval-intake $(ARGS)
