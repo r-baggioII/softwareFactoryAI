@@ -10,6 +10,7 @@ from sfai_schemas import (
     AuditEvent,
     HumanAction,
     Signal,
+    Spec,
     WorkflowInput,
     WorkItem,
     WorkItemCreate,
@@ -18,6 +19,7 @@ from sfai_schemas import (
     can_move,
 )
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 from temporalio.service import RPCError
 
 from sfai_api import audit
@@ -27,12 +29,13 @@ from sfai_api.auth import (
     ClientPrincipal,
     CurrentPrincipal,
     FactoryDevPrincipal,
+    Principal,
 )
 from sfai_api.db import DbSession, Repository, WorkItemNoteRow, WorkItemRow
-from sfai_api.orchestration import OrchestratorDep, OrchestratorUnavailable
+from sfai_api.orchestration import Orchestrator, OrchestratorDep, OrchestratorUnavailable
 from sfai_api.settings import Settings, get_settings
 from sfai_api.states import change_state
-from sfai_api.telemetry import tracer
+from sfai_api.telemetry import trace_context, tracer
 
 router = APIRouter(prefix="/workitems", tags=["work items"])
 
@@ -43,47 +46,55 @@ class CancelBody(BaseModel):
     reason: str = Field(default="", max_length=2000)
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
-def create_work_item(
-    body: WorkItemCreate,
-    principal: ClientPrincipal,
-    session: DbSession,
-    settings: Annotated[Settings, Depends(get_settings)],
-) -> WorkItem:
+def new_work_item(
+    session: Session,
+    principal: Principal,
+    repo: str,
+    spec: Spec,
+    settings: Settings,
+    *,
+    trace_id: str | None = None,
+) -> WorkItemRow:
+    """A draft Work Item, audited. The caller commits.
+
+    Without `trace_id` the Work Item starts its own trace; the intake passes its session's,
+    so the conversation and the work are one trace (ADR 19).
+    """
     registered = session.scalar(
         select(Repository.id).where(
-            Repository.tenant_id == principal.tenant_id, Repository.full_name == body.repo
+            Repository.tenant_id == principal.tenant_id, Repository.full_name == repo
         )
     )
     if registered is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "repository not found")
 
     work_item_id = uuid4()
-    spec_json = body.spec.model_dump_json()
+    spec_json = spec.model_dump_json()
     ids = {"workitem_id": str(work_item_id), "tenant_id": str(principal.tenant_id)}
     # An empty Context makes this a root span, so the Work Item owns its trace and
     # a caller cannot choose the trace id through a traceparent header.
+    parent = trace_context(trace_id) if trace_id else Context()
     with tracer.start_as_current_span(
         "work_item",
-        context=Context(),
+        context=parent,
         attributes={
             **ids,
-            "langfuse.trace.name": f"work_item: {body.spec.title}",
+            "langfuse.trace.name": f"work_item: {spec.title}",
             "langfuse.user.id": str(principal.user_id),
-            "langfuse.trace.tags": ["work-item", body.spec.type.value],
+            "langfuse.trace.tags": ["work-item", spec.type.value],
             "langfuse.trace.metadata.workitem_id": ids["workitem_id"],
             "langfuse.trace.metadata.tenant_id": ids["tenant_id"],
-            "langfuse.trace.metadata.repo": body.repo,
+            "langfuse.trace.metadata.repo": repo,
             "langfuse.observation.input": spec_json,
         },
     ) as span:
         row = WorkItemRow(
             id=work_item_id,
             tenant_id=principal.tenant_id,
-            repo=body.repo,
+            repo=repo,
             created_by=principal.user_id,
             state=WorkItemState.draft.value,
-            spec=body.spec.model_dump(mode="json"),
+            spec=spec.model_dump(mode="json"),
             budget_usd=settings.default_budget_usd,
             trace_id=format_trace_id(span.get_span_context().trace_id),
         )
@@ -97,12 +108,22 @@ def create_work_item(
                 action="workitem.created",
                 target=f"workitem:{work_item_id}",
                 trace_id=row.trace_id,
-                payload={"repo": body.repo, "type": body.spec.type.value, "state": row.state},
+                payload={"repo": repo, "type": spec.type.value, "state": row.state},
             )
-            session.commit()
-        item = WorkItem.model_validate(row)
-        span.set_attribute("langfuse.observation.output", f'{{"state": "{item.state}"}}')
-    return item
+        span.set_attribute("langfuse.observation.output", f'{{"state": "{row.state}"}}')
+    return row
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_work_item(
+    body: WorkItemCreate,
+    principal: ClientPrincipal,
+    session: DbSession,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> WorkItem:
+    row = new_work_item(session, principal, body.repo, body.spec, settings)
+    session.commit()
+    return WorkItem.model_validate(row)
 
 
 @router.get("")
@@ -186,6 +207,14 @@ async def confirm_work_item(
     Confirming again is safe: it starts the workflow if a first attempt could not.
     """
     row = _own_work_item(session, work_item_id, principal.tenant_id)
+    await confirm(session, row, principal, orchestrator)
+    return WorkItem.model_validate(row)
+
+
+async def confirm(
+    session: Session, row: WorkItemRow, principal: Principal, orchestrator: Orchestrator
+) -> None:
+    """The client's confirmation: `spec_confirmed`, then the workflow. Safe to repeat."""
     if row.state == WorkItemState.draft.value:
         change_state(
             session, row, WorkItemState.spec_confirmed, actor_type="user",
@@ -202,7 +231,6 @@ async def confirm_work_item(
         demo_fault=settings.demo_fault,
     )
     await _call(orchestrator.start(start))
-    return WorkItem.model_validate(row)
 
 
 @router.post("/{work_item_id}/approve-scope", status_code=status.HTTP_202_ACCEPTED)

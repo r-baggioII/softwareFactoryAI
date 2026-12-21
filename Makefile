@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -41,6 +41,9 @@ api: seed ## Run the API on http://127.0.0.1:18000
 token: $(UV) ## Print a 12 hour development token for the demo tenant
 	@$(RUN) $(UV) run sfai-dev-token
 
+intake: $(UV) ## Talk to the intake in a terminal (ADR 19); needs `make api`; calls the model
+	@$(RUN) SFAI_TOKEN=$$($(UV) run sfai-dev-token) $(UV) run sfai-intake chat
+
 orchestrator: $(UV) ## Run the Orchestrator's Temporal worker (ADR 13); UI on http://localhost:18233
 	@$(RUN) $(UV) run sfai-orchestrator worker
 
@@ -74,7 +77,7 @@ lint: $(UV) ## Check style and formatting
 	$(UV) run ruff format --check .
 
 typecheck: $(UV) ## Check types
-	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src mcp-servers/src
+	$(UV) run mypy packages/schemas/src packages/a2a/src apps/api/src agents/intake/src evals/runners platform/git-proxy/src agents/developer/src agents/qa/src orchestrator/src mcp-servers/src
 
 test: $(UV) ## Run the tests (needs `make up`)
 	$(UV) run pytest

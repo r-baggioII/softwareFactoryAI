@@ -117,6 +117,37 @@ class AgentRunRow(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class IntakeSessionRow(Base):
+    """A conversation with a client that ends in a confirmed Spec (ADR 19)."""
+
+    __tablename__ = "intake_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "repo"], ["repositories.tenant_id", "repositories.full_name"]
+        ),
+        CheckConstraint(
+            "state IN ('talking', 'proposed', 'confirmed')", name="intake_sessions_state_check"
+        ),
+        Index("ix_intake_sessions_tenant_user", "tenant_id", "user_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    repo: Mapped[str] = mapped_column(String(200))
+    state: Mapped[str] = mapped_column(String(16), default="talking")
+    language: Mapped[str] = mapped_column(String(8), default="es")
+    messages: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list)
+    summary: Mapped[str | None]
+    spec: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    workitem_id: Mapped[UUID | None] = mapped_column(ForeignKey("work_items.id"))
+    trace_id: Mapped[str] = mapped_column(String(32))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 class WorkItemNoteRow(Base):
     """A note an agent left through MCP `workitems.append_note` (ADR 17). Append only."""
 

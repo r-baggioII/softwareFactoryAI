@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from sfai_api.intake import router as intake_router
 from sfai_api.settings import get_settings
 from sfai_api.telemetry import configure_telemetry
 from sfai_api.work_items import router
@@ -24,6 +25,7 @@ app = FastAPI(
     telemetry={"tracing": False, "metrics": False, "logs": False},
 )
 app.include_router(router)
+app.include_router(intake_router)
 
 
 @app.get("/healthz", tags=["health"])

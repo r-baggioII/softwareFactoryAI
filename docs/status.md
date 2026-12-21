@@ -1,6 +1,7 @@
 # Project status
 
-Last updated 2026-12-20: M3 done; its demo passed (ADR 18). M4 is next.
+Last updated 2026-12-21: M3 done (ADR 18). M4 in progress: the plan is ADR 19; part 1, the
+intake in text, is built.
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -12,7 +13,8 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice, M5 Kubernetes, M6 Autonomy | Not started |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text built; real conversations on Qwen4 next |
+| M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
 
@@ -240,6 +242,18 @@ recall 1.0).
    Item's trace, tested, not yet seen live). The audit chain checks out (31 events). The
    agents made 2 MCP calls (QA: `get_spec`, a `read_file` of a missing file) and left no
    notes: the tools are there, the agents barely use them.
+
+## M4 (spec §19): the parts of ADR 19
+
+1. **Intake in text: built.** A conversation becomes a confirmed Spec in two steps with one
+   model (`SFAI_INTAKE_TIER`, `medium`): the agent asks until it can write the request in a
+   few paragraphs; a structured-output call turns them into the Spec's other fields
+   (`description` is the paragraphs word for word). Checks are deterministic (the schema and
+   a few limits). The platform reads the summary and the criteria back; the client's "yes"
+   creates the Work Item in the session's trace and confirms it, so the M3 flow takes over.
+   `/intake/sessions` in the API, `make intake` in a terminal. Tried end to end on the local
+   `classifier` model (plumbing only); real conversations on Qwen4 are next.
+2. Simulated-client eval. 3. Keycloak. 4. Portal. 5. Voice (LiveKit). 6. Demo.
 
 ## How to work here
 

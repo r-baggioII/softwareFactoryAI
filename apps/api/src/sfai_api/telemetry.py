@@ -2,12 +2,15 @@
 
 import base64
 import logging
+import secrets
+from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
+from opentelemetry.trace import NonRecordingSpan, SpanContext, TraceFlags
 
 from sfai_api.settings import Settings
 
@@ -36,3 +39,14 @@ def configure_telemetry(settings: Settings, service_name: str = "sfai-api") -> T
         logger.warning("Langfuse is not configured: traces will not be exported")
     trace.set_tracer_provider(provider)
     return provider
+
+
+def trace_context(trace_id: str) -> Any:
+    """A parent in an existing trace (a Work Item's or an intake session's), for new spans."""
+    parent = SpanContext(
+        trace_id=int(trace_id, 16),
+        span_id=secrets.randbits(64) or 1,
+        is_remote=True,
+        trace_flags=TraceFlags(TraceFlags.SAMPLED),
+    )
+    return trace.set_span_in_context(NonRecordingSpan(parent))

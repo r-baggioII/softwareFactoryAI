@@ -2,7 +2,7 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     langfuse_host: str | None = None
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
+
+    # The intake (ADR 19): one LiteLLM tier for the conversation and the Spec writer.
+    litellm_url: str = "http://127.0.0.1:14000"
+    litellm_master_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("SFAI_LITELLM_MASTER_KEY", "LITELLM_MASTER_KEY"),
+    )
+    intake_tier: Literal["classifier", "small", "medium", "frontier"] = "medium"
 
     # How confirming a Work Item starts its workflow (ADR 18): operator settings, never the
     # client's. A forced tier for both agents, and the demo's fault injection (local only).

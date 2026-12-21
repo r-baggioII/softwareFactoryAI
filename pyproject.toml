@@ -17,6 +17,7 @@ members = [
   "platform/git-proxy",
   "agents/developer",
   "agents/qa",
+  "agents/intake",
   "orchestrator",
   "mcp-servers",
 ]
@@ -29,6 +30,7 @@ sfai-git-proxy = { workspace = true }
 sfai-developer = { workspace = true }
 sfai-orchestrator = { workspace = true }
 sfai-qa = { workspace = true }
+sfai-intake = { workspace = true }
 sfai-mcp = { workspace = true }
 
 [dependency-groups]
