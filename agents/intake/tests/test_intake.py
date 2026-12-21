@@ -239,3 +239,23 @@ def test_a_criterion_reads_as_one_sentence() -> None:
     assert criterion_text(AcceptanceCriterion(id="AC2", when="abro la URL", then="URL válida")) == (
         "Abro la URL: URL válida"
     )
+
+
+def test_litellm_chat_tries_again_after_broken_json() -> None:
+    answers = iter(['{"reply": "ho', '{"reply": "hola"}'])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": next(answers)}}]})
+
+    chat = LiteLLMChat("http://llm", "k", transport=httpx.MockTransport(handler))
+    assert chat.complete_json([], name="t", schema={}) == {"reply": "hola"}
+
+
+def test_an_answer_cut_at_the_token_limit_says_so() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        choice = {"finish_reason": "length", "message": {"content": ""}}
+        return httpx.Response(200, json={"choices": [choice]})
+
+    chat = LiteLLMChat("http://llm", "k", transport=httpx.MockTransport(handler))
+    with pytest.raises(ModelError, match="cut at max_tokens=4000"):
+        chat.complete_json([], name="t", schema={})

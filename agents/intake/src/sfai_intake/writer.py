@@ -19,8 +19,10 @@ MAX_TITLE = 120
 SYSTEM = """You turn a client's request, written in plain words, into the fields of a
 specification for a developer. Answer with JSON only.
 
-- type: "bug" if something that should work does not; "feature" for a new capability;
-  "change" for changing something that works.
+- type: "bug" if the request says something does not work as it should today (it fails,
+  is missing, is wrong or behaves unexpectedly), even when it is worded as what is needed;
+  "feature" for a new capability the application never had; "change" for changing
+  something that works as designed.
 - title: short, in the request's language.
 - acceptance_criteria: the observable outcomes that show it is done, as a person would
   check them in the application. One per distinct thing the request says should happen or

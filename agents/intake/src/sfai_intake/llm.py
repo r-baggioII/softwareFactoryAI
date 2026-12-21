@@ -20,7 +20,7 @@ class ChatModel(Protocol):
         *,
         name: str,
         schema: dict[str, Any],
-        max_tokens: int = 1200,
+        max_tokens: int = 4000,
     ) -> dict[str, Any]: ...
 
 
@@ -48,7 +48,7 @@ class LiteLLMChat:
         *,
         name: str,
         schema: dict[str, Any],
-        max_tokens: int = 1200,
+        max_tokens: int = 4000,
     ) -> dict[str, Any]:
         body = {
             "model": self.tier,
@@ -60,17 +60,25 @@ class LiteLLMChat:
                 "json_schema": {"name": name, "schema": schema},
             },
         }
-        with tracer.start_as_current_span(f"intake.llm {name}", attributes={"tier": self.tier}):
-            try:
-                r = self.http.post("/v1/chat/completions", json=body)
-                r.raise_for_status()
-                content = r.json()["choices"][0]["message"]["content"] or ""
-                answer = json.loads(_strip_fence(content))
-            except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
-                raise ModelError(f"{name}: {type(exc).__name__}: {exc}"[:500]) from exc
-        if not isinstance(answer, dict):
-            raise ModelError(f"{name}: the answer is not a JSON object")
-        return answer
+        error: Exception | None = None
+        # Two tries: a model now and then cuts its JSON short or breaks it, even under a schema.
+        for _ in range(2):
+            with tracer.start_as_current_span(f"intake.llm {name}", attributes={"tier": self.tier}):
+                try:
+                    r = self.http.post("/v1/chat/completions", json=body)
+                    r.raise_for_status()
+                    choice = r.json()["choices"][0]
+                    if choice.get("finish_reason") == "length":
+                        # A reasoning model can spend the whole budget thinking.
+                        raise ValueError(f"the answer was cut at max_tokens={max_tokens}")
+                    answer = json.loads(_strip_fence(choice["message"]["content"] or ""))
+                except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+                    error = exc
+                    continue
+            if isinstance(answer, dict):
+                return answer
+            error = ValueError("the answer is not a JSON object")
+        raise ModelError(f"{name}: {type(error).__name__}: {error}"[:500]) from error
 
 
 def _strip_fence(text: str) -> str:

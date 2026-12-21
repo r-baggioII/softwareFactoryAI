@@ -120,7 +120,7 @@ class Counted:
         *,
         name: str,
         schema: dict[str, Any],
-        max_tokens: int = 1200,
+        max_tokens: int = 4000,
     ) -> dict[str, Any]:
         self.calls += 1
         return self.model.complete_json(messages, name=name, schema=schema, max_tokens=max_tokens)
@@ -179,7 +179,9 @@ def client_say(model: ChatModel, gold: Spec, conversation: list[tuple[str, str]]
     for role, text in conversation:
         # From the client's side, the intake assistant is the "user" it answers.
         messages.append({"role": "user" if role == "agent" else "assistant", "content": text})
-    answer = model.complete_json(messages, name="client_turn", schema=CLIENT_SCHEMA, max_tokens=400)
+    answer = model.complete_json(
+        messages, name="client_turn", schema=CLIENT_SCHEMA, max_tokens=2000
+    )
     say = str(answer.get("say", "")).strip()
     if not say:
         raise ModelError("client_turn: empty")
@@ -191,7 +193,7 @@ def judge(model: ChatModel, gold: Spec, produced: Spec) -> dict[str, Any]:
         "{produced}", render_spec(produced)
     )
     return model.complete_json(
-        [{"role": "user", "content": prompt}], name="judge", schema=JUDGE_SCHEMA, max_tokens=800
+        [{"role": "user", "content": prompt}], name="judge", schema=JUDGE_SCHEMA, max_tokens=4000
     )
 
 

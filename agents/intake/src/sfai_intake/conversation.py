@@ -84,7 +84,7 @@ def chat_messages(repo: str, messages: list[Message]) -> list[dict[str, str]]:
 
 def next_turn(model: ChatModel, repo: str, messages: list[Message]) -> Turn:
     answer = model.complete_json(
-        chat_messages(repo, messages), name="intake_turn", schema=TURN_SCHEMA, max_tokens=1500
+        chat_messages(repo, messages), name="intake_turn", schema=TURN_SCHEMA, max_tokens=3000
     )
     try:
         turn = Turn.model_validate(answer)

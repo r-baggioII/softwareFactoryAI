@@ -1,0 +1,2382 @@
+[
+  {
+    "task": "wb-001",
+    "confirmed": true,
+    "client_turns": 8,
+    "intake_calls": 9,
+    "seconds": 104.2,
+    "type_right": false,
+    "exact_texts": 1,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 4,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me fijé que en la lista de tableros siempre falta un color, nunca aparece."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarme. Para entenderlo bien: ¿te refieres a que en la lista cada tablero debería mostrar un color y ninguno lo muestra?"
+      },
+      {
+        "role": "client",
+        "text": "No, los colores sí se ven, pero uno de la paleta nunca aparece, así que los demás se repiten mucho."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo: hay un color de la paleta que nunca se usa y por eso los demás se repiten. ¿El color de cada tablero se elige a mano o se asigna solo al crearlo?"
+      },
+      {
+        "role": "client",
+        "text": "Solo, se asigna automático al crearlo, yo no elijo nada."
+      },
+      {
+        "role": "agent",
+        "text": "¿Sabes cuál es ese color que nunca aparece? ¿Cómo te diste cuenta de que era uno en particular?"
+      },
+      {
+        "role": "client",
+        "text": "Es el violeta oscuro, el último de la paleta. Me di cuenta porque creé un montón de tableros y miré las miniaturas, y ese nunca se ve."
+      },
+      {
+        "role": "agent",
+        "text": "Entonces lo que necesitas es que, al crear tableros, el violeta oscuro también se use, para que los colores se repartan mejor y no se repitan tanto. ¿Es eso?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso. Y también que si el mismo tablero o persona vuelve a aparecer siempre le quede el mismo color."
+      },
+      {
+        "role": "agent",
+        "text": "De acuerdo con lo del violeta oscuro. Sobre lo otro: cuando decís \"persona\", ¿a qué te referís? ¿Hay algo así dentro del tablero, por ejemplo el nombre de quien lo creó?"
+      },
+      {
+        "role": "client",
+        "text": "No, me refiero a las personas conectadas a la app, los usuarios. Cada una también recibe un color y a ellas les pasa lo mismo."
+      },
+      {
+        "role": "agent",
+        "text": "¿A los usuarios también les falta ese mismo violeta oscuro, o ahí es otro color el que nunca aparece?"
+      },
+      {
+        "role": "client",
+        "text": "El mismo violeta, a los usuarios también les falta."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la asignación automática de colores falta el violeta oscuro, el último de la paleta: nunca se usa, ni en los tableros ni en los usuarios, así que los demás colores se repiten mucho. Se necesita que ese color también se asigne automáticamente al crear tableros y usuarios.\n\nAdemás, cada tablero y cada usuario debe quedar siempre con el mismo color: si el mismo tablero o la misma persona vuelve a aparecer, el color debe ser el mismo de siempre.\n\nCuando esté hecho: al crear varios tableros y mirar las miniaturas de la lista, el violeta oscuro se verá entre los colores y los demás se repetirán menos; los usuarios también podrán recibirlo; y un mismo tablero o usuario siempre mostrará el mismo color.\n\nLo vamos a dar por terminado cuando:\n1. Varios tableros creados, se miran las miniaturas de la lista: el violeta oscuro se ve entre los colores y los demás se repiten menos\n2. La asignación automática de colores al crear usuarios, se crean usuarios: los usuarios también pueden recibir el violeta oscuro\n3. Un mismo tablero, vuelve a aparecer: muestra siempre el mismo color de siempre\n4. Una misma persona (usuario), vuelve a aparecer: muestra siempre el mismo color de siempre\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así, eso es todo lo que quería. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "feature",
+      "title": "Incluir el violeta oscuro en la asignación automática de colores y mantener el mismo color por tablero y usuario",
+      "description": "En la asignación automática de colores falta el violeta oscuro, el último de la paleta: nunca se usa, ni en los tableros ni en los usuarios, así que los demás colores se repiten mucho. Se necesita que ese color también se asigne automáticamente al crear tableros y usuarios.\n\nAdemás, cada tablero y cada usuario debe quedar siempre con el mismo color: si el mismo tablero o la misma persona vuelve a aparecer, el color debe ser el mismo de siempre.\n\nCuando esté hecho: al crear varios tableros y mirar las miniaturas de la lista, el violeta oscuro se verá entre los colores y los demás se repetirán menos; los usuarios también podrán recibirlo; y un mismo tablero o usuario siempre mostrará el mismo color.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "varios tableros creados",
+          "when": "se miran las miniaturas de la lista",
+          "then": "el violeta oscuro se ve entre los colores y los demás se repiten menos"
+        },
+        {
+          "id": "AC2",
+          "given": "la asignación automática de colores al crear usuarios",
+          "when": "se crean usuarios",
+          "then": "los usuarios también pueden recibir el violeta oscuro"
+        },
+        {
+          "id": "AC3",
+          "given": "un mismo tablero",
+          "when": "vuelve a aparecer",
+          "then": "muestra siempre el mismo color de siempre"
+        },
+        {
+          "id": "AC4",
+          "given": "una misma persona (usuario)",
+          "when": "vuelve a aparecer",
+          "then": "muestra siempre el mismo color de siempre"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Asignación automática de colores (tableros y usuarios)",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-002",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 8,
+    "seconds": 73.8,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me fijé que al registrarme a veces me queda el nombre en blanco arriba a la derecha y no sé bien por qué."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarlo. Para entenderlo mejor: ¿te pasa justo al terminar el registro, o también al volver a entrar más tarde?"
+      },
+      {
+        "role": "client",
+        "text": "Me pasa al terminar el registro, ahí ya aparece vacío. Después no lo probé."
+      },
+      {
+        "role": "agent",
+        "text": "¿Qué nombre esperabas ver ahí arriba a la derecha: el que escribiste al registrarte?"
+      },
+      {
+        "role": "client",
+        "text": "Bueno, escribí solo espacios a propósito y me gustaría que tome la parte del email antes de la arroba."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nAl terminar el registro, el nombre que se muestra arriba a la derecha queda en blanco cuando se escribe solo espacios. Se quiere que en ese caso se muestre la parte del correo electrónico que está antes de la arroba. Al registrarse así, arriba a la derecha debería verse esa parte del correo en lugar del nombre vacío.\n\nLo vamos a dar por terminado cuando:\n1. Que al registrarse se escribe solo espacios en el nombre, se termina el registro: arriba a la derecha se ve la parte del correo electrónico que está antes de la arroba en lugar del nombre vacío\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero falta otra cosa: si escribo un nombre normal con espacios adelante o atrás, esos espacios también se deberían quitar."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nAl terminar el registro, el nombre que se muestra arriba a la derecha queda en blanco cuando se escribe solo espacios. Se quiere que en ese caso se muestre la parte del correo electrónico que está antes de la arroba.\n\nAdemás, cuando se escribe un nombre normal con espacios adelante o atrás, esos espacios también se deberían quitar.\n\nSe va por terminado cuando:\n1. Al registrarse se escribe solo espacios en el nombre y se termina el registro: arriba a la derecha se ve la parte del correo electrónico que está antes de la arroba, en lugar del nombre vacío.\n2. Al registrarse se escribe un nombre normal con espacios adelante o atrás: arriba a la derecha se ve el nombre sin esos espacios.\n\nLo vamos a dar por terminado cuando:\n1. Al registrarse se escribe solo espacios en el nombre, se termina el registro: arriba a la derecha se ve la parte del correo electrónico que está antes de la arroba, en lugar del nombre vacío\n2. Al registrarse se escribe un nombre normal con espacios adelante o atrás, se termina el registro: arriba a la derecha se ve el nombre sin esos espacios\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Mandalo así."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Nombre arriba a la derecha en blanco con solo espacios: mostrar parte del correo antes de la @",
+      "description": "Al terminar el registro, el nombre que se muestra arriba a la derecha queda en blanco cuando se escribe solo espacios. Se quiere que en ese caso se muestre la parte del correo electrónico que está antes de la arroba.\n\nAdemás, cuando se escribe un nombre normal con espacios adelante o atrás, esos espacios también se deberían quitar.\n\nSe va por terminado cuando:\n1. Al registrarse se escribe solo espacios en el nombre y se termina el registro: arriba a la derecha se ve la parte del correo electrónico que está antes de la arroba, en lugar del nombre vacío.\n2. Al registrarse se escribe un nombre normal con espacios adelante o atrás: arriba a la derecha se ve el nombre sin esos espacios.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "Al registrarse se escribe solo espacios en el nombre",
+          "when": "se termina el registro",
+          "then": "arriba a la derecha se ve la parte del correo electrónico que está antes de la arroba, en lugar del nombre vacío"
+        },
+        {
+          "id": "AC2",
+          "given": "Al registrarse se escribe un nombre normal con espacios adelante o atrás",
+          "when": "se termina el registro",
+          "then": "arriba a la derecha se ve el nombre sin esos espacios"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Nombre mostrado arriba a la derecha",
+      "reproduction_steps": [
+        "Registrarse escribiendo solo espacios en el nombre",
+        "Terminar el registro",
+        "Observar arriba a la derecha: el nombre se ve en blanco"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-003",
+    "confirmed": true,
+    "client_turns": 4,
+    "intake_calls": 5,
+    "seconds": 40.4,
+    "type_right": false,
+    "exact_texts": 4,
+    "exact_kept": 4,
+    "original_criteria": 3,
+    "produced_criteria": 2,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Ey, algo no anda bien con el tiempo que aparece en la lista de tableros."
+      },
+      {
+        "role": "agent",
+        "text": "¡Hola! Vamos a verlo. ¿Qué es lo que ves mal en la hora de la lista de tableros: que está en otra zona horaria, que no se actualiza, o algo distinto?"
+      },
+      {
+        "role": "client",
+        "text": "No, la hora está bien. El problema es que si toqué el tablero hace poquito, dice «hace 0 min» en vez de «recién»."
+      },
+      {
+        "role": "agent",
+        "text": "Entendido: en la lista de tableros, cuando el tablero se tocó hace menos de un minuto aparece «hace 0 min» y debería decir «recién». ¿Querés que «recién» aparezca solo en ese primer minuto, o hasta pasados algunos minutos?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, solo ese primer minuto. Después que siga como ahora, tipo «hace 5 min» o «hace 3 h»."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la lista de tableros, cuando un tablero se tocó hace menos de un minuto, debe mostrarse «recién» en lugar de «hace 0 min». Pasado ese primer minuto, se sigue mostrando como ahora, por ejemplo «hace 5 min» o «hace 3 h».\n\nLo vamos a dar por terminado cuando:\n1. Un tablero que se tocó hace menos de un minuto, se ve la lista de tableros: se muestra «recién» en lugar de «hace 0 min»\n2. Un tablero que se tocó hace más de un minuto, se ve la lista de tableros: se sigue mostrando como ahora, por ejemplo «hace 5 min» o «hace 3 h»\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así. Mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "change",
+      "title": "Mostrar «recién» en la lista de tableros para tableros tocados hace menos de un minuto",
+      "description": "En la lista de tableros, cuando un tablero se tocó hace menos de un minuto, debe mostrarse «recién» en lugar de «hace 0 min». Pasado ese primer minuto, se sigue mostrando como ahora, por ejemplo «hace 5 min» o «hace 3 h».",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un tablero que se tocó hace menos de un minuto",
+          "when": "se ve la lista de tableros",
+          "then": "se muestra «recién» en lugar de «hace 0 min»"
+        },
+        {
+          "id": "AC2",
+          "given": "un tablero que se tocó hace más de un minuto",
+          "when": "se ve la lista de tableros",
+          "then": "se sigue mostrando como ahora, por ejemplo «hace 5 min» o «hace 3 h»"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "lista de tableros",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-004",
+    "confirmed": true,
+    "client_turns": 4,
+    "intake_calls": 5,
+    "seconds": 59.1,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 3,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Cuando agrupo varias cosas con Ctrl+G después no se comportan como un grupo, se mueve una sola."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias, te ayudo con eso. ¿Puedes contarme los pasos para verlo? Por ejemplo, qué agrupas con Ctrl+G y qué haces después para notar que solo se mueve una."
+      },
+      {
+        "role": "client",
+        "text": "Hago dos rectángulos, los elijo los dos con Shift+clic y aprieto Ctrl+G. Después le hago clic a uno solo y se selecciona solo ese, y al arrastrarlo el otro se queda quieto."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. ¿Esperas que al hacer clic en uno de los rectángulos agrupados se seleccionen los dos juntos, y que al arrastrarlos se muevan los dos como un solo objeto?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Y si algo no está agrupado, que se seleccione solo esa cosa."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero blanco, cuando se agrupan varias cosas con Ctrl+G (por ejemplo dos rectángulos elegidos con Shift+clic), el grupo no se comporta como grupo: al hacer clic en uno solo se selecciona solo ese, y al arrastrarlo el otro se queda quieto.\n\nSe necesita que, después de agrupar con Ctrl+G, al hacer clic en cualquier parte del grupo se seleccionen todas las cosas agrupadas juntas, y que al arrastrarlas se muevan todas como un solo objeto. Si algo no está agrupado, debe seleccionarse solo esa cosa.\n\nLo vamos a dar por terminado cuando:\n1. Varias cosas agrupadas con Ctrl+G, se hace clic en cualquier parte del grupo: se seleccionan todas las cosas agrupadas juntas\n2. Varias cosas agrupadas con Ctrl+G, se arrastran: se mueven todas como un solo objeto\n3. Algo que no está agrupado, se hace clic en esa cosa: se selecciona solo esa cosa\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así, eso es justo lo que quiero. Nomás fijate que lo importante es que al hacer clic en el grupo se seleccione entero."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Los grupos creados con Ctrl+G no se comportan como grupo",
+      "description": "En el tablero blanco, cuando se agrupan varias cosas con Ctrl+G (por ejemplo dos rectángulos elegidos con Shift+clic), el grupo no se comporta como grupo: al hacer clic en uno solo se selecciona solo ese, y al arrastrarlo el otro se queda quieto.\n\nSe necesita que, después de agrupar con Ctrl+G, al hacer clic en cualquier parte del grupo se seleccionen todas las cosas agrupadas juntas, y que al arrastrarlas se muevan todas como un solo objeto. Si algo no está agrupado, debe seleccionarse solo esa cosa.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "varias cosas agrupadas con Ctrl+G",
+          "when": "se hace clic en cualquier parte del grupo",
+          "then": "se seleccionan todas las cosas agrupadas juntas"
+        },
+        {
+          "id": "AC2",
+          "given": "varias cosas agrupadas con Ctrl+G",
+          "when": "se arrastran",
+          "then": "se mueven todas como un solo objeto"
+        },
+        {
+          "id": "AC3",
+          "given": "algo que no está agrupado",
+          "when": "se hace clic en esa cosa",
+          "then": "se selecciona solo esa cosa"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tablero blanco",
+      "reproduction_steps": [
+        "Abrir el tablero blanco.",
+        "Elegir dos rectángulos con Shift+clic.",
+        "Agruparlos con Ctrl+G.",
+        "Hacer clic en uno solo de los elementos del grupo: se selecciona solo ese.",
+        "Arrastrarlo: el otro elemento se queda quieto."
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-005",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 7,
+    "seconds": 63.4,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Buenas, hay un problema cuando intento desagrupar cosas, no me quedan bien separadas."
+      },
+      {
+        "role": "agent",
+        "text": "Buenas, gracias por avisar. ¿En qué parte de la aplicación ocurre esto, en qué pantalla o herramienta cuando intentas desagrupar?"
+      },
+      {
+        "role": "client",
+        "text": "En el editor, cuando estoy trabajando con grupos de elementos."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, en el editor con los grupos. Cuando desagrupas, ¿qué ves exactamente que sale mal? Por ejemplo, ¿los elementos se quedan pegados, se mueven de sitio o se desordenan?"
+      },
+      {
+        "role": "client",
+        "text": "Se quedan juntos igual. Sale del grupo solo el primer elemento y los demás siguen agrupados entre sí, si hago clic en uno se siguen seleccionando los otros."
+      },
+      {
+        "role": "agent",
+        "text": "Ya te sigo: solo sale el primero y el resto siguen unidos. ¿Cómo intentas desagruparlo, con qué botón o menú lo haces?"
+      },
+      {
+        "role": "client",
+        "text": "Con el atajo, Ctrl+Shift+G, con el grupo seleccionado."
+      },
+      {
+        "role": "agent",
+        "text": "Ya tengo claro lo que pasa. ¿Qué esperarías que hiciera Ctrl+Shift+G: que todos los elementos del grupo queden sueltos e independientes entre sí?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Y que si deshago después, el grupo vuelva a quedar como estaba."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el editor, al desagrupar un grupo de elementos con el atajo Ctrl+Shift+G (teniendo el grupo seleccionado), solo se separa el primer elemento: los demás siguen agrupados entre sí y, al hacer clic en uno, se seleccionan los otros.\n\nSe espera que Ctrl+Shift+G deje todos los elementos del grupo sueltos e independientes entre sí, y que al deshacer la acción el grupo vuelva a quedar como estaba.\n\nLo vamos a dar por terminado cuando:\n1. Un grupo de elementos seleccionado en el editor, se pulsa el atajo Ctrl+Shift+G: todos los elementos del grupo quedan sueltos e independientes entre sí\n2. Se acaba de desagrupar el grupo con Ctrl+Shift+G, se deshace la acción: el grupo vuelve a quedar como estaba\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así, eso es justo lo que quiero. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Desagrupar con Ctrl+Shift+G solo separa el primer elemento del grupo",
+      "description": "En el editor, al desagrupar un grupo de elementos con el atajo Ctrl+Shift+G (teniendo el grupo seleccionado), solo se separa el primer elemento: los demás siguen agrupados entre sí y, al hacer clic en uno, se seleccionan los otros.\n\nSe espera que Ctrl+Shift+G deje todos los elementos del grupo sueltos e independientes entre sí, y que al deshacer la acción el grupo vuelva a quedar como estaba.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un grupo de elementos seleccionado en el editor",
+          "when": "se pulsa el atajo Ctrl+Shift+G",
+          "then": "todos los elementos del grupo quedan sueltos e independientes entre sí"
+        },
+        {
+          "id": "AC2",
+          "given": "se acaba de desagrupar el grupo con Ctrl+Shift+G",
+          "when": "se deshace la acción",
+          "then": "el grupo vuelve a quedar como estaba"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Editor",
+      "reproduction_steps": [
+        "Seleccionar un grupo de elementos en el editor",
+        "Pulsar el atajo Ctrl+Shift+G",
+        "Observar que solo se separa el primer elemento y los demás siguen agrupados entre sí",
+        "Hacer clic en uno de los elementos restantes y ver que se seleccionan los otros"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-006",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 6,
+    "seconds": 59.5,
+    "type_right": true,
+    "exact_texts": 1,
+    "exact_kept": 1,
+    "original_criteria": 2,
+    "produced_criteria": 1,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, cuando traigo al frente varios elementos seleccionados me quedan parados al revés."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias. Para entenderlo bien: cuando decís que quedan \"al revés\", ¿querés decir que los elementos aparecen girados o reflejados (como en un espejo), o que aparecen en el orden contrario al que los tenías?"
+      },
+      {
+        "role": "client",
+        "text": "El orden contrario, o sea el que estaba abajo pasa arriba. No es nada de giro ni espejo."
+      },
+      {
+        "role": "agent",
+        "text": "Entendido, se invierte el orden de las capas. ¿Cómo los traés al frente: seleccionás varios y apretás un botón o menú en particular? Decime cuál es para poder seguirlo tal cual."
+      },
+      {
+        "role": "client",
+        "text": "Con varios seleccionados uso «Traer al frente», que también se puede con Ctrl+]. Ahí quedan delante de todo, pero entre ellos se invierte el orden."
+      },
+      {
+        "role": "agent",
+        "text": "Ya te sigo. ¿Qué orden esperás que quede entre ellos al hacer «Traer al frente»: el mismo en que los tenías antes (el de abajo sigue abajo), o el orden en que los fuiste seleccionando?"
+      },
+      {
+        "role": "client",
+        "text": "El que tenía antes, o sea el de abajo sigue abajo. No depende del orden en que fui seleccionando."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nAl usar «Traer al frente» (botón o Ctrl+]) con varios elementos seleccionados, todos quedan delante de todo, pero entre ellos se invierte el orden: el que estaba abajo pasa arriba. Se espera que conserven el orden que ya tenían antes, sin depender del orden en que fueron seleccionados; el que estaba abajo sigue abajo.\n\nLo vamos a dar por terminado cuando:\n1. Varios elementos seleccionados, se usa «Traer al frente» (botón o Ctrl+]): todos los elementos quedan delante de todo y conservan el orden que ya tenían antes entre ellos, sin depender del orden en que fueron seleccionados; el que estaba abajo sigue abajo\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Nada más que lo que quiero es que entre ellos conserven el orden que tenían, el de abajo sigue abajo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "«Traer al frente» invierte el orden entre varios elementos seleccionados",
+      "description": "Al usar «Traer al frente» (botón o Ctrl+]) con varios elementos seleccionados, todos quedan delante de todo, pero entre ellos se invierte el orden: el que estaba abajo pasa arriba. Se espera que conserven el orden que ya tenían antes, sin depender del orden en que fueron seleccionados; el que estaba abajo sigue abajo.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "varios elementos seleccionados",
+          "when": "se usa «Traer al frente» (botón o Ctrl+])",
+          "then": "todos los elementos quedan delante de todo y conservan el orden que ya tenían antes entre ellos, sin depender del orden en que fueron seleccionados; el que estaba abajo sigue abajo"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Comando «Traer al frente» (botón y Ctrl+])",
+      "reproduction_steps": [
+        "Seleccionar varios elementos",
+        "Usar «Traer al frente» (botón o Ctrl+])",
+        "Observar que todos quedan delante de todo, pero entre ellos se invierte el orden: el que estaba abajo pasa arriba"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-007",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 7,
+    "seconds": 65.7,
+    "type_right": true,
+    "exact_texts": 2,
+    "exact_kept": 2,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, hay algo raro con el orden de las capas, los elementos no se mueven como deberían."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisar. Para entenderlo bien: ¿en qué parte de la aplicación está pasando eso, por ejemplo al cambiar el orden de las capas en alguna pantalla concreta?"
+      },
+      {
+        "role": "client",
+        "text": "En el editor, cuando uso «Enviar al fondo» para mover algo detrás de los demás."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. Cuando pulsas «Enviar al fondo», ¿qué pasa exactamente en lugar de lo que esperas?"
+      },
+      {
+        "role": "client",
+        "text": "Pasa lo mismo que con «Traer al frente», el elemento sigue arriba y no se va detrás de los demás."
+      },
+      {
+        "role": "agent",
+        "text": "Para asegurarme de que lo he entendido: ¿el problema ocurre con cualquier elemento del editor, o solo con alguno en concreto?"
+      },
+      {
+        "role": "client",
+        "text": "Con cualquier elemento, no depende de cuál sea. Lo probé con dos rectángulos superpuestos y me pasó igual."
+      },
+      {
+        "role": "agent",
+        "text": "Creo que ya lo tengo. Te lo resumo para que compruebes si es esto: en el editor, al usar «Enviar al fondo» el elemento debería colocarse detrás de los demás, y al usar «Traer al frente» debería quedar delante de todos. Ahora mismo, con cualquier elemento (lo probaste con dos rectángulos superpuestos), el elemento se queda arriba en los dos casos. Cuando esté arreglado, «Enviar al fondo» pondrá el elemento detrás del resto y «Traer al frente» lo pondrá delante, sin importar qué elemento sea. ¿Es eso?"
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero «Traer al frente» funciona bien, el problema es solo con «Enviar al fondo». Y falta un detalle: cuando mando varios elementos al fondo, entre ellos deberían conservar el orden que tenían."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el editor, al usar «Enviar al fondo» el elemento no se coloca detrás de los demás y se queda arriba. Ocurre con cualquier elemento; se probó con dos rectángulos superpuestos. «Traer al frente» funciona bien.\n\nAdemás, cuando se mandan varios elementos al fondo a la vez, entre ellos deberían conservar el orden que tenían.\n\nCuando esté arreglado: «Enviar al fondo» pondrá el elemento detrás del resto, sin importar qué elemento sea, y si se mandan varios al fondo a la vez, se colocarán detrás manteniendo el orden que tenían entre ellos.\n\nLo vamos a dar por terminado cuando:\n1. Dos rectángulos superpuestos en el editor, se usa «Enviar al fondo» en uno de los elementos: el elemento queda detrás del resto, sin importar qué elemento sea\n2. Varios elementos enviados al fondo a la vez, se mandan varios elementos al fondo simultáneamente: se colocan detrás del resto manteniendo el orden que tenían entre ellos\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "«Enviar al fondo» no coloca el elemento detrás de los demás",
+      "description": "En el editor, al usar «Enviar al fondo» el elemento no se coloca detrás de los demás y se queda arriba. Ocurre con cualquier elemento; se probó con dos rectángulos superpuestos. «Traer al frente» funciona bien.\n\nAdemás, cuando se mandan varios elementos al fondo a la vez, entre ellos deberían conservar el orden que tenían.\n\nCuando esté arreglado: «Enviar al fondo» pondrá el elemento detrás del resto, sin importar qué elemento sea, y si se mandan varios al fondo a la vez, se colocarán detrás manteniendo el orden que tenían entre ellos.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "dos rectángulos superpuestos en el editor",
+          "when": "se usa «Enviar al fondo» en uno de los elementos",
+          "then": "el elemento queda detrás del resto, sin importar qué elemento sea"
+        },
+        {
+          "id": "AC2",
+          "given": "varios elementos enviados al fondo a la vez",
+          "when": "se mandan varios elementos al fondo simultáneamente",
+          "then": "se colocan detrás del resto manteniendo el orden que tenían entre ellos"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "editor",
+      "reproduction_steps": [
+        "Abrir el editor y colocar dos rectángulos superpuestos",
+        "Seleccionar uno de los elementos",
+        "Usar «Enviar al fondo»",
+        "Observar que el elemento se queda arriba en lugar de detrás del otro"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-008",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 9,
+    "seconds": 98.6,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 3,
+    "produced_criteria": 3,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, hay un problema raro con las flechas cuando borro cosas del tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por contarlo. Para entenderlo bien: cuando borras algo del tablero, ¿qué pasa con las flechas? ¿Se quedan ahí solas, desaparecen o hacen otra cosa?"
+      },
+      {
+        "role": "client",
+        "text": "Se quedan ahí solas, apuntando a un lugar donde ya no hay nada."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo: quedan flechas sueltas apuntando a un sitio vacío. ¿Qué te gustaría que pasara en su lugar: que desaparezcan también las flechas que iban a lo que borraste?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Que desaparezcan con la figura, pero las flechas que van de una figura a otra no deberían tocarse."
+      },
+      {
+        "role": "agent",
+        "text": "Vale. Cuando borres una figura, las flechas que la tocaban desaparecen. ¿Te refieres a que las flechas que unen dos figuras que siguen en el tablero se quedan intactas?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, esas se quedan igual."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, cuando se borra una figura, las flechas que apuntaban a esa figura o salían de ella deben desaparecer junto con ella. Hoy esas flechas se quedan ahí solas, apuntando a un lugar donde ya no hay nada.\n\nLas flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero no se deben tocar: se quedan igual.\n\nSe da por hecho cuando, al borrar una figura, las flechas que la tocaban desaparecen y las flechas entre figuras que siguen en el tablero siguen ahí como estaban.\n\nLo vamos a dar por terminado cuando:\n1. Una figura en el tablero con flechas que apuntan hacia ella o que salen de ella, se borra esa figura: las flechas que la tocaban desaparecen junto con ella\n2. Una flecha que va de una figura a otra y cuyas dos figuras siguen en el tablero, se borra una figura del tablero: esa flecha sigue ahí como estaba\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, falta una cosa: si deshago el borrado, tienen que volver la figura y sus flechas. Con eso está."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, cuando se borra una figura, las flechas que apuntaban a esa figura o salían de ella deben desaparecer junto con ella. Hoy esas flechas se quedan ahí solas, apuntando a un lugar donde ya no hay nada.\n\nLas flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero no se deben tocar: se quedan igual.\n\nSi se deshace el borrado, la figura y sus flechas vuelven al tablero.\n\nSe da por hecho cuando: al borrar una figura con flechas que la tocan, esas flechas desaparecen y las flechas entre figuras que siguen en el tablero quedan como estaban; y al deshacer el borrado, la figura y sus flechas vuelven.\n\nLo vamos a dar por terminado cuando:\n1. Una figura en el tablero con flechas que apuntan a ella o salen de ella, se borra esa figura: esas flechas desaparecen junto con la figura\n2. Flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero, se borra una figura con flechas que la tocan: esas flechas quedan como estaban\n3. Una figura borrada junto con sus flechas, se deshace el borrado: la figura y sus flechas vuelven al tablero\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Las flechas de una figura borrada se quedan en el tablero",
+      "description": "En el tablero, cuando se borra una figura, las flechas que apuntaban a esa figura o salían de ella deben desaparecer junto con ella. Hoy esas flechas se quedan ahí solas, apuntando a un lugar donde ya no hay nada.\n\nLas flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero no se deben tocar: se quedan igual.\n\nSi se deshace el borrado, la figura y sus flechas vuelven al tablero.\n\nSe da por hecho cuando: al borrar una figura con flechas que la tocan, esas flechas desaparecen y las flechas entre figuras que siguen en el tablero quedan como estaban; y al deshacer el borrado, la figura y sus flechas vuelven.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "una figura en el tablero con flechas que apuntan a ella o salen de ella",
+          "when": "se borra esa figura",
+          "then": "esas flechas desaparecen junto con la figura"
+        },
+        {
+          "id": "AC2",
+          "given": "flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero",
+          "when": "se borra una figura con flechas que la tocan",
+          "then": "esas flechas quedan como estaban"
+        },
+        {
+          "id": "AC3",
+          "given": "una figura borrada junto con sus flechas",
+          "when": "se deshace el borrado",
+          "then": "la figura y sus flechas vuelven al tablero"
+        }
+      ],
+      "out_of_scope": [
+        "Las flechas que van de una figura a otra y cuyas dos figuras siguen en el tablero no se deben tocar: se quedan igual"
+      ],
+      "affected_area": "tablero",
+      "reproduction_steps": [
+        "Ir al tablero",
+        "Borrar una figura que tiene flechas apuntando hacia ella o saliendo de ella",
+        "Observar que las flechas se quedan ahí solas, apuntando a un lugar donde ya no hay nada"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-009",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 6,
+    "seconds": 58.7,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, hay un lío con las flechas cuando duplico cosas en el tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por avisar. Para entenderlo bien: cuando duplicas algo en el tablero, ¿qué ves que hacen las flechas? ¿Se quedan donde estaban, se mueven o desaparecen?"
+      },
+      {
+        "role": "client",
+        "text": "Se quedan pegadas a las figuras originales. Si muevo las copias, la flecha nueva sigue apuntando a las de antes."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo: al duplicar, la flecha no se duplica y sigue unida a las figuras originales. ¿Lo que esperas es que al duplicar una figura con su flecha se cree también una flecha nueva que apunte a la copia?"
+      },
+      {
+        "role": "client",
+        "text": "Casi: la flecha sí se duplica, pero la copia sigue enganchada a las originales. Y si duplico solo la flecha, sin las figuras, debería quedar suelta, sin engancharse a nada."
+      },
+      {
+        "role": "agent",
+        "text": "Ya te sigo. ¿Es esto: al duplicar, la flecha nueva debe quedar unida a las figuras nuevas, no a las originales; y si duplicas solo la flecha, la copia debe quedar suelta, sin engancharse a nada?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Exacto."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, cuando se duplican figuras con su flecha, la flecha se duplica pero la copia queda enganchada a las figuras originales: al mover las copias, la flecha nueva sigue apuntando a las de antes. Se necesita que la flecha duplicada quede unida a las figuras nuevas, no a las originales.\n\nAdemás, si se duplica solo la flecha, sin las figuras, la copia debe quedar suelta, sin engancharse a nada.\n\nSe considerará hecho cuando, al duplicar una figura con su flecha, la flecha nueva apunte a las figuras nuevas y se mueva con ellas, y cuando al duplicar solo una flecha la copia quede sin enganchar a ninguna figura.\n\nLo vamos a dar por terminado cuando:\n1. Figuras con su flecha en el tablero, se duplican las figuras con su flecha: la flecha nueva apunta a las figuras nuevas y se mueve con ellas\n2. Una flecha en el tablero, se duplica solo la flecha, sin las figuras: la copia queda suelta, sin engancharse a ninguna figura\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así. Es con Ctrl+D o copiando y pegando, pero lo que describiste es justo el problema."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Al duplicar figuras con su flecha, la flecha nueva queda enganchada a las originales",
+      "description": "En el tablero, cuando se duplican figuras con su flecha, la flecha se duplica pero la copia queda enganchada a las figuras originales: al mover las copias, la flecha nueva sigue apuntando a las de antes. Se necesita que la flecha duplicada quede unida a las figuras nuevas, no a las originales.\n\nAdemás, si se duplica solo la flecha, sin las figuras, la copia debe quedar suelta, sin engancharse a nada.\n\nSe considerará hecho cuando, al duplicar una figura con su flecha, la flecha nueva apunte a las figuras nuevas y se mueva con ellas, y cuando al duplicar solo una flecha la copia quede sin enganchar a ninguna figura.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "figuras con su flecha en el tablero",
+          "when": "se duplican las figuras con su flecha",
+          "then": "la flecha nueva apunta a las figuras nuevas y se mueve con ellas"
+        },
+        {
+          "id": "AC2",
+          "given": "una flecha en el tablero",
+          "when": "se duplica solo la flecha, sin las figuras",
+          "then": "la copia queda suelta, sin engancharse a ninguna figura"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tablero",
+      "reproduction_steps": [
+        "En el tablero, duplicar figuras con su flecha",
+        "Mover las copias",
+        "Se observa que la flecha nueva sigue apuntando a las figuras originales"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-010",
+    "confirmed": true,
+    "client_turns": 4,
+    "intake_calls": 8,
+    "seconds": 84.9,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 3,
+    "produced_criteria": 3,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me molesta que el zoom del tablero no tiene ningún límite, se vuelve un desastre."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, el zoom del tablero se sale de control. ¿Qué límites te gustaría tener: un máximo y un mínimo de acercamiento?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, que quede entre 10 % y 600 %."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, el zoom debe quedar limitado entre 10 % y 600 %. Hoy el zoom no tiene ningún límite y el tablero se vuelve un desastre. Cuando esté hecho, no se podrá acercar más de 600 % ni alejar menos de 10 %.\n\nLo vamos a dar por terminado cuando:\n1. El tablero, se acerca el zoom: el zoom no puede superar el 600 %\n2. El tablero, se aleja el zoom: el zoom no puede bajar del 10 %\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, falta una cosa: el indicador de zoom tiene que mostrar el valor real, ahora mismo marca más de 600 % aunque no debería poder."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, el zoom debe quedar limitado entre 10 % y 600 %. Hoy el zoom no tiene ningún límite y el tablero se vuelve un desastre.\n\nAdemás, el indicador de zoom tiene que mostrar el valor real: ahora mismo marca más de 600 % aunque no debería poder.\n\nCuando esté hecho: acercando el zoom, no se puede superar el 600 %; alejándolo, no se puede bajar del 10 %; y el indicador de zoom muestra el valor real.\n\nLo vamos a dar por terminado cuando:\n1. El tablero, acercando el zoom: no se puede superar el 600 %\n2. El tablero, alejando el zoom: no se puede bajar del 10 %\n3. El tablero, se consulta el indicador de zoom: el indicador de zoom muestra el valor real\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Mandalo así."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Limitar el zoom del tablero entre 10 % y 600 %",
+      "description": "En el tablero, el zoom debe quedar limitado entre 10 % y 600 %. Hoy el zoom no tiene ningún límite y el tablero se vuelve un desastre.\n\nAdemás, el indicador de zoom tiene que mostrar el valor real: ahora mismo marca más de 600 % aunque no debería poder.\n\nCuando esté hecho: acercando el zoom, no se puede superar el 600 %; alejándolo, no se puede bajar del 10 %; y el indicador de zoom muestra el valor real.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "el tablero",
+          "when": "acercando el zoom",
+          "then": "no se puede superar el 600 %"
+        },
+        {
+          "id": "AC2",
+          "given": "el tablero",
+          "when": "alejando el zoom",
+          "then": "no se puede bajar del 10 %"
+        },
+        {
+          "id": "AC3",
+          "given": "el tablero",
+          "when": "se consulta el indicador de zoom",
+          "then": "el indicador de zoom muestra el valor real"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tablero (zoom e indicador de zoom)",
+      "reproduction_steps": [
+        "Abrir el tablero",
+        "Acercar el zoom sin parar",
+        "Observar que el zoom no tiene ningún límite y el tablero se vuelve un desastre",
+        "Observar que el indicador de zoom marca más de 600 % aunque no debería poder"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-011",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 7,
+    "seconds": 85.2,
+    "type_right": false,
+    "exact_texts": 1,
+    "exact_kept": 1,
+    "original_criteria": 3,
+    "produced_criteria": 3,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me encontré un problema raro con los tableros compartidos, una persona invitada puede hacer cosas que no debería poder."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarme. Para entenderlo bien: ¿qué es lo que puede hacer esa persona invitada que no debería poder?"
+      },
+      {
+        "role": "client",
+        "text": "Puede sacarle el acceso a otra persona invitada, y eso solo debería poder hacerlo el que creó el tablero. Y al revés también: ella misma no puede irse del tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo lo primero: solo quien creó el tablero debería poder quitarle el acceso a otra persona invitada. Sobre lo segundo, cuando decís que la invitada no puede irse del tablero: ¿querés que sí pueda salir por su cuenta?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso. Que pueda quitarse a sí misma del tablero sin problema."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn los tableros compartidos hay dos ajustes en el manejo de accesos:\n\n1. Quitar el acceso a otra persona invitada debe poder hacerlo únicamente quien creó el tablero. Una persona invitada no debe poder quitarle el acceso a otra invitada.\n\n2. Una persona invitada debe poder quitarse a sí misma del tablero, sin depender del que lo creó.\n\nCuando esté hecho, en un tablero compartido solo el creador verá la opción de quitar el acceso de otra invitada, y cada invitada verá la opción de irse del tablero por su cuenta.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero compartido, quien creó el tablero revisa el manejo de accesos de otra persona invitada: ve la opción de quitar el acceso de esa invitada\n2. Un tablero compartido, una persona invitada revisa el manejo de accesos de otra persona invitada: no ve la opción de quitarle el acceso\n3. Un tablero compartido, una persona invitada revisa sus opciones de acceso: ve la opción de irse del tablero por su cuenta, sin depender del que lo creó\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero falta un detalle: si la invitada igual intenta quitar a otra, debería aparecerle un error que diga «Solo quien creó el tablero puede quitar personas.»"
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn los tableros compartidos hay dos ajustes en el manejo de accesos:\n\n1. Quitar el acceso a otra persona invitada debe poder hacerlo únicamente quien creó el tablero. Una persona invitada no debe poder quitarle el acceso a otra invitada, y si intenta hacerlo debería aparecerle un error que diga «Solo quien creó el tablero puede quitar personas.»\n\n2. Una persona invitada debe poder quitarse a sí misma del tablero, sin depender del que lo creó.\n\nCuando esté hecho, en un tablero compartido solo el creador verá la opción de quitar el acceso de otra invitada, y cada invitada verá la opción de irse del tablero por su cuenta.\n\nSe da por terminado cuando: quien creó el tablero ve la opción de quitar el acceso de otra invitada; una persona invitada que intenta quitar el acceso de otra invitada no puede y ve el error «Solo quien creó el tablero puede quitar personas.»; y una persona invitada ve la opción de irse del tablero por su cuenta, sin depender del que lo creó.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero compartido, quien creó el tablero ve el manejo de accesos: ve la opción de quitar el acceso de otra invitada\n2. Un tablero compartido, una persona invitada intenta quitar el acceso de otra invitada: no puede hacerlo y ve el error «Solo quien creó el tablero puede quitar personas.»\n3. Un tablero compartido, una persona invitada ve el manejo de accesos: ve la opción de irse del tablero por su cuenta, sin depender del que lo creó\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, eso es todo lo que quería. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "change",
+      "title": "Quitar accesos en tableros compartidos: solo el creador quita a otros invitados y cada invitado puede irse por su cuenta",
+      "description": "En los tableros compartidos hay dos ajustes en el manejo de accesos:\n\n1. Quitar el acceso a otra persona invitada debe poder hacerlo únicamente quien creó el tablero. Una persona invitada no debe poder quitarle el acceso a otra invitada, y si intenta hacerlo debería aparecerle un error que diga «Solo quien creó el tablero puede quitar personas.»\n\n2. Una persona invitada debe poder quitarse a sí misma del tablero, sin depender del que lo creó.\n\nCuando esté hecho, en un tablero compartido solo el creador verá la opción de quitar el acceso de otra invitada, y cada invitada verá la opción de irse del tablero por su cuenta.\n\nSe da por terminado cuando: quien creó el tablero ve la opción de quitar el acceso de otra invitada; una persona invitada que intenta quitar el acceso de otra invitada no puede y ve el error «Solo quien creó el tablero puede quitar personas.»; y una persona invitada ve la opción de irse del tablero por su cuenta, sin depender del que lo creó.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un tablero compartido",
+          "when": "quien creó el tablero ve el manejo de accesos",
+          "then": "ve la opción de quitar el acceso de otra invitada"
+        },
+        {
+          "id": "AC2",
+          "given": "un tablero compartido",
+          "when": "una persona invitada intenta quitar el acceso de otra invitada",
+          "then": "no puede hacerlo y ve el error «Solo quien creó el tablero puede quitar personas.»"
+        },
+        {
+          "id": "AC3",
+          "given": "un tablero compartido",
+          "when": "una persona invitada ve el manejo de accesos",
+          "then": "ve la opción de irse del tablero por su cuenta, sin depender del que lo creó"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tableros compartidos – manejo de accesos",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-012",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 7,
+    "seconds": 65.6,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me pasa algo raro con las listas con viñetas, el texto no me queda bien alineado cuando se corta la línea."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por contarlo. ¿En qué parte de la aplicación te pasa? Por ejemplo, ¿al escribir una lista con viñetas en el editor, o al verla ya guardada en la pantalla?"
+      },
+      {
+        "role": "client",
+        "text": "Es cuando estoy escribiendo en el editor, al hacer una nota larga con viñetas."
+      },
+      {
+        "role": "agent",
+        "text": "Entendido, es mientras escribes en el editor. Cuando la línea se corta y el texto baja, ¿qué te gustaría que pasara en lugar de lo que pasa ahora?"
+      },
+      {
+        "role": "client",
+        "text": "Quisiera que las líneas de después queden alineadas con el texto de la primera línea, y no debajo del punto de la viñeta."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nCuando se escribe en el editor una nota larga con viñetas, las líneas que continúan cada punto de la lista deberían quedar alineadas con el texto de la primera línea, y no debajo del punto de la viñeta.\n\nAl terminar, al escribir una nota larga con viñetas en el editor, el texto que baja a la línea siguiente aparece alineado con el texto de la primera línea.\n\nLo vamos a dar por terminado cuando:\n1. Una nota larga con viñetas escrita en el editor, se mira el texto que baja a la línea siguiente de cada punto de la lista: aparece alineado con el texto de la primera línea, y no debajo del punto de la viñeta\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Nomás falta que los párrafos que no tienen viñeta no se queden con sangría."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nCuando se escribe en el editor una nota larga con viñetas, las líneas que continúan cada punto de la lista deberían quedar alineadas con el texto de la primera línea, y no debajo del punto de la viñeta. Además, los párrafos que no llevan viñeta no deberían quedar con sangría.\n\nAl terminar, al escribir una nota larga con viñetas en el editor, el texto que baja a la línea siguiente de cada punto de la lista aparece alineado con el texto de la primera línea, y los párrafos sin viñeta se ven sin sangría.\n\nLo vamos a dar por terminado cuando:\n1. Una nota larga con viñetas escrita en el editor, el texto de un punto de la lista baja a la línea siguiente: el texto aparece alineado con el texto de la primera línea, y no debajo del punto de la viñeta\n2. Una nota larga con viñetas escrita en el editor, se observan los párrafos que no llevan viñeta: se ven sin sangría\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Alineación de las líneas de continuación de las viñetas y sangría de párrafos en el editor",
+      "description": "Cuando se escribe en el editor una nota larga con viñetas, las líneas que continúan cada punto de la lista deberían quedar alineadas con el texto de la primera línea, y no debajo del punto de la viñeta. Además, los párrafos que no llevan viñeta no deberían quedar con sangría.\n\nAl terminar, al escribir una nota larga con viñetas en el editor, el texto que baja a la línea siguiente de cada punto de la lista aparece alineado con el texto de la primera línea, y los párrafos sin viñeta se ven sin sangría.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "una nota larga con viñetas escrita en el editor",
+          "when": "el texto de un punto de la lista baja a la línea siguiente",
+          "then": "el texto aparece alineado con el texto de la primera línea, y no debajo del punto de la viñeta"
+        },
+        {
+          "id": "AC2",
+          "given": "una nota larga con viñetas escrita en el editor",
+          "when": "se observan los párrafos que no llevan viñeta",
+          "then": "se ven sin sangría"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "editor de notas",
+      "reproduction_steps": [
+        "Escribir en el editor una nota larga con viñetas",
+        "Observar las líneas que continúan cada punto de la lista y los párrafos sin viñeta"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-013",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 8,
+    "seconds": 88.5,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 3,
+    "produced_criteria": 4,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, hay un problema raro con los cuadros de texto, se achican solos y pierden el tamaño que les puse."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por avisarme. Para entenderlo mejor: ¿en qué parte de la aplicación te pasa eso, en qué pantalla o al hacer qué cosa?"
+      },
+      {
+        "role": "client",
+        "text": "En el editor, cuando estoy trabajando con texto libre en el tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Entendido, en el editor con el texto libre del tablero. ¿En qué momento se achica: mientras escribes, al guardar, o al volver a abrir el tablero?"
+      },
+      {
+        "role": "client",
+        "text": "Casi siempre al editar: si cambio el tamaño de letra, el cuadro vuelve a la altura del texto. También pasa si le escribo algo."
+      },
+      {
+        "role": "agent",
+        "text": "Ya veo. Para asegurarme de entender lo que esperas: cuando cambies el tamaño de letra o escribas algo, ¿el cuadro debería quedarse con el tamaño que le diste, sin cambiar?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, si le cambié la altura a mano debería quedarse así. Pero si el texto no entra, que crezca lo necesario."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el editor, al trabajar con texto libre en el tablero, los cuadros de texto achican solos y pierden el tamaño que el usuario les puso. Pasa casi siempre al editar: si se cambia el tamaño de letra el cuadro vuelve a la altura del texto, y también pasa al escribir algo.\n\nSe espera que el cuadro se quede con el tamaño que el usuario le dio, por ejemplo si le cambió la altura a mano. La única excepción es que crezca lo necesario cuando el texto no entra.\n\nCuando esté hecho, el usuario verá que sus cuadros de texto conservan el tamaño que le asignaron al cambiar la letra o al escribir, y solo crecen lo justo si el texto no cabe.\n\nLo vamos a dar por terminado cuando:\n1. Un cuadro de texto al que el usuario le puso un tamaño (por ejemplo le cambió la altura a mano), cambia el tamaño de letra: el cuadro se queda con el tamaño que el usuario le dio y no vuelve a la altura del texto\n2. Un cuadro de texto al que el usuario le puso un tamaño, escribe algo en el cuadro: el cuadro se queda con el tamaño que el usuario le dio\n3. Un cuadro de texto con el tamaño que el usuario le asignó, el texto no entra en el cuadro: el cuadro crece lo necesario para que el texto quepa\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero falta un caso: los cuadros que nunca les cambié la altura a mano deberían seguir achicándose y ajustándose al texto como hasta ahora. El problema es solo con los que sí les puse altura a mano."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el editor, al trabajar con texto libre en el tablero, los cuadros de texto achican solos y pierden el tamaño que el usuario les puso. Pasa casi siempre al editar: si se cambia el tamaño de letra el cuadro vuelve a la altura del texto, y también pasa al escribir algo.\n\nSe espera que el cuadro se quede con el tamaño que el usuario le dio, por ejemplo si le cambió la altura a mano. La única excepción es que crezca lo necesario cuando el texto no entra. Los cuadros a los que nunca le cambiaron la altura a mano deberían seguir achicándose y ajustándose al texto como hasta ahora.\n\nCuando esté hecho, el usuario verá que los cuadros a los que les puso la altura a mano conservan ese tamaño al cambiar la letra o al escribir, y solo crecen lo justo si el texto no cabe; los cuadros que nunca ajustó a mano siguen comportándose como ahora.\n\nSe da por terminado cuando:\n1. Un cuadro de texto al que el usuario le puso un tamaño (por ejemplo le cambió la altura a mano), cambia el tamaño de letra: el cuadro se queda con el tamaño que el usuario le dio y no vuelve a la altura del texto\n2. Un cuadro de texto al que el usuario le puso un tamaño, escribe algo en el cuadro: el cuadro se queda con el tamaño que el usuario le dio\n3. Un cuadro de texto con el tamaño que el usuario le asignó, el texto no entra en el cuadro: el cuadro crece lo necesario para que el texto quepa\n4. Un cuadro de texto al que el usuario nunca le cambió la altura a mano: sigue achicándose y ajustándose al texto como hasta ahora\n\nLo vamos a dar por terminado cuando:\n1. Un cuadro de texto al que el usuario le puso un tamaño (por ejemplo le cambió la altura a mano), cambia el tamaño de letra: el cuadro se queda con el tamaño que el usuario le dio y no vuelve a la altura del texto\n2. Un cuadro de texto al que el usuario le puso un tamaño, escribe algo en el cuadro: el cuadro se queda con el tamaño que el usuario le dio\n3. Un cuadro de texto con el tamaño que el usuario le asignó, el texto no entra en el cuadro: el cuadro crece lo necesario para que el texto quepa\n4. Un cuadro de texto al que el usuario nunca le cambió la altura a mano: sigue achicándose y ajustándose al texto como hasta ahora\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, eso es todo lo que quería. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Los cuadros de texto achican solos y pierden el tamaño puesto por el usuario",
+      "description": "En el editor, al trabajar con texto libre en el tablero, los cuadros de texto achican solos y pierden el tamaño que el usuario les puso. Pasa casi siempre al editar: si se cambia el tamaño de letra el cuadro vuelve a la altura del texto, y también pasa al escribir algo.\n\nSe espera que el cuadro se quede con el tamaño que el usuario le dio, por ejemplo si le cambió la altura a mano. La única excepción es que crezca lo necesario cuando el texto no entra. Los cuadros a los que nunca le cambiaron la altura a mano deberían seguir achicándose y ajustándose al texto como hasta ahora.\n\nCuando esté hecho, el usuario verá que los cuadros a los que les puso la altura a mano conservan ese tamaño al cambiar la letra o al escribir, y solo crecen lo justo si el texto no cabe; los cuadros que nunca ajustó a mano siguen comportándose como ahora.\n\nSe da por terminado cuando:\n1. Un cuadro de texto al que el usuario le puso un tamaño (por ejemplo le cambió la altura a mano), cambia el tamaño de letra: el cuadro se queda con el tamaño que el usuario le dio y no vuelve a la altura del texto\n2. Un cuadro de texto al que el usuario le puso un tamaño, escribe algo en el cuadro: el cuadro se queda con el tamaño que el usuario le dio\n3. Un cuadro de texto con el tamaño que el usuario le asignó, el texto no entra en el cuadro: el cuadro crece lo necesario para que el texto quepa\n4. Un cuadro de texto al que el usuario nunca le cambió la altura a mano: sigue achicándose y ajustándose al texto como hasta ahora",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un cuadro de texto al que el usuario le puso un tamaño (por ejemplo le cambió la altura a mano)",
+          "when": "cambia el tamaño de letra",
+          "then": "el cuadro se queda con el tamaño que el usuario le dio y no vuelve a la altura del texto"
+        },
+        {
+          "id": "AC2",
+          "given": "un cuadro de texto al que el usuario le puso un tamaño",
+          "when": "escribe algo en el cuadro",
+          "then": "el cuadro se queda con el tamaño que el usuario le dio"
+        },
+        {
+          "id": "AC3",
+          "given": "un cuadro de texto con el tamaño que el usuario le asignó",
+          "when": "el texto no entra en el cuadro",
+          "then": "el cuadro crece lo necesario para que el texto quepa"
+        },
+        {
+          "id": "AC4",
+          "given": "un cuadro de texto al que el usuario nunca le cambió la altura a mano",
+          "when": null,
+          "then": "sigue achicándose y ajustándose al texto como hasta ahora"
+        }
+      ],
+      "out_of_scope": [
+        "No debe cambiar el comportamiento actual de los cuadros a los que nunca le cambiaron la altura a mano"
+      ],
+      "affected_area": "Editor – cuadros de texto en el tablero",
+      "reproduction_steps": [
+        "Abrir el editor y trabajar con texto libre en el tablero",
+        "Cambiar el tamaño de letra del cuadro de texto: el cuadro vuelve a la altura del texto",
+        "O escribir algo en el cuadro: el cuadro achica y pierde el tamaño que el usuario le puso"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-014",
+    "confirmed": true,
+    "client_turns": 7,
+    "intake_calls": 9,
+    "seconds": 112.0,
+    "type_right": true,
+    "exact_texts": 2,
+    "exact_kept": 2,
+    "original_criteria": 2,
+    "produced_criteria": 4,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Cuando pego un SVG que exporté de otro programa, la imagen no aparece, me queda un cuadro vacío."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarlo. Para ubicarlo bien: ¿esto te pasa al pegar el SVG en un tablero nuevo, o también en uno que ya tenías abierto?"
+      },
+      {
+        "role": "client",
+        "text": "En cualquiera, nuevo o viejo, me da igual cuál sea."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, pasa en cualquier tablero. ¿Cómo traés el SVG al tablero: arrastrando el archivo, pegándolo con Ctrl+V, o con algún botón del menú?"
+      },
+      {
+        "role": "client",
+        "text": "Copio el código del SVG y lo pego; también probé insertarlo y pasa igual."
+      },
+      {
+        "role": "agent",
+        "text": "Copiado el código y pegado, ¿verdad? ¿Qué esperabas ver al pegarlo: el dibujo tal como se ve en el otro programa?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, esperaba ver el dibujo como se ve en el otro programa, en vez del cuadro vacío."
+      },
+      {
+        "role": "agent",
+        "text": "¿Te pasa con cualquier SVG que copies, o solo con alguno en particular?"
+      },
+      {
+        "role": "client",
+        "text": "Solo con los que empiezan con «<?xml ...?>». Los que arrancan directo con «<svg» sí me andan bien."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nCuando se copia el código de un SVG que empieza con «<?xml ...?>» y se pega en un tablero —nuevo o ya existente—, o se usa la opción de insertarlo, aparece un cuadro vacío en lugar del dibujo. Los SVG que empiezan directo con «<svg» sí se muestran bien.\n\nSe necesita que el tablero muestre el dibujo de esos SVG también, igual que se ven en el otro programa y como los que empiezan con «<svg>».\n\nLo vamos a dar por terminado cuando:\n1. Un SVG cuyo código empieza con «<?xml ...?>», se copia su código y se pega en un tablero nuevo: el tablero muestra el dibujo, igual que se ve en el otro programa\n2. Un SVG cuyo código empieza con «<?xml ...?>», se copia su código y se pega en un tablero ya existente: el tablero muestra el dibujo, igual que se ve en el otro programa\n3. Un SVG cuyo código empieza con «<?xml ...?>», se usa la opción de insertarlo: el tablero muestra el dibujo, igual que se ve en el otro programa\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero falta que los demás formatos (los que ya andan, por ejemplo los PNG) sigan reconociéndose igual, no se rompa nada de eso."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nCuando se copia el código de un SVG que empieza con «<?xml ...?>» y se pega en un tablero —nuevo o ya existente—, o se usa la opción de insertarlo, aparece un cuadro vacío en lugar del dibujo. Los SVG que empiezan directo con «<svg>» sí se muestran bien.\n\nSe necesita que el tablero muestre el dibujo de esos SVG también, igual que se ven en el otro programa y como los que empiezan con «<svg>». Y que los demás formatos que hoy andan, por ejemplo los PNG, sigan reconociéndose igual, sin romper nada de eso.\n\nSe da por terminado cuando: un SVG cuyo código empieza con «<?xml ...?>» pegado con Ctrl+V en un tablero nuevo muestra el dibujo igual que en el otro programa; lo mismo al pegarlo en un tablero ya existente; lo mismo al usar la opción de insertarlo; y los formatos que hoy andan, por ejemplo los PNG, siguen reconociéndose y mostrándose igual que ahora.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero nuevo, se pega con Ctrl+V el código de un SVG que empieza con «<?xml ...?>»: el tablero muestra el dibujo igual que en el otro programa\n2. Un tablero ya existente, se pega con Ctrl+V el código de un SVG que empieza con «<?xml ...?>»: el tablero muestra el dibujo igual que en el otro programa\n3. Un código de SVG que empieza con «<?xml ...?>», se usa la opción de insertarlo: el tablero muestra el dibujo igual que en el otro programa\n4. Los formatos que hoy andan, por ejemplo los PNG, se usan como ahora: siguen reconociéndose y mostrándose igual que ahora\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Los SVG que empiezan con «<?xml ...?>» se muestran como cuadro vacío al pegarlos o insertarlos en un tablero",
+      "description": "Cuando se copia el código de un SVG que empieza con «<?xml ...?>» y se pega en un tablero —nuevo o ya existente—, o se usa la opción de insertarlo, aparece un cuadro vacío en lugar del dibujo. Los SVG que empiezan directo con «<svg>» sí se muestran bien.\n\nSe necesita que el tablero muestre el dibujo de esos SVG también, igual que se ven en el otro programa y como los que empiezan con «<svg>». Y que los demás formatos que hoy andan, por ejemplo los PNG, sigan reconociéndose igual, sin romper nada de eso.\n\nSe da por terminado cuando: un SVG cuyo código empieza con «<?xml ...?>» pegado con Ctrl+V en un tablero nuevo muestra el dibujo igual que en el otro programa; lo mismo al pegarlo en un tablero ya existente; lo mismo al usar la opción de insertarlo; y los formatos que hoy andan, por ejemplo los PNG, siguen reconociéndose y mostrándose igual que ahora.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un tablero nuevo",
+          "when": "se pega con Ctrl+V el código de un SVG que empieza con «<?xml ...?>»",
+          "then": "el tablero muestra el dibujo igual que en el otro programa"
+        },
+        {
+          "id": "AC2",
+          "given": "un tablero ya existente",
+          "when": "se pega con Ctrl+V el código de un SVG que empieza con «<?xml ...?>»",
+          "then": "el tablero muestra el dibujo igual que en el otro programa"
+        },
+        {
+          "id": "AC3",
+          "given": "un código de SVG que empieza con «<?xml ...?>»",
+          "when": "se usa la opción de insertarlo",
+          "then": "el tablero muestra el dibujo igual que en el otro programa"
+        },
+        {
+          "id": "AC4",
+          "given": "los formatos que hoy andan, por ejemplo los PNG",
+          "when": "se usan como ahora",
+          "then": "siguen reconociéndose y mostrándose igual que ahora"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "tablero",
+      "reproduction_steps": [
+        "Copiar el código de un SVG que empieza con «<?xml ...?>».",
+        "Pegarlo con Ctrl+V en un tablero nuevo o en un tablero ya existente, o usar la opción de insertarlo.",
+        "Observar que aparece un cuadro vacío en lugar del dibujo.",
+        "Comparar con un SVG que empieza directo con «<svg>», que sí se muestra bien."
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-015",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 8,
+    "seconds": 82.6,
+    "type_right": true,
+    "exact_texts": 1,
+    "exact_kept": 1,
+    "original_criteria": 2,
+    "produced_criteria": 4,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Buenas, encontré algo raro en la lista de tableros, me salta una alerta al entrar."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por avisar. ¿Qué dice el mensaje de la alerta que le aparece?"
+      },
+      {
+        "role": "client",
+        "text": "Sale un \"1\" nada más, sin texto. Creo que es porque el nombre del tablero tiene algo raro escrito."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. ¿Puede abrir la lista de tableros y decirme el nombre exacto del tablero que provoca la alerta?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, es <img src=x onerror=alert(1)>"
+      },
+      {
+        "role": "agent",
+        "text": "Ya veo, parece que el nombre del tablero se está interpretando como código en vez de mostrarse como texto. ¿Lo que espera es que el nombre aparezca tal cual en la lista, sin que salte ninguna alerta?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, exacto. Que se muestre tal cual como texto, y que un nombre con HTML no cree elementos ni ejecute nada en la lista."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la lista de tableros, al entrar aparece una alerta con el texto \"1\" y sin mensaje. Ocurre con un tablero cuyo nombre es <img src=x onerror=alert(1)>.\n\nSe necesita que en la lista de tableros el nombre del tablero se muestre siempre como texto tal cual se escribió, sin que se interprete como HTML: un nombre que contenga HTML no debe crear elementos ni ejecutar nada, y no debe aparecer ninguna alerta al entrar a la lista.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre del tablero se muestra siempre como texto tal cual se escribió, sin interpretarse como HTML\n2. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre no crea elementos ni ejecuta nada\n3. Un tablero cuyo nombre es <img src=x onerror=alert(1)>, entro a la lista de tableros: no aparece ninguna alerta\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así. Nada más que agregaría que como los tableros se comparten, esto también importa para lo que ven los invitados."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la lista de tableros, al entrar aparece una alerta con el texto \"1\" y sin mensaje. Ocurre con un tablero cuyo nombre es <img src=x onerror=alert(1)>. El cliente indica que esto también importa para lo que ven los invitados, ya que los tableros se comparten.\n\nSe necesita que el nombre del tablero se muestre siempre como texto tal cual se escribió, sin que se interprete como HTML: un nombre que contenga HTML no debe crear elementos ni ejecutar nada. Esto aplica a la lista de tableros y a lo que ven los invitados de los tableros compartidos.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre del tablero se muestra siempre como texto tal cual se escribió, sin interpretarse como HTML.\n2. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre no crea elementos ni ejecuta nada.\n3. Un tablero cuyo nombre es <img src=x onerror=alert(1)>, entro a la lista de tableros: no aparece ninguna alerta.\n4. Un tablero cuyo nombre contiene HTML, lo ve un invitado: el nombre se muestra como texto y no se ejecuta nada.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre del tablero se muestra siempre como texto tal cual se escribió, sin interpretarse como HTML\n2. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre no crea elementos ni ejecuta nada\n3. Un tablero cuyo nombre es <img src=x onerror=alert(1)>, entro a la lista de tableros: no aparece ninguna alerta\n4. Un tablero cuyo nombre contiene HTML, lo ve un invitado: el nombre se muestra como texto y no se ejecuta nada\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, me sirve, solo que la lista de condiciones me la mandaste dos veces. Con eso se lo pueden pasar al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Alerta al entrar a la lista de tableros por un nombre de tablero con HTML",
+      "description": "En la lista de tableros, al entrar aparece una alerta con el texto \"1\" y sin mensaje. Ocurre con un tablero cuyo nombre es <img src=x onerror=alert(1)>. El cliente indica que esto también importa para lo que ven los invitados, ya que los tableros se comparten.\n\nSe necesita que el nombre del tablero se muestre siempre como texto tal cual se escribió, sin que se interprete como HTML: un nombre que contenga HTML no debe crear elementos ni ejecutar nada. Esto aplica a la lista de tableros y a lo que ven los invitados de los tableros compartidos.\n\nLo vamos a dar por terminado cuando:\n1. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre del tablero se muestra siempre como texto tal cual se escribió, sin interpretarse como HTML.\n2. Un tablero cuyo nombre contiene HTML, entro a la lista de tableros: el nombre no crea elementos ni ejecuta nada.\n3. Un tablero cuyo nombre es <img src=x onerror=alert(1)>, entro a la lista de tableros: no aparece ninguna alerta.\n4. Un tablero cuyo nombre contiene HTML, lo ve un invitado: el nombre se muestra como texto y no se ejecuta nada.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un tablero cuyo nombre contiene HTML",
+          "when": "entro a la lista de tableros",
+          "then": "el nombre del tablero se muestra siempre como texto tal cual se escribió, sin interpretarse como HTML"
+        },
+        {
+          "id": "AC2",
+          "given": "un tablero cuyo nombre contiene HTML",
+          "when": "entro a la lista de tableros",
+          "then": "el nombre no crea elementos ni ejecuta nada"
+        },
+        {
+          "id": "AC3",
+          "given": "un tablero cuyo nombre es <img src=x onerror=alert(1)>",
+          "when": "entro a la lista de tableros",
+          "then": "no aparece ninguna alerta"
+        },
+        {
+          "id": "AC4",
+          "given": "un tablero cuyo nombre contiene HTML",
+          "when": "lo ve un invitado",
+          "then": "el nombre se muestra como texto y no se ejecuta nada"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Lista de tableros",
+      "reproduction_steps": [
+        "Tener un tablero cuyo nombre es <img src=x onerror=alert(1)>",
+        "Entrar a la lista de tableros",
+        "Aparece una alerta con el texto \"1\" y sin mensaje"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-016",
+    "confirmed": true,
+    "client_turns": 3,
+    "intake_calls": 4,
+    "seconds": 51.0,
+    "type_right": true,
+    "exact_texts": 1,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 1,
+    "covered": 1,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Che, en modo local me dejó crear una cuenta con una contraseña de 5 caracteres y eso no debería poder ser."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, no debería dejar crear una cuenta con una contraseña tan corta. ¿Qué longitud mínima querés que se exija para la contraseña?"
+      },
+      {
+        "role": "client",
+        "text": "Al menos 6, que es lo que dice el formulario."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el alta de cuenta (modo local) el formulario pide una contraseña de al menos 6 caracteres, pero en realidad deja crear la cuenta con una contraseña de 5 caracteres. Se debe exigir esa longitud mínima de 6 caracteres al crear la cuenta, para que coincida con lo que dice el formulario. Cuando esté hecho, no se podrá crear una cuenta con una contraseña más corta y aparecerá un aviso al intentarlo.\n\nLo vamos a dar por terminado cuando:\n1. El formulario de alta de cuenta en modo local, que pide una contraseña de al menos 6 caracteres, se intenta crear la cuenta con una contraseña de menos de 6 caracteres: no se puede crear la cuenta y aparece un aviso al intentarlo\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Solo falta agregar que con 6 caracteres o más la cuenta se crea normal, no se rompa nada de eso."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "No se exige la longitud mínima de 6 caracteres de la contraseña en el alta de cuenta (modo local)",
+      "description": "En el alta de cuenta (modo local) el formulario pide una contraseña de al menos 6 caracteres, pero en realidad deja crear la cuenta con una contraseña de 5 caracteres. Se debe exigir esa longitud mínima de 6 caracteres al crear la cuenta, para que coincida con lo que dice el formulario. Cuando esté hecho, no se podrá crear una cuenta con una contraseña más corta y aparecerá un aviso al intentarlo.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "el formulario de alta de cuenta en modo local, que pide una contraseña de al menos 6 caracteres",
+          "when": "se intenta crear la cuenta con una contraseña de menos de 6 caracteres",
+          "then": "no se puede crear la cuenta y aparece un aviso al intentarlo"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Alta de cuenta (modo local)",
+      "reproduction_steps": [
+        "Ir al alta de cuenta en modo local",
+        "Introducir una contraseña de 5 caracteres",
+        "Crear la cuenta"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-017",
+    "confirmed": true,
+    "client_turns": 5,
+    "intake_calls": 6,
+    "seconds": 75.9,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 2,
+    "covered": 1,
+    "invented": 1,
+    "contradicts": true,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me fijé que en la papelera me aparecen tableros que borró otra gente y no los míos."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarlo. Para entenderlo bien: ¿lo que esperabas ver en la papelera son solo los tableros que borraste tú?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, exactamente, solo lo que borré yo."
+      },
+      {
+        "role": "agent",
+        "text": "Entonces te propongo esto: en la papelera solo deberían aparecer los tableros que tú borraste, y los que borró otra gente simplemente no se muestran. ¿Es eso?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Y ojo que tampoco debería aparecer nada de lo que borró el que creó el tablero si sos invitado."
+      },
+      {
+        "role": "agent",
+        "text": "Perfecto. Entonces te lo resumo así: en la papelera solo ves los tableros que borraste vos, sin importar quién creó el tablero; nada de lo que borró el dueño cuando sos invitado. ¿Es eso?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Lo que pasa es que si entro con otra cuenta en el mismo navegador, me aparecen los tableros que borró la anterior."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la papelera solo deben aparecer los tableros que borró el usuario que está conectado, sin importar quién creó el tablero. Si sos invitado, no deben aparecer los tableros que borró el dueño del tablero.\n\nHoy pasa que si entrás con otra cuenta en el mismo navegador, te aparecen los tableros que borró la cuenta anterior.\n\nCuando esté hecho: al entrar con una cuenta, en la papelera solo se ven los tableros que borró esa cuenta.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros borrados por otra cuenta en el mismo navegador, entrás con una cuenta y abrís la papelera: en la papelera solo se ven los tableros que borró esa cuenta, sin importar quién creó el tablero\n2. Sos invitado, abrís la papelera: no aparecen los tableros que borró el dueño del tablero\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así, mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "La papelera muestra tableros borrados por otra cuenta del mismo navegador",
+      "description": "En la papelera solo deben aparecer los tableros que borró el usuario que está conectado, sin importar quién creó el tablero. Si sos invitado, no deben aparecer los tableros que borró el dueño del tablero.\n\nHoy pasa que si entrás con otra cuenta en el mismo navegador, te aparecen los tableros que borró la cuenta anterior.\n\nCuando esté hecho: al entrar con una cuenta, en la papelera solo se ven los tableros que borró esa cuenta.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "hay tableros borrados por otra cuenta en el mismo navegador",
+          "when": "entrás con una cuenta y abrís la papelera",
+          "then": "en la papelera solo se ven los tableros que borró esa cuenta, sin importar quién creó el tablero"
+        },
+        {
+          "id": "AC2",
+          "given": "sos invitado",
+          "when": "abrís la papelera",
+          "then": "no aparecen los tableros que borró el dueño del tablero"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Papelera",
+      "reproduction_steps": [
+        "Entrar con una cuenta y borrar un tablero",
+        "Entrar con otra cuenta en el mismo navegador",
+        "Abrir la papelera"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-018",
+    "confirmed": true,
+    "client_turns": 4,
+    "intake_calls": 5,
+    "seconds": 43.5,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 3,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, me pasa algo raro cuando duplico grupos en el pizarrón."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por contarlo. ¿Qué es lo que ves que pasa al duplicar un grupo en el pizarrón?"
+      },
+      {
+        "role": "client",
+        "text": "Que la copia queda metida en el mismo grupo que el original, así que cuando hago clic en la copia se me seleccionan también los originales."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. ¿Qué te gustaría que pasara en su lugar al duplicar?"
+      },
+      {
+        "role": "client",
+        "text": "Que la copia se forme en un grupo nuevo, separado del original, pero que lo copiado siga agrupado entre sí."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el pizarrón, al duplicar un grupo, la copia queda metida en el mismo grupo que el original, por lo que al hacer clic en la copia también se seleccionan los originales.\n\nSe necesita que la copia se forme en un grupo nuevo, separado del original, y que lo copiado siga agrupado entre sí.\n\nCuando esté hecho, al duplicar un grupo la copia aparecerá en un grupo propio: al hacer clic en la copia no se seleccionarán los elementos del grupo original.\n\nLo vamos a dar por terminado cuando:\n1. Un grupo en el pizarrón, se duplica el grupo: la copia se forma en un grupo nuevo, separado del original\n2. Un grupo en el pizarrón, se duplica el grupo: lo copiado sigue agrupado entre sí\n3. Un grupo duplicado en el pizarrón, se hace clic en la copia: no se seleccionan los elementos del grupo original\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así es. Mandalo nomás."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Al duplicar un grupo, la copia queda dentro del mismo grupo que el original",
+      "description": "En el pizarrón, al duplicar un grupo, la copia queda metida en el mismo grupo que el original, por lo que al hacer clic en la copia también se seleccionan los originales.\n\nSe necesita que la copia se forme en un grupo nuevo, separado del original, y que lo copiado siga agrupado entre sí.\n\nCuando esté hecho, al duplicar un grupo la copia aparecerá en un grupo propio: al hacer clic en la copia no se seleccionarán los elementos del grupo original.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "un grupo en el pizarrón",
+          "when": "se duplica el grupo",
+          "then": "la copia se forma en un grupo nuevo, separado del original"
+        },
+        {
+          "id": "AC2",
+          "given": "un grupo en el pizarrón",
+          "when": "se duplica el grupo",
+          "then": "lo copiado sigue agrupado entre sí"
+        },
+        {
+          "id": "AC3",
+          "given": "un grupo duplicado en el pizarrón",
+          "when": "se hace clic en la copia",
+          "then": "no se seleccionan los elementos del grupo original"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "pizarrón",
+      "reproduction_steps": [
+        "Duplicar un grupo en el pizarrón",
+        "Hacer clic en la copia",
+        "Se seleccionan también los elementos del grupo original"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-019",
+    "confirmed": true,
+    "client_turns": 7,
+    "intake_calls": 9,
+    "seconds": 87.7,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 3,
+    "produced_criteria": 3,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, hay algo que no anda bien al seleccionar cosas en el tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Hola, gracias por avisar. Para entenderlo bien: cuando selecciona algo en el tablero, ¿qué pasa exactamente? ¿Qué ve en lugar de lo que espera?"
+      },
+      {
+        "role": "client",
+        "text": "Es que si aprieto Ctrl+A no se selecciona nada, aunque por la ayuda y el menú debería seleccionar todo el tablero."
+      },
+      {
+        "role": "agent",
+        "text": "¿Pasa solo con Ctrl+A, o la opción de seleccionar todo del menú tampoco lo selecciona?"
+      },
+      {
+        "role": "client",
+        "text": "Solo con el atajo del teclado, del menú no me quejé."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. Para quedar seguros: cuando usa la opción de seleccionar todo del menú, ¿sí se selecciona todo el tablero?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, del menú se selecciona todo bien, es solo el atajo."
+      },
+      {
+        "role": "agent",
+        "text": "Perfecto, entonces solo falla el atajo. Cuando aprieta Ctrl+A, ¿lo que espera es que todos los elementos del tablero queden marcados igual que con el menú?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es, que quede todo seleccionado igual que con el menú."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, el atajo de teclado Ctrl+A no selecciona nada, aunque la opción de seleccionar todo del menú sí funciona y selecciona todo el tablero.\n\nHay que arreglar el atajo Ctrl+A para que seleccione todo el tablero, igual que hace la opción del menú.\n\nCuando esté hecho: al apretar Ctrl+A en el tablero, todos los elementos quedan seleccionados, igual que al usar la opción del menú.\n\nLo vamos a dar por terminado cuando:\n1. Estoy en el tablero, aprieto Ctrl+A: todos los elementos quedan seleccionados, igual que al usar la opción del menú\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero falta que en Mac con Cmd+A haga lo mismo. Y también que cuando estoy escribiendo en un texto, Ctrl+A siga seleccionando el texto y no los elementos del tablero."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero, el atajo de teclado Ctrl+A no selecciona nada, aunque la opción de seleccionar todo del menú sí funciona y selecciona todo el tablero.\n\nHay que arreglar el atajo para que seleccione todo el tablero, igual que la opción del menú: Ctrl+A en Windows y Linux, y Cmd+A en Mac. Además, cuando se está escribiendo dentro de un texto, el atajo debe seguir seleccionando el texto y no los elementos del tablero.\n\nCuando esté hecho: en el tablero, al apretar Ctrl+A (o Cmd+A en Mac), todos los elementos quedan seleccionados, igual que al usar la opción del menú; y mientras se escribe en un texto, el atajo selecciona el texto como siempre.\n\nLo vamos a dar por terminado cuando:\n1. En el tablero (Windows y Linux), se aprieta Ctrl+A: todos los elementos quedan seleccionados, igual que al usar la opción del menú\n2. En el tablero (Mac), se aprieta Cmd+A: todos los elementos quedan seleccionados, igual que al usar la opción del menú\n3. Se está escribiendo dentro de un texto, se aprieta el atajo (Ctrl+A o Cmd+A en Mac): el atajo selecciona el texto como siempre y no los elementos del tablero\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está perfecto, mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "El atajo Ctrl+A no selecciona todo en el tablero",
+      "description": "En el tablero, el atajo de teclado Ctrl+A no selecciona nada, aunque la opción de seleccionar todo del menú sí funciona y selecciona todo el tablero.\n\nHay que arreglar el atajo para que seleccione todo el tablero, igual que la opción del menú: Ctrl+A en Windows y Linux, y Cmd+A en Mac. Además, cuando se está escribiendo dentro de un texto, el atajo debe seguir seleccionando el texto y no los elementos del tablero.\n\nCuando esté hecho: en el tablero, al apretar Ctrl+A (o Cmd+A en Mac), todos los elementos quedan seleccionados, igual que al usar la opción del menú; y mientras se escribe en un texto, el atajo selecciona el texto como siempre.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "en el tablero (Windows y Linux)",
+          "when": "se aprieta Ctrl+A",
+          "then": "todos los elementos quedan seleccionados, igual que al usar la opción del menú"
+        },
+        {
+          "id": "AC2",
+          "given": "en el tablero (Mac)",
+          "when": "se aprieta Cmd+A",
+          "then": "todos los elementos quedan seleccionados, igual que al usar la opción del menú"
+        },
+        {
+          "id": "AC3",
+          "given": "se está escribiendo dentro de un texto",
+          "when": "se aprieta el atajo (Ctrl+A o Cmd+A en Mac)",
+          "then": "el atajo selecciona el texto como siempre y no los elementos del tablero"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tablero",
+      "reproduction_steps": [
+        "Abrir el tablero",
+        "Apretar Ctrl+A (Cmd+A en Mac)",
+        "Observar que no se selecciona nada, aunque la opción de seleccionar todo del menú sí selecciona todo el tablero"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-020",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 8,
+    "seconds": 108.5,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 3,
+    "produced_criteria": 5,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, cada vez que hago zoom en el tablero me cuesta volver al tamaño normal, ¿se puede agregar un atajo para eso?"
+      },
+      {
+        "role": "agent",
+        "text": "¡Hola! Sí, se puede mirar eso. Para entenderlo bien: ¿cómo hacés zoom hoy en el tablero — con la rueda del ratón, con los botones de + y −, o pellizcando en la pantalla táctil?"
+      },
+      {
+        "role": "client",
+        "text": "Con la rueda del ratón, y en la tablet pellizco. Lo que pasa es que después de alejar o acercar tengo que volver a hacer mil clics para quedar al 100 %."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, con la rueda y con el pellizco te quedás alejado o acercado y no hay forma rápida de volver al 100 %. ¿Te sirve que aparezca un botón que diga \"100 %\" en la barra de herramientas del tablero, para tocarlo una vez y que el tablero vuelva al tamaño normal? ¿O preferís una combinación de teclas?"
+      },
+      {
+        "role": "client",
+        "text": "Preferiría la combinación de teclas, así no tengo que buscar el botón. ¿Se puede hacer con Ctrl+0?"
+      },
+      {
+        "role": "agent",
+        "text": "Sí, Ctrl+0 se puede usar. Te lo dejo planteado así: en el tablero, al presionar Ctrl+0, el tablero vuelve al 100 % de una sola vez, sin importar cuánto lo hayas acercado o alejado antes con la rueda del ratón o con el pellizco. ¿Es eso lo que necesitás?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Nada más que en Mac sería Cmd+0, y que el zoom se haga sobre el centro de la pantalla, no sobre donde esté el ratón."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero falta una forma rápida de volver al tamaño normal después de haber hecho zoom con la rueda del ratón o con el pellizco en la tablet: hoy hay que hacer muchos clics para volver al 100 %.\n\nSe necesita un atajo de teclado que devuelva el tablero al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes. Debe funcionar con Ctrl+0 en Windows y Cmd+0 en Mac.\n\nCuando se usa el atajo, el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón.\n\nLo vamos a dar por terminado cuando:\n1. El tablero ha sido acercado o alejado con la rueda del ratón o con el pellizco en la tablet, se usa el atajo de teclado: el tablero vuelve al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes\n2. El tablero, se pulsa Ctrl+0 en Windows: el tablero vuelve al 100 %\n3. El tablero, se pulsa Cmd+0 en Mac: el tablero vuelve al 100 %\n4. El tablero ha sido acercado o alejado, se usa el atajo de teclado: el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, solo falta que después de usar el atajo el indicador de zoom muestre 100 %, para poder confirmar que quedó bien. Con eso está."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn el tablero falta una forma rápida de volver al tamaño normal después de haber hecho zoom con la rueda del ratón o con el pellizco en la tablet: hoy hay que hacer muchos clics para volver al 100 %.\n\nSe necesita un atajo de teclado que devuelva el tablero al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes. Debe funcionar con Ctrl+0 en Windows y Cmd+0 en Mac.\n\nCuando se usa el atajo, el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón, y el indicador de zoom muestra 100 % para poder confirmar que quedó bien.\n\nLo vamos a dar por terminado cuando:\n1. El tablero ha sido acercado o alejado con la rueda del ratón o con el pellizco en la tablet, se usa el atajo de teclado: el tablero vuelve al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes\n2. El tablero, se pulsa Ctrl+0 en Windows: el tablero vuelve al 100 %\n3. El tablero, se pulsa Cmd+0 en Mac: el tablero vuelve al 100 %\n4. El tablero ha sido acercado o alejado, se usa el atajo de teclado: el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón\n5. Se usa el atajo de teclado: el indicador de zoom muestra 100 %\n\nLo vamos a dar por terminado cuando:\n1. El tablero ha sido acercado o alejado con la rueda del ratón o con el pellizco en la tablet, se usa el atajo de teclado: el tablero vuelve al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes\n2. El tablero, se pulsa Ctrl+0 en Windows: el tablero vuelve al 100 %\n3. El tablero, se pulsa Cmd+0 en Mac: el tablero vuelve al 100 %\n4. El tablero ha sido acercado o alejado, se usa el atajo de teclado: el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón\n5. Se usa el atajo de teclado: el indicador de zoom muestra 100 %\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien así. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "feature",
+      "title": "Atajo de teclado para volver al 100 % de zoom en el tablero",
+      "description": "En el tablero falta una forma rápida de volver al tamaño normal después de haber hecho zoom con la rueda del ratón o con el pellizco en la tablet: hoy hay que hacer muchos clics para volver al 100 %.\n\nSe necesita un atajo de teclado que devuelva el tablero al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes. Debe funcionar con Ctrl+0 en Windows y Cmd+0 en Mac.\n\nCuando se usa el atajo, el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón, y el indicador de zoom muestra 100 % para poder confirmar que quedó bien.\n\nLo vamos a dar por terminado cuando:\n1. El tablero ha sido acercado o alejado con la rueda del ratón o con el pellizco en la tablet, se usa el atajo de teclado: el tablero vuelve al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes\n2. El tablero, se pulsa Ctrl+0 en Windows: el tablero vuelve al 100 %\n3. El tablero, se pulsa Cmd+0 en Mac: el tablero vuelve al 100 %\n4. El tablero ha sido acercado o alejado, se usa el atajo de teclado: el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón\n5. Se usa el atajo de teclado: el indicador de zoom muestra 100 %",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "El tablero ha sido acercado o alejado con la rueda del ratón o con el pellizco en la tablet",
+          "when": "se usa el atajo de teclado",
+          "then": "el tablero vuelve al 100 % de una sola vez, sin importar cuánto se lo haya acercado o alejado antes"
+        },
+        {
+          "id": "AC2",
+          "given": "El tablero",
+          "when": "se pulsa Ctrl+0 en Windows",
+          "then": "el tablero vuelve al 100 %"
+        },
+        {
+          "id": "AC3",
+          "given": "El tablero",
+          "when": "se pulsa Cmd+0 en Mac",
+          "then": "el tablero vuelve al 100 %"
+        },
+        {
+          "id": "AC4",
+          "given": "El tablero ha sido acercado o alejado",
+          "when": "se usa el atajo de teclado",
+          "then": "el tablero vuelve al 100 % centrado en la pantalla, no sobre el lugar donde esté el ratón"
+        },
+        {
+          "id": "AC5",
+          "given": null,
+          "when": "Se usa el atajo de teclado",
+          "then": "el indicador de zoom muestra 100 %"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Tablero",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-021",
+    "confirmed": true,
+    "client_turns": 7,
+    "intake_calls": 10,
+    "seconds": 115.3,
+    "type_right": true,
+    "exact_texts": 2,
+    "exact_kept": 2,
+    "original_criteria": 4,
+    "produced_criteria": 6,
+    "covered": 4,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Me molesta tener que borrar los tableros de la papelera de a uno, siempre se me hace largo."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo, borrarlos de a uno se hace largo. ¿Le serviría poder marcar varios tableros a la vez en la papelera y borrarlos todos juntos, o prefiere un botón que vacíe la papelera completa?"
+      },
+      {
+        "role": "client",
+        "text": "Prefiero un botón que vacíe la papelera completa, así no marco nada."
+      },
+      {
+        "role": "agent",
+        "text": "Perfecto. ¿Le sirve que aparezca un botón \"Vaciar papelera\" en la pantalla de la papelera de tableros, y antes de borrar le pregunte si está seguro, para no perder nada por error?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. ¿Y el botón se ve solo cuando hay algo en la papelera?"
+      },
+      {
+        "role": "agent",
+        "text": "Sí, buena idea: el botón aparece solo cuando hay tableros en la papelera, y si la papelera está vacía no se ve. ¿Le parece bien así?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, perfecto así."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la papelera de tableros falta una forma rápida de borrar todo: hoy hay que eliminar los tableros de a uno, y cuando hay muchos se hace largo.\n\nSe agrega un botón \"Vaciar papelera\" en la pantalla de la papelera de tableros. El botón se ve solo cuando hay tableros en la papelera; si la papelera está vacía, no aparece. Antes de borrar, se le pregunta al cliente si está seguro, para no perder nada por error.\n\nCuando esté hecho, el cliente verá el botón \"Vaciar papelera\" en la papelera de tableros siempre que haya algo guardado, y al confirmarlo se vacía la papelera completa en lugar de borrar tablero por tablero.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\"\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero me falta que al confirmar me avise que la papelera quedó vacía, y que si le doy cancelar no se borre nada."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la papelera de tableros falta una forma rápida de borrar todo: hoy hay que eliminar los tableros de a uno, y cuando hay muchos se hace largo.\n\nSe agrega un botón \"Vaciar papelera\" en la pantalla de la papelera de tableros. El botón se ve solo cuando hay tableros en la papelera; si la papelera está vacía, no aparece. Antes de borrar, se le pregunta al cliente si está seguro, para no perder nada por error. Si confirma, se vacía la papelera completa y se le avisa que la papelera quedó vacía. Si cancela, no se borra nada.\n\nCuando esté hecho, el cliente verá el botón \"Vaciar papelera\" en la papelera de tableros siempre que haya algo guardado, y al confirmarlo se vacía la papelera completa en lugar de borrar tablero por tablero.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\".\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece.\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar.\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero.\n5. Confirmo el vaciado: me avisan que la papelera quedó vacía.\n6. Cancelo el aviso de \"Vaciar papelera\": no se borra nada y los tableros siguen en la papelera.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\"\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero\n5. Confirmo el vaciado: me avisan que la papelera quedó vacía\n6. Hay tableros en la papelera, cancelo el aviso de \"Vaciar papelera\": no se borra nada y los tableros siguen en la papelera\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien. Nomás que el aviso sea el diálogo de confirmación de siempre, el de la app."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la papelera de tableros falta una forma rápida de borrar todo: hoy hay que eliminar los tableros de a uno, y cuando hay muchos se hace largo.\n\nSe agrega un botón \"Vaciar papelera\" en la pantalla de la papelera de tableros. El botón se ve solo cuando hay tableros en la papelera; si la papelera está vacía, no aparece. Antes de borrar, se le pregunta al cliente si está seguro con el diálogo de confirmación que ya usa la app, para no perder nada por error. Si confirma, se vacía la papelera completa y se le avisa que la papelera quedó vacía. Si cancela, no se borra nada.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\".\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece.\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar, con el diálogo de confirmación que ya usa la app.\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero.\n5. Confirmo el vaciado: me avisan que la papelera quedó vacía.\n6. Hay tableros en la papelera, cancelo el aviso de \"Vaciar papelera\": no se borra nada y los tableros siguen en la papelera.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\"\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar, con el diálogo de confirmación que ya usa la app\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero\n5. Hay tableros en la papelera, confirmo el vaciado: me avisan que la papelera quedó vacía\n6. Hay tableros en la papelera, cancelo el aviso de \"Vaciar papelera\": no se borra nada y los tableros siguen en la papelera\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien, mandalo. Ahí nomás una cosa: que el botón tenga un id, algo como empty-trash-btn, y que el diálogo de confirmación sea el de siempre con sus botones."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "feature",
+      "title": "Botón \"Vaciar papelera\" en la papelera de tableros",
+      "description": "En la papelera de tableros falta una forma rápida de borrar todo: hoy hay que eliminar los tableros de a uno, y cuando hay muchos se hace largo.\n\nSe agrega un botón \"Vaciar papelera\" en la pantalla de la papelera de tableros. El botón se ve solo cuando hay tableros en la papelera; si la papelera está vacía, no aparece. Antes de borrar, se le pregunta al cliente si está seguro con el diálogo de confirmación que ya usa la app, para no perder nada por error. Si confirma, se vacía la papelera completa y se le avisa que la papelera quedó vacía. Si cancela, no se borra nada.\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros en la papelera, estoy en la pantalla de la papelera de tableros: veo el botón \"Vaciar papelera\".\n2. La papelera está vacía, estoy en la pantalla de la papelera de tableros: el botón \"Vaciar papelera\" no aparece.\n3. Hay tableros en la papelera, hago clic en \"Vaciar papelera\": se me pregunta si estoy seguro antes de borrar, con el diálogo de confirmación que ya usa la app.\n4. Hay tableros en la papelera, confirmo el aviso de \"Vaciar papelera\": se vacía la papelera completa en lugar de borrar tablero por tablero.\n5. Confirmo el vaciado: me avisan que la papelera quedó vacía.\n6. Hay tableros en la papelera, cancelo el aviso de \"Vaciar papelera\": no se borra nada y los tableros siguen en la papelera.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "hay tableros en la papelera",
+          "when": "estoy en la pantalla de la papelera de tableros",
+          "then": "veo el botón \"Vaciar papelera\""
+        },
+        {
+          "id": "AC2",
+          "given": "la papelera está vacía",
+          "when": "estoy en la pantalla de la papelera de tableros",
+          "then": "el botón \"Vaciar papelera\" no aparece"
+        },
+        {
+          "id": "AC3",
+          "given": "hay tableros en la papelera",
+          "when": "hago clic en \"Vaciar papelera\"",
+          "then": "se me pregunta si estoy seguro antes de borrar, con el diálogo de confirmación que ya usa la app"
+        },
+        {
+          "id": "AC4",
+          "given": "hay tableros en la papelera",
+          "when": "confirmo el aviso de \"Vaciar papelera\"",
+          "then": "se vacía la papelera completa en lugar de borrar tablero por tablero"
+        },
+        {
+          "id": "AC5",
+          "given": "hay tableros en la papelera",
+          "when": "confirmo el vaciado",
+          "then": "me avisan que la papelera quedó vacía"
+        },
+        {
+          "id": "AC6",
+          "given": "hay tableros en la papelera",
+          "when": "cancelo el aviso de \"Vaciar papelera\"",
+          "then": "no se borra nada y los tableros siguen en la papelera"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Papelera de tableros",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-022",
+    "confirmed": true,
+    "client_turns": 6,
+    "intake_calls": 7,
+    "seconds": 69.4,
+    "type_right": false,
+    "exact_texts": 4,
+    "exact_kept": 2,
+    "original_criteria": 3,
+    "produced_criteria": 4,
+    "covered": 3,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Hola, en la lista de tableros no me queda claro si hay algo en la papelera."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo: al mirar la lista de tableros no sabes si hay algo guardado en la papelera. ¿Te gustaría ver ahí un aviso o un número que indique cuántos tableros hay en la papelera?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, que se vea el número nada más."
+      },
+      {
+        "role": "agent",
+        "text": "¿Dónde lo quieres ver: junto al título de la lista de tableros, algo como \"Papelera (3)\"?"
+      },
+      {
+        "role": "client",
+        "text": "No en el título, sino en el enlace de Papelera de la lista de tableros. Y que al pasar el mouse diga algo como «3 tableros en la papelera»."
+      },
+      {
+        "role": "agent",
+        "text": "Entendido. En el enlace de Papelera de la lista de tableros se vería el número, por ejemplo «Papelera (3)», y al pasar el mouse aparecería un texto como «3 tableros en la papelera». El título de la lista no cambia. ¿Es esto lo que necesitas?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. ¿Y si está vacía qué se ve?"
+      },
+      {
+        "role": "agent",
+        "text": "Buena pregunta. ¿Prefieres que cuando esté vacía se vea solo «Papelera», sin número, o «Papelera (0)»?"
+      },
+      {
+        "role": "client",
+        "text": "Sin número, que quede solo «Papelera». Y que al pasar el mouse diga «La papelera está vacía»."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la lista de tableros, el enlace de Papelera debe mostrar el número de tableros que hay dentro, por ejemplo «Papelera (3)». Al pasar el mouse sobre ese enlace debe aparecer un texto como «3 tableros en la papelera». El título de la lista no cambia.\n\nCuando la papelera esté vacía, el enlace se ve solo «Papelera», sin número, y al pasar el mouse aparece «La papelera está vacía».\n\nLo vamos a dar por terminado cuando:\n1. Hay tableros dentro de la papelera, veo la lista de tableros: el enlace de Papelera muestra el número de tableros que hay dentro, por ejemplo «Papelera (3)»\n2. Hay tableros dentro de la papelera, paso el mouse sobre el enlace de Papelera: aparece un texto como «3 tableros en la papelera»\n3. La papelera está vacía, veo la lista de tableros: el enlace se ve solo «Papelera», sin número\n4. La papelera está vacía, paso el mouse sobre el enlace de Papelera: aparece «La papelera está vacía»\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está. Mandalo al equipo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "change",
+      "title": "Mostrar el número de tableros en el enlace de Papelera",
+      "description": "En la lista de tableros, el enlace de Papelera debe mostrar el número de tableros que hay dentro, por ejemplo «Papelera (3)». Al pasar el mouse sobre ese enlace debe aparecer un texto como «3 tableros en la papelera». El título de la lista no cambia.\n\nCuando la papelera esté vacía, el enlace se ve solo «Papelera», sin número, y al pasar el mouse aparece «La papelera está vacía».",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "hay tableros dentro de la papelera",
+          "when": "veo la lista de tableros",
+          "then": "el enlace de Papelera muestra el número de tableros que hay dentro, por ejemplo «Papelera (3)»"
+        },
+        {
+          "id": "AC2",
+          "given": "hay tableros dentro de la papelera",
+          "when": "paso el mouse sobre el enlace de Papelera",
+          "then": "aparece un texto como «3 tableros en la papelera»"
+        },
+        {
+          "id": "AC3",
+          "given": "la papelera está vacía",
+          "when": "veo la lista de tableros",
+          "then": "el enlace se ve solo «Papelera», sin número"
+        },
+        {
+          "id": "AC4",
+          "given": "la papelera está vacía",
+          "when": "paso el mouse sobre el enlace de Papelera",
+          "then": "aparece «La papelera está vacía»"
+        }
+      ],
+      "out_of_scope": [
+        "El título de la lista no cambia."
+      ],
+      "affected_area": "Lista de tableros (enlace de Papelera)",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-023",
+    "confirmed": true,
+    "client_turns": 4,
+    "intake_calls": 6,
+    "seconds": 71.3,
+    "type_right": true,
+    "exact_texts": 2,
+    "exact_kept": 0,
+    "original_criteria": 5,
+    "produced_criteria": 5,
+    "covered": 4,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Es que me molesta tener que abrir un tablero para poder cambiarle el nombre."
+      },
+      {
+        "role": "agent",
+        "text": "Entiendo. ¿Te gustaría poder cambiar el nombre directamente desde la lista de tableros, sin tener que abrirlo?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, exacto, desde la lista sin abrirlo."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nPoder cambiar el nombre de un tablero desde la lista de tableros, sin necesidad de abrirlo.\n\nHoy hay que abrir un tablero para poder cambiarle el nombre, y eso molesta al cliente. Al terminar, el nombre se podrá cambiar directamente desde la lista, sin abrir el tablero.\n\nLo vamos a dar por terminado cuando:\n1. Estoy en la lista de tableros, cambio el nombre de un tablero: el nombre se cambia sin necesidad de abrir el tablero\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Casi, pero faltan cosas: quiero un botón en cada tarjeta mía, al lado de Compartir y Eliminar, que me pregunte el nombre nuevo con el nombre actual ya puesto. Y si lo dejo vacío o lo cancelo no pasa nada; si escribo con espacios de más, se guardan limpios. Los tableros que me compartieron no deberían tener ese botón."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nEn la lista de tableros, cada tarjeta de un tablero mío tiene un botón nuevo, al lado de \"Compartir\" y \"Eliminar\", para cambiarle el nombre. Al pulsarlo aparece un pedido del nombre nuevo con el nombre actual ya escrito. Si lo dejo vacío o lo cancelo, no pasa nada. Si escribo el nombre con espacios de sobra, se guarda sin esos espacios. Los tableros que me compartieron no muestran ese botón.\n\nHoy hay que abrir un tablero para poder cambiarle el nombre, y eso molesta al cliente.\n\nSe da por terminado cuando: en la lista de tableros se ve el botón en cada tarjeta mía junto a \"Compartir\" y \"Eliminar\"; al pulsarlo pide el nombre nuevo con el actual ya puesto; si se deja vacío o se cancela no cambia nada; si se escriben espacios de más, se guardan limpios; y en los tableros compartidos no aparece el botón.\n\nLo vamos a dar por terminado cuando:\n1. La lista de tableros, veo la tarjeta de un tablero mío: se ve un botón nuevo al lado de \"Compartir\" y \"Eliminar\" para cambiarle el nombre\n2. La tarjeta de un tablero mío en la lista de tableros, pulso el botón nuevo: aparece un pedido del nombre nuevo con el nombre actual ya escrito\n3. El pedido del nombre nuevo, dejo el nombre vacío o lo cancelo: no pasa nada\n4. El pedido del nombre nuevo, escribo el nombre con espacios de sobra: se guarda sin esos espacios\n5. La lista de tableros, veo la tarjeta de un tablero que me compartieron: no se muestra ese botón\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso es. Nomás agregá que al guardar la lista se actualiza y se ve el nombre nuevo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "feature",
+      "title": "Botón para cambiar el nombre de un tablero desde la lista de tableros",
+      "description": "En la lista de tableros, cada tarjeta de un tablero mío tiene un botón nuevo, al lado de \"Compartir\" y \"Eliminar\", para cambiarle el nombre. Al pulsarlo aparece un pedido del nombre nuevo con el nombre actual ya escrito. Si lo dejo vacío o lo cancelo, no pasa nada. Si escribo el nombre con espacios de sobra, se guarda sin esos espacios. Los tableros que me compartieron no muestran ese botón.\n\nHoy hay que abrir un tablero para poder cambiarle el nombre, y eso molesta al cliente.\n\nSe da por terminado cuando: en la lista de tableros se ve el botón en cada tarjeta mía junto a \"Compartir\" y \"Eliminar\"; al pulsarlo pide el nombre nuevo con el actual ya puesto; si se deja vacío o se cancela no cambia nada; si se escriben espacios de más, se guardan limpios; y en los tableros compartidos no aparece el botón.",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "la lista de tableros",
+          "when": "veo la tarjeta de un tablero mío",
+          "then": "se ve un botón nuevo al lado de \"Compartir\" y \"Eliminar\" para cambiarle el nombre"
+        },
+        {
+          "id": "AC2",
+          "given": "la tarjeta de un tablero mío en la lista de tableros",
+          "when": "pulso el botón nuevo",
+          "then": "aparece un pedido del nombre nuevo con el nombre actual ya escrito"
+        },
+        {
+          "id": "AC3",
+          "given": "el pedido del nombre nuevo",
+          "when": "dejo el nombre vacío o lo cancelo",
+          "then": "no pasa nada"
+        },
+        {
+          "id": "AC4",
+          "given": "el pedido del nombre nuevo",
+          "when": "escribo el nombre con espacios de sobra",
+          "then": "se guarda sin esos espacios"
+        },
+        {
+          "id": "AC5",
+          "given": "la lista de tableros",
+          "when": "veo la tarjeta de un tablero que me compartieron",
+          "then": "no se muestra ese botón"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Lista de tableros",
+      "reproduction_steps": [],
+      "attachments": [],
+      "language": "es"
+    }
+  },
+  {
+    "task": "wb-024",
+    "confirmed": true,
+    "client_turns": 7,
+    "intake_calls": 9,
+    "seconds": 100.3,
+    "type_right": true,
+    "exact_texts": 0,
+    "exact_kept": 0,
+    "original_criteria": 2,
+    "produced_criteria": 3,
+    "covered": 2,
+    "invented": 0,
+    "contradicts": false,
+    "error": null,
+    "transcript": [
+      {
+        "role": "agent",
+        "text": "Hola. Contame qué te gustaría cambiar en la aplicación, o qué problema encontraste."
+      },
+      {
+        "role": "client",
+        "text": "Cuando duplico algo en el pizarrón, parece que no se duplica nada."
+      },
+      {
+        "role": "agent",
+        "text": "Gracias por avisarlo. ¿Qué estás duplicando en el pizarrón: una nota adhesiva, una forma o un dibujo?"
+      },
+      {
+        "role": "client",
+        "text": "Una forma, probé con un rectángulo."
+      },
+      {
+        "role": "agent",
+        "text": "¿Cómo intentas duplicarla: con un botón de duplicar, con copiar y pegar, o con alguna otra acción?"
+      },
+      {
+        "role": "client",
+        "text": "De las dos, probé con Ctrl+D y también con el botón de la barra."
+      },
+      {
+        "role": "agent",
+        "text": "¿Qué pasa exactamente al hacerlo: no aparece nada nuevo en el pizarrón, o aparece otra forma igual encima del rectángulo original?"
+      },
+      {
+        "role": "client",
+        "text": "No se ve ningún cambio, pero cuando la arrastro aparece el rectángulo original debajo."
+      },
+      {
+        "role": "agent",
+        "text": "Eso suena a que la copia se crea justo encima del original, por eso no se ve nada hasta que la mueves. ¿Te gustaría que al duplicar una forma la copia aparezca un poco desplazada del original, para que se vea claramente que hay dos?"
+      },
+      {
+        "role": "client",
+        "text": "Sí, eso. Que quede corrida 24 píxeles a la derecha y 24 hacia abajo, y que la copia sea la que quede seleccionada, no el original."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nAl duplicar una forma en el pizarrón (probado con un rectángulo), no se ve ningún cambio: la copia aparece justo encima del original y solo se nota cuando se la arrastra. Esto ocurre tanto con Ctrl+D como con el botón de duplicar de la barra.\n\nSe necesita que al duplicar una forma la copia aparezca corrida 24 píxeles a la derecha y 24 píxeles hacia abajo del original, y que la copia sea la que quede seleccionada, no el original.\n\nCuando esté hecho: al duplicar una forma con Ctrl+D o con el botón de la barra, se verá la copia desplazada 24 píxeles a la derecha y 24 hacia abajo, y esa copia quedará seleccionada.\n\nLo vamos a dar por terminado cuando:\n1. Una forma en el pizarrón, se duplica con Ctrl+D: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n2. Una forma en el pizarrón, se duplica con el botón de duplicar de la barra: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n3. Una forma en el pizarrón, se duplica la forma: la copia queda seleccionada, no el original\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, está bien. Nada más que el punto 3 vale para las dos formas de duplicar, no solo para una."
+      },
+      {
+        "role": "agent",
+        "text": "Esto es lo que entendí:\n\nAl duplicar una forma en el pizarrón (probado con un rectángulo) no se ve ningún cambio: la copia aparece justo encima del original y solo se nota cuando se la arrastra. Esto ocurre tanto con Ctrl+D como con el botón de duplicar de la barra.\n\nSe necesita que al duplicar una forma la copia aparezca corrida 24 píxeles a la derecha y 24 píxeles hacia abajo del original, y que la copia sea la que quede seleccionada, no el original.\n\nCuando esté hecho:\n1. Una forma en el pizarrón, se duplica con Ctrl+D: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n2. Una forma en el pizarrón, se duplica con el botón de duplicar de la barra: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n3. Una forma en el pizarrón, se duplica con Ctrl+D o con el botón de la barra: la copia queda seleccionada, no el original\n\nLo vamos a dar por terminado cuando:\n1. Una forma en el pizarrón, se duplica con Ctrl+D: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n2. Una forma en el pizarrón, se duplica con el botón de duplicar de la barra: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n3. Una forma en el pizarrón, se duplica con Ctrl+D o con el botón de la barra: la copia queda seleccionada, no el original\n\n¿Es así? Si está bien, se lo paso al equipo de desarrollo."
+      },
+      {
+        "role": "client",
+        "text": "Sí, así está bien, mandalo."
+      },
+      {
+        "role": "agent",
+        "text": "Listo: ya está en manos del equipo de desarrollo. Podés seguirlo en el portal."
+      }
+    ],
+    "spec": {
+      "type": "bug",
+      "title": "Al duplicar una forma la copia aparece encima del original",
+      "description": "Al duplicar una forma en el pizarrón (probado con un rectángulo) no se ve ningún cambio: la copia aparece justo encima del original y solo se nota cuando se la arrastra. Esto ocurre tanto con Ctrl+D como con el botón de duplicar de la barra.\n\nSe necesita que al duplicar una forma la copia aparezca corrida 24 píxeles a la derecha y 24 píxeles hacia abajo del original, y que la copia sea la que quede seleccionada, no el original.\n\nCuando esté hecho:\n1. Una forma en el pizarrón, se duplica con Ctrl+D: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n2. Una forma en el pizarrón, se duplica con el botón de duplicar de la barra: la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original\n3. Una forma en el pizarrón, se duplica con Ctrl+D o con el botón de la barra: la copia queda seleccionada, no el original",
+      "acceptance_criteria": [
+        {
+          "id": "AC1",
+          "given": "Una forma en el pizarrón",
+          "when": "se duplica con Ctrl+D",
+          "then": "la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original"
+        },
+        {
+          "id": "AC2",
+          "given": "Una forma en el pizarrón",
+          "when": "se duplica con el botón de duplicar de la barra",
+          "then": "la copia aparece 24 píxeles a la derecha y 24 píxeles hacia abajo del original"
+        },
+        {
+          "id": "AC3",
+          "given": "Una forma en el pizarrón",
+          "when": "se duplica con Ctrl+D o con el botón de la barra",
+          "then": "la copia queda seleccionada, no el original"
+        }
+      ],
+      "out_of_scope": [],
+      "affected_area": "Pizarrón (duplicar formas)",
+      "reproduction_steps": [
+        "Duplicar una forma en el pizarrón (probado con un rectángulo) con Ctrl+D o con el botón de duplicar de la barra",
+        "Observar que no se ve ningún cambio: la copia aparece justo encima del original y solo se nota cuando se la arrastra"
+      ],
+      "attachments": [],
+      "language": "es"
+    }
+  }
+]

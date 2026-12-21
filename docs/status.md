@@ -13,7 +13,7 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text done; 2. simulated-client eval next |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake in text and 2. its eval done; 3. Keycloak next |
 | M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -255,7 +255,11 @@ recall 1.0).
    (a feature, a bug, a vague aesthetic change) reached faithful proposals in 3–4 turns, at
    3–23 s a turn; three prompt fixes followed (ADR 19, "First conversations"). None was
    confirmed: the confirm path is tested with fakes.
-2. Simulated-client eval. 3. Keycloak. 4. Portal. 5. Voice (LiveKit). 6. Demo.
+2. **Simulated-client eval: done.** `make eval-intake` (real model calls: ask first). On
+   Qwen4, 24/24 tasks reached a confirmed Spec in 5.5 turns, covering 95 % of the original
+   criteria; 1 misunderstanding (wb-017), 2 details never asked for. The Spec type was
+   wrong in 4 tasks until a writer fix, checked on their saved summaries.
+3. Keycloak. 4. Portal. 5. Voice (LiveKit). 6. Demo.
 
 ## How to work here
 

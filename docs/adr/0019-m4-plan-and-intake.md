@@ -137,6 +137,42 @@ reached the Developer.
 On the real Specs, a real repeat shared 83 % of its words, while two different criteria
 shared 89 %. A check like that would reject good Specs.
 
+## The simulated-client eval (2026-12-21)
+
+`make eval-intake`: a model plays each `whiteboard-v1` task's client, with the task's Spec
+as its hidden intent. It never sees the task's setup, hidden tests or expected results.
+The intake talks with it in process. Counted scores sit beside a judge on the same tier,
+and the transcripts are kept in `.work/intake-eval`.
+
+**Results on Qwen4** (`evals/reports/intake-whiteboard-v1.md`, 24 tasks, about 300 calls,
+$0):
+
+| Confirmed | Turns | Time | Criteria covered | Invented | Contradictions | Type right | Exact texts kept |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 24/24 | 5.5 | 78 s | 95 % (58/61) | 1 | 1 task | 83 %, then fixed | 71 % |
+
+**The misses, checked by reading the transcripts:**
+
+- **wb-017, a real misunderstanding.** The original says the trash shows the boards the
+  person *created*. The produced Spec says the boards that account *deleted*, whoever
+  created them. The judge counted it as the one invented criterion and the one
+  contradiction.
+- **wb-016, a detail never asked for.** The "at least 6 characters" rule and its error text
+  were lost.
+- **wb-023, 4 of 5.** The exact `data-act="rename"` and «Cambiar nombre» were lost.
+
+Exact texts survive only when the client says them. The simulated client gives them only
+when asked, so 71 % is a floor.
+
+**What the run showed, and what was done:**
+
+| Problem | Fix | After the fix |
+| --- | --- | --- |
+| The type was wrong in 4 tasks: bugs worded as "what is needed" became `change` or `feature`, and a feature became `change` | The writer's type rule now says a bug is anything that does not work as it should today, however it is worded | The writer, re-run on the 6 saved summaries (the 4 wrong and 2 controls): all 6 right. The full eval was not re-run |
+| Qwen4 reasons before answering, and the reasoning counts toward the per-call `max_tokens` limit. At 400–1,500 tokens it was cut off: a Spec cut in half, and an empty judge three times | The limits went up to 2,000–4,000. They are a cap, not a cost | Re-run tasks scored normally |
+| A call cut off at the limit looked like broken JSON | A call cut off at the limit is now a clear error | |
+| An occasional broken JSON answer stopped the conversation | Such a call is tried once more | |
+
 ## Consequences
 
 - The conversation agent never sees the Spec's schema, and the writer never talks to anyone.
