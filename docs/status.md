@@ -13,7 +13,7 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake, 2. its eval, 3. Keycloak done; 4. portal next |
+| M4 Portal and voice | In progress, in parts (ADR 19): 1. intake, 2. its eval, 3. Keycloak, 4. portal done; 5. voice next |
 | M5 Kubernetes, M6 Autonomy | Not started |
 
 ## What exists
@@ -266,7 +266,14 @@ recall 1.0).
    (a user attribute only an admin can edit) and `roles`. The API checks them against the
    realm's keys; dev tokens still work, and production refuses them.
    `make token ARGS=--keycloak` prints a real one.
-4. Portal. 5. Voice (LiveKit). 6. Demo.
+4. **Portal: done (ADR 21).** `apps/web` (Next.js 16, Tailwind, in Spanish) on
+   `localhost:13100`, signing in through Keycloak (PKCE): the Work Items list; the detail
+   with its timeline live over SSE, Spec, PR, preview, what each agent did with QA's
+   evidence, notes, cost, and confirm, cancel or approve; the intake chat; the factory's
+   inbox; the trace for `factory_dev` only. The API adds CORS, `/runs`, `/events` and
+   `/repositories`. `make web`; `make web-e2e` signs in for real and walks the pages
+   (passes).
+5. Voice (LiveKit). 6. Demo.
 
 ## How to work here
 

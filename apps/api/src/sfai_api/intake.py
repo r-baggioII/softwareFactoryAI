@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from sfai_api import audit
-from sfai_api.auth import ClientPrincipal, Principal
+from sfai_api.auth import ClientPrincipal, CurrentPrincipal, Principal
 from sfai_api.db import DbSession, IntakeSessionRow, Repository, WorkItemRow
 from sfai_api.orchestration import OrchestratorDep
 from sfai_api.settings import Settings, get_settings
@@ -132,6 +132,21 @@ def _audit(
         target=f"intake:{row.id}",
         trace_id=row.trace_id,
         payload=payload,
+    )
+
+
+repositories = APIRouter(prefix="/repositories", tags=["repositories"])
+
+
+@repositories.get("")
+def list_repositories(principal: CurrentPrincipal, db: DbSession) -> list[str]:
+    """The tenant's repositories, by name: what a client can ask changes for."""
+    return list(
+        db.scalars(
+            select(Repository.full_name)
+            .where(Repository.tenant_id == principal.tenant_id)
+            .order_by(Repository.full_name)
+        )
     )
 
 

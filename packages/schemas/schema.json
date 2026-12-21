@@ -135,6 +135,112 @@
       "title": "AgentRun",
       "type": "object"
     },
+    "AgentRunSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "agent": {
+          "enum": [
+            "developer",
+            "qa"
+          ],
+          "type": "string"
+        },
+        "iteration": {
+          "type": "integer"
+        },
+        "model_tier": {
+          "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cost_usd": {
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "summary": {
+          "default": "",
+          "type": "string"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "criteria": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CriterionResult"
+          },
+          "type": "array"
+        },
+        "failures": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "agent",
+        "iteration",
+        "model_tier",
+        "cost_usd",
+        "started_at"
+      ],
+      "title": "AgentRunSummary",
+      "type": "object"
+    },
     "Attempt": {
       "additionalProperties": false,
       "description": "One executor attempt. The cascade (\u00a77.5) makes a second one on the next tier.",

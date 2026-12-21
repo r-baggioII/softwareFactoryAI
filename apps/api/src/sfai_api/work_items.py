@@ -1,12 +1,17 @@
-from collections.abc import Awaitable
+import asyncio
+import time
+from collections.abc import AsyncIterator, Awaitable
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from opentelemetry.context import Context
 from opentelemetry.trace import format_trace_id
 from pydantic import BaseModel, ConfigDict, Field
 from sfai_schemas import (
+    AgentRunSummary,
     AuditEvent,
     HumanAction,
     Signal,
@@ -31,7 +36,15 @@ from sfai_api.auth import (
     FactoryDevPrincipal,
     Principal,
 )
-from sfai_api.db import DbSession, Repository, WorkItemNoteRow, WorkItemRow
+from sfai_api.db import (
+    AgentRunRow,
+    AuditEventRow,
+    DbSession,
+    Repository,
+    WorkItemNoteRow,
+    WorkItemRow,
+    get_engine,
+)
 from sfai_api.orchestration import Orchestrator, OrchestratorDep, OrchestratorUnavailable
 from sfai_api.settings import Settings, get_settings
 from sfai_api.states import change_state
@@ -177,13 +190,97 @@ def get_work_item_notes(
     row = _own_work_item(session, work_item_id, principal.tenant_id)
     notes = session.scalars(
         select(WorkItemNoteRow)
-        .where(WorkItemNoteRow.tenant_id == principal.tenant_id,
-               WorkItemNoteRow.workitem_id == row.id)
+        .where(
+            WorkItemNoteRow.tenant_id == principal.tenant_id, WorkItemNoteRow.workitem_id == row.id
+        )
         .order_by(WorkItemNoteRow.created_at, WorkItemNoteRow.id)
-    )  # fmt: skip
+    )
     return [
         WorkItemNote(id=n.id, author=n.author, text=n.text, created_at=n.created_at) for n in notes
     ]
+
+
+@router.get("/{work_item_id}/runs")
+def get_work_item_runs(
+    work_item_id: UUID, principal: CurrentPrincipal, session: DbSession
+) -> list[AgentRunSummary]:
+    """The Developer and QA runs, oldest first, with QA's evidence (spec §7.1)."""
+    row = _own_work_item(session, work_item_id, principal.tenant_id)
+    runs = session.scalars(
+        select(AgentRunRow)
+        .where(AgentRunRow.tenant_id == principal.tenant_id, AgentRunRow.workitem_id == row.id)
+        .order_by(AgentRunRow.started_at, AgentRunRow.id)
+    )
+    return [run_summary(r) for r in runs]
+
+
+def run_summary(r: AgentRunRow) -> AgentRunSummary:
+    result = r.result or {}
+    report = result.get("report") or {}
+    return AgentRunSummary(
+        id=r.id,
+        agent=r.agent,
+        iteration=r.iteration,
+        model_tier=r.model_tier,
+        outcome=r.outcome,
+        cost_usd=r.cost_usd,
+        started_at=r.started_at,
+        finished_at=r.finished_at,
+        tests=result.get("tests"),
+        summary=result.get("summary") or "",
+        verdict=report.get("verdict"),
+        criteria=report.get("criteria") or [],
+        failures=report.get("failures") or [],
+    )
+
+
+@router.get("/{work_item_id}/events")
+async def work_item_events(
+    work_item_id: UUID,
+    request: Request,
+    principal: CurrentPrincipal,
+    session: DbSession,
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> StreamingResponse:
+    """Live updates over SSE (spec §7.1): the Work Item when it changes, and each new audit
+    event. The browser sends its token, so it reads the stream with fetch, not EventSource."""
+    item = _own_work_item(session, work_item_id, principal.tenant_id)
+    tenant, target = principal.tenant_id, f"workitem:{item.id}"
+
+    def poll(last_seen: str, last_event: int) -> tuple[WorkItem, list[AuditEvent]]:
+        with Session(get_engine(), expire_on_commit=False) as db:
+            row = db.get_one(WorkItemRow, item.id)
+            events = [
+                AuditEvent.model_validate(e)
+                for e in db.scalars(
+                    select(AuditEventRow)
+                    .where(
+                        AuditEventRow.tenant_id == tenant,
+                        AuditEventRow.target == target,
+                        AuditEventRow.id > last_event,
+                    )
+                    .order_by(AuditEventRow.id)
+                )
+            ]
+            return WorkItem.model_validate(row), events
+
+    async def stream() -> AsyncIterator[str]:
+        seen, last_event = "", 0
+        deadline = time.monotonic() + settings.events_max_s
+        while time.monotonic() < deadline and not await request.is_disconnected():
+            current, events = await run_in_threadpool(poll, seen, last_event)
+            snapshot = current.model_dump_json()
+            if snapshot != seen:
+                seen = snapshot
+                yield f"event: workitem\ndata: {snapshot}\n\n"
+            for event in events:
+                last_event = event.id
+                yield f"event: audit\ndata: {event.model_dump_json()}\n\n"
+            yield ": keep-alive\n\n"
+            await asyncio.sleep(settings.events_poll_s)
+
+    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    return StreamingResponse(stream(), media_type="text/event-stream", headers=headers)
 
 
 async def _call[T](action: Awaitable[T]) -> T:
@@ -217,9 +314,12 @@ async def confirm(
     """The client's confirmation: `spec_confirmed`, then the workflow. Safe to repeat."""
     if row.state == WorkItemState.draft.value:
         change_state(
-            session, row, WorkItemState.spec_confirmed, actor_type="user",
+            session,
+            row,
+            WorkItemState.spec_confirmed,
+            actor_type="user",
             actor_id=str(principal.user_id),
-        )  # fmt: skip
+        )
         session.commit()
     elif row.state != WorkItemState.spec_confirmed.value:
         raise HTTPException(status.HTTP_409_CONFLICT, f"the Work Item is {row.state}")
@@ -247,9 +347,14 @@ async def approve_scope(
     who = f"user:{principal.user_id}"
     await _call(orchestrator.signal(row.id, Signal.APPROVE_SCOPE, HumanAction(by=who)))
     audit.record(
-        session, tenant_id=row.tenant_id, actor_type="user", actor_id=str(principal.user_id),
-        action="scope.approved", target=f"workitem:{row.id}", trace_id=row.trace_id,
-    )  # fmt: skip
+        session,
+        tenant_id=row.tenant_id,
+        actor_type="user",
+        actor_id=str(principal.user_id),
+        action="scope.approved",
+        target=f"workitem:{row.id}",
+        trace_id=row.trace_id,
+    )
     session.commit()
     return WorkItem.model_validate(row)
 
@@ -271,17 +376,26 @@ async def cancel_work_item(
     reason = body.reason if body else ""
     if state is WorkItemState.draft:
         change_state(
-            session, row, WorkItemState.cancelled, actor_type="user",
-            actor_id=str(principal.user_id), reason=reason,
-        )  # fmt: skip
+            session,
+            row,
+            WorkItemState.cancelled,
+            actor_type="user",
+            actor_id=str(principal.user_id),
+            reason=reason,
+        )
     elif can_move(state, WorkItemState.cancelled):
         who = f"user:{principal.user_id}"
         await _call(orchestrator.signal(row.id, Signal.CANCEL, HumanAction(by=who, note=reason)))
         audit.record(
-            session, tenant_id=row.tenant_id, actor_type="user", actor_id=str(principal.user_id),
-            action="workitem.cancel_requested", target=f"workitem:{row.id}",
-            trace_id=row.trace_id, payload={"reason": reason},
-        )  # fmt: skip
+            session,
+            tenant_id=row.tenant_id,
+            actor_type="user",
+            actor_id=str(principal.user_id),
+            action="workitem.cancel_requested",
+            target=f"workitem:{row.id}",
+            trace_id=row.trace_id,
+            payload={"reason": reason},
+        )
     else:
         raise HTTPException(status.HTTP_409_CONFLICT, f"a {state} Work Item cannot be cancelled")
     session.commit()

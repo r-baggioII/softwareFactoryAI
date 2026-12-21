@@ -24,6 +24,7 @@ from sfai_schemas.orchestration import (
 )
 from sfai_schemas.qa import CriterionResult, QAOutcome, QAReport, QAResult
 from sfai_schemas.repository import PreviewConfig, TestConfig
+from sfai_schemas.runs import AgentRunSummary
 from sfai_schemas.spec import AcceptanceCriterion, Spec, SpecType
 from sfai_schemas.work_item import WorkItem, WorkItemCreate, WorkItemState
 
@@ -35,6 +36,7 @@ __all__ = [
     "AcceptanceCriterion",
     "AgentKind",
     "AgentRun",
+    "AgentRunSummary",
     "Attempt",
     "AuditEvent",
     "Classification",

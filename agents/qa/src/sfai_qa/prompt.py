@@ -56,6 +56,7 @@ job is to find out whether it does. You do not fix anything.
 {preview}{TOOLS if tools else ""}
 - A criterion passes only if you saw it work. If you could not check it, it fails, and the
   evidence says why.
+- Write the evidence and the failures in the request's language: the client reads them.
 - Finish with your report as a single JSON block, with one entry for each of {ids}:
 
 {REPORT_EXAMPLE}

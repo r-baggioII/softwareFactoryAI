@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -40,6 +40,12 @@ api: seed ## Run the API on http://127.0.0.1:18000
 
 token: $(UV) ## A 12 hour dev token for the demo tenant; ARGS=--keycloak for a real one (ADR 20)
 	@$(RUN) $(UV) run sfai-dev-token $(ARGS)
+
+web: ## The portal on http://localhost:13100 (ADR 21); needs `make api` and Keycloak
+	cd apps/web && npm ci --no-fund --no-audit && npm run dev
+
+web-e2e: ## The portal end to end: sign in through Keycloak and walk the pages (needs make web)
+	./scripts/web-e2e.sh
 
 intake: $(UV) ## Talk to the intake in a terminal (ADR 19); needs `make api`; calls the model
 	@$(RUN) SFAI_TOKEN=$$($(UV) run sfai-dev-token) $(UV) run sfai-intake chat

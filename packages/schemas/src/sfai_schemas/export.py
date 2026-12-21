@@ -9,6 +9,7 @@ from pydantic.json_schema import models_json_schema
 
 from sfai_schemas import (
     AgentRun,
+    AgentRunSummary,
     AuditEvent,
     Classification,
     ContextPack,
@@ -37,6 +38,7 @@ EXPORTED: tuple[type[BaseModel], ...] = (
     QAResult,
     HumanAction,
     WorkItemNote,
+    AgentRunSummary,
 )
 
 

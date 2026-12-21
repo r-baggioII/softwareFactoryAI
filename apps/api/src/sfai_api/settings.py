@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
 
+    # The portal (ADR 21): its origin may call the API from the browser.
+    cors_origins: list[str] = ["http://localhost:13100"]
+    # Live updates (SSE): how often the stream looks for changes, and how long it stays open
+    # before the browser reconnects.
+    events_poll_s: float = 2.0
+    events_max_s: float = 600.0
+
     # The intake (ADR 19): one LiteLLM tier for the conversation and the Spec writer.
     litellm_url: str = "http://127.0.0.1:14000"
     litellm_master_key: SecretStr | None = Field(

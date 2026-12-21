@@ -157,6 +157,34 @@ export interface Usage1 {
 }
 /**
  * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "AgentRunSummary".
+ */
+export interface AgentRunSummary {
+  id: string;
+  agent: "developer" | "qa";
+  iteration: number;
+  model_tier: string;
+  outcome?: string | null;
+  cost_usd: string;
+  started_at: string;
+  finished_at?: string | null;
+  tests?: TestSummary | null;
+  summary?: string;
+  verdict?: ("pass" | "fail") | null;
+  criteria?: CriterionResult[];
+  failures?: string[];
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
+ * via the `definition` "CriterionResult".
+ */
+export interface CriterionResult {
+  id: string;
+  status: "pass" | "fail" | "not_checked";
+  evidence?: string;
+}
+/**
+ * This interface was referenced by `SfaiSchemas`'s JSON-Schema
  * via the `definition` "AuditEvent".
  */
 export interface AuditEvent {
@@ -204,15 +232,6 @@ export interface ContextPack {
   files?: ContextFile[];
   token_estimate?: number;
   notes?: string[];
-}
-/**
- * This interface was referenced by `SfaiSchemas`'s JSON-Schema
- * via the `definition` "CriterionResult".
- */
-export interface CriterionResult {
-  id: string;
-  status: "pass" | "fail" | "not_checked";
-  evidence?: string;
 }
 /**
  * A person's signal: who sent it and, for change requests, what they want.
