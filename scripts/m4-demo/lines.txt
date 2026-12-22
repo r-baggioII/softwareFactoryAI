@@ -1,0 +1,5 @@
+Hola, buenas tardes. Tengo un problema con la lista de tableros: no sé en qué orden aparecen.
+Es la lista de tableros de la aplicación. Quiero poder ordenarla por nombre o por el último que modifiqué, y elegir entre los dos.
+Sí, quiero un menú arriba de la lista de tableros, y que se acuerde de lo que elegí. Por defecto, el último modificado primero.
+Sí, está bien así. Confirmo el pedido, pueden empezar.
+Sí, confirmo el pedido.

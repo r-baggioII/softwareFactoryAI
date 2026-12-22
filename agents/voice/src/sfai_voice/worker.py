@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import httpx
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, cli, llm
+from livekit.agents.voice.events import UserInputTranscribedEvent
 from livekit.plugins import cartesia, silero
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -102,6 +103,7 @@ class IntakeVoice(Agent):
     ) -> None:
         """The client finished speaking. With no LLM in the session, nothing else replies."""
         text = (new_message.text_content or "").strip()
+        logger.info("turn completed: %d characters", len(text))
         if not text or self.done:
             return
         language = self.api.call.language
@@ -149,6 +151,13 @@ async def entrypoint(ctx: JobContext) -> None:
             "preemptive_generation": {"enabled": False},
         },
     )
+
+    @session.on("user_input_transcribed")
+    def _transcribed(event: UserInputTranscribedEvent) -> None:
+        # What the client said is already in the session; this shows what was lost and when.
+        if event.is_final:
+            logger.info("transcribed: %s", event.transcript)
+
     await session.start(agent=IntakeVoice(IntakeApi(settings.api_url, call)), room=ctx.room)
 
 

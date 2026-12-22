@@ -1,7 +1,7 @@
 # Project status
 
-Last updated 2026-12-21: M3 done (ADR 18). M4 in progress: the plan is ADR 19; part 1, the
-intake in text, is built.
+Last updated 2026-12-22: M4 done (ADR 23): a recorded call became a confirmed Spec and a ready
+PR (whiteabord #5). M5 is next.
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -13,8 +13,9 @@ they differ from the spec.
 | M1 Walking skeleton | Done: 2 draft PRs with green tests out of 5 Specs (ADR 8) |
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
-| M4 Portal and voice | In progress, in parts (ADR 19): 1–5 done (intake, eval, Keycloak, portal, voice); 6. the demo next |
-| M5 Kubernetes, M6 Autonomy | Not started |
+| M4 Portal and voice | Done: a recorded call → a confirmed Spec → PR #5 ready, in one trace (`make demo-m4`, ADR 23) |
+| M5 Kubernetes and hardening | Next |
+| M6 Autonomy | Not started |
 
 ## What exists
 
@@ -160,7 +161,8 @@ recall 1.0).
   hash and the Voice Agent is not in the tool table: both wait for agentgateway and M4.
 - A2A tasks live in the agent servers' memory: restarting one ends its runs in progress as
   errors. Agents cannot ask the client a question yet (`input-required`, spec §5 step 9),
-  and tasks cannot be cancelled (ADR 16).
+  and tasks cannot be cancelled (ADR 16). The A2A spans now join the Work Item's trace (seen
+  live in M4's demo).
 - The Orchestrator cannot interrupt a Developer run in progress (a cancel waits for it), and
   its human waits have no timers or reminders yet (spec §7.4). The workflow is tested on the
   dev server with fake activities; no end-to-end run with a real Developer yet (slice 7).
@@ -281,7 +283,16 @@ recall 1.0).
    turn handling is local (VAD, 1.2 s of silence), never LiveKit Cloud. The portal's
    "Hablar" page calls from the browser. A real call with the simulated caller
    (`sfai-voice-caller`) on Qwen4 reached a faithful proposal in 3 spoken turns.
-6. **Next: the demo**: a recorded call → a confirmed Spec → a PR.
+6. **The demo: passed (ADR 23).** `make demo-m4` starts the API, the agents, the
+   Orchestrator's worker and the voice worker, signs in as `cliente` through Keycloak, and
+   has the simulated caller say `scripts/m4-demo/lines.txt` (a sort order for the board
+   list), recorded as a stereo WAV. The run of 2026-12-22 (the second; the first lost the
+   caller's "sí" in speech-to-text): a 4-minute call, 5 turns, a confirmed Spec with 4
+   criteria; the Developer in 6 minutes, QA passed in 4 with evidence in Spanish;
+   [PR #5](https://github.com/r-baggioII/whiteabord/pull/5) ready, not merged; one trace
+   with the call and the A2A spans; $0 on Qwen4. Spanish speech-to-text (`ink-whisper`)
+   still loses words. Running it uses Cartesia credits, models and a draft PR on whiteabord:
+   ask the owner first.
 
 ## How to work here
 

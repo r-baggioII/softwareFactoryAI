@@ -4,7 +4,7 @@ Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before any task; §20 has the working ru
 since are in `docs/adr/`, and they win where they differ from the spec. [docs/status.md](docs/status.md)
 says what is built, what is in flight and what comes next.
 
-**Current milestone: M3 done; M4 is next.** Do not build later milestones early.
+**Current milestone: M4 done; M5 is next.** Do not build later milestones early.
 
 ## Commands
 
@@ -18,6 +18,8 @@ says what is built, what is in flight and what comes next.
 - `make demo-m1`: runs the Developer Agent on `scripts/m1-specs`. Calls Gemini many times: ask first.
 - `make demo-m3`: M3's demo (ADR 18): Developer and QA on `medium`, a draft PR on whiteabord. Ask
   first. `scripts/demo-m3.sh --check` starts and checks everything without model calls.
+- `make demo-m4`: M4's demo (ADR 23): the simulated caller's recorded call → a confirmed Spec →
+  a PR. Cartesia credits and models: ask first. `scripts/demo-m4.sh --check` makes no calls.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
 - `make evals`: Expander and Classifier evals on local models. Needs `make up classifier-up`.
 - `make eval-developer`: baseline vs. pipeline with real coding models. Costs money: ask first.
