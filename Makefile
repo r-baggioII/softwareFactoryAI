@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify voice web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 demo-m4 schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify voice web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 demo-m4 k8s-tools cluster cluster-sync cluster-check cluster-down schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -19,6 +19,7 @@ bootstrap: $(UV) ## Install dependencies, generate local secrets, install git ho
 	./scripts/bootstrap-env.sh
 
 up: ## Start Postgres, Redis, Langfuse, LiteLLM, the Git proxy and Temporal
+	@docker network inspect sfai_default > /dev/null 2>&1 || docker network create sfai_default > /dev/null
 	$(COMPOSE) up -d --wait
 
 down: ## Stop the stack and keep its data
@@ -79,6 +80,21 @@ demo-m3: ## M3: Dev → QA fails → Dev → QA passes → PR ready (real models
 
 demo-m4: ## M4: a recorded call → a confirmed Spec → a PR (Cartesia + models: ask first; ADR 23)
 	./scripts/demo-m4.sh
+
+k8s-tools: ## Download k3d, kubectl and Helm into .tools/bin, checked by hash (ADR 24)
+	./scripts/fetch-k8s-tools.sh
+
+cluster: k8s-tools ## Create or start the local k3d cluster and apply cluster-base (needs make up)
+	./scripts/cluster.sh up
+
+cluster-sync: ## Re-apply cluster-base after Compose containers were recreated (new IPs)
+	./scripts/cluster.sh sync
+
+cluster-check: ## Check Pod Security and the NetworkPolicies with test pods (no models)
+	./scripts/cluster-check.sh
+
+cluster-down: ## Delete the k3d cluster; Compose and its data stay
+	./scripts/cluster.sh down
 
 schemas: $(UV) ## Regenerate the JSON Schema and TypeScript types
 	$(UV) run sfai-export-schemas packages/schemas/schema.json

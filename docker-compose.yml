@@ -383,7 +383,11 @@ services:
     ports: ["127.0.0.1:18082:8080"]
 
 networks:
+  # Created by `make up`, not by Compose, so `docker compose down` leaves it: the k3d cluster
+  # joins it to reach the services that stay here (ADR 24).
   default:
+    name: sfai_default
+    external: true
   # Dev and QA sandboxes run here. It is internal: no internet, only the gateways.
   sandbox:
     internal: true

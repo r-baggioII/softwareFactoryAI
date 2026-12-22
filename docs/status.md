@@ -1,7 +1,7 @@
 # Project status
 
-Last updated 2026-12-22: M4 done (ADR 23): a recorded call became a confirmed Spec and a ready
-PR (whiteabord #5). M5 is next.
+Last updated 2026-12-22: M4 done (ADR 23). M5 in progress (plan: ADR 24): part 1, the
+cluster's base, is built (ADR 25).
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -14,7 +14,7 @@ they differ from the spec.
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
 | M4 Portal and voice | Done: a recorded call → a confirmed Spec → PR #5 ready, in one trace (`make demo-m4`, ADR 23) |
-| M5 Kubernetes and hardening | Next |
+| M5 Kubernetes and hardening | In progress, in parts (ADR 24): 1. the cluster's base done (ADR 25); 2. the gateways next |
 | M6 Autonomy | Not started |
 
 ## What exists
@@ -293,6 +293,23 @@ recall 1.0).
    with the call and the A2A spans; $0 on Qwen4. Spanish speech-to-text (`ink-whisper`)
    still loses words. Running it uses Cartesia credits, models and a draft PR on whiteabord:
    ask the owner first.
+
+## M5 (spec §19): the parts of ADR 24
+
+The cluster is local: k3d on this laptop. Agents, sandboxes, gateways, voice and previews go
+into it; Postgres, Redis, Langfuse, Keycloak, Temporal and the local models stay in Compose.
+
+1. **The cluster's base: done (ADR 25).** `make cluster` downloads k3d, kubectl and Helm
+   (pinned, checked by hash) and creates the k3d cluster `sfai`: one k3s 1.37.4 node, 9 GB,
+   6 CPUs, API on 127.0.0.1:16443, kubeconfig in `.work/kubeconfig`. The node joins
+   Compose's network `sfai_default`, now created by `make up` so `docker compose down` keeps
+   it. Chart `deploy/charts/cluster-base`: the namespaces of spec §14 plus
+   `sandboxes-<tenant id>` and `external`, all with Pod Security `restricted` and default-deny
+   NetworkPolicies (DNS apart); Compose services as Services in `external` with the
+   containers' IPs (`make cluster-sync` after a container is recreated), reachable only from
+   the namespaces listed for each; internet egress for `gateways` only.
+   `make cluster-check` proves it with throwaway pods (21 checks, passed).
+2. **Next: the gateways** (LiteLLM, the Git proxy, MCP) in the cluster.
 
 ## How to work here
 

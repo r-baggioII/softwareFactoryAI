@@ -1,0 +1,25 @@
+{{- range $name, $svc := .Values.external }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: external
+spec:
+  ports:
+    - {name: tcp, protocol: TCP, port: {{ $svc.port }}, targetPort: {{ $svc.port }}}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: {{ $name }}-compose
+  namespace: external
+  labels:
+    kubernetes.io/service-name: {{ $name }}
+    endpointslice.kubernetes.io/managed-by: sfai-cluster-base
+addressType: IPv4
+ports:
+  - {name: tcp, protocol: TCP, port: {{ $svc.port }}}
+endpoints:
+  - addresses: [{{ required (printf "no IP for %s: run scripts/cluster.sh" $name) $svc.ip | quote }}]
+{{- end }}

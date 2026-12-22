@@ -1,0 +1,35 @@
+# Namespaces of spec §14 (ADR 24). Every one enforces Pod Security `restricted` and denies all
+# traffic in and out, DNS apart; each part of M5 opens only what it needs.
+namespaces:
+  - platform
+  - gateways
+  - voice
+  - previews
+  - observability
+  - external
+
+# One sandbox namespace per tenant: sandboxes-<tenant id>.
+tenants:
+  - 00000000-0000-4000-8000-000000000001  # the demo tenant (sfai-dev-seed)
+
+# Services that stay in Compose. `scripts/cluster.sh` fills in each container's IP on
+# sfai_default; pods reach them as <name>.external.svc.
+external:
+  postgres: {port: 5432}
+  redis: {port: 6379}
+  langfuse-web: {port: 3000}
+  keycloak: {port: 8080}
+  temporal: {port: 7233}
+  classifier: {port: 8080}
+  embedder: {port: 8080}
+
+# Which namespace may reach which Compose service.
+externalAccess:
+  platform: [postgres, redis, langfuse-web, keycloak, temporal]
+  gateways: [postgres, redis, langfuse-web, classifier, embedder]
+  voice: [langfuse-web]
+  observability: [langfuse-web]
+
+# Only `gateways` reaches the internet (spec §14): any address but private ranges.
+# Private ranges a gateway needs (the owner's GPU server for LiteLLM) are added here.
+gatewaysPrivateEgress: []

@@ -4,7 +4,7 @@ Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before any task; §20 has the working ru
 since are in `docs/adr/`, and they win where they differ from the spec. [docs/status.md](docs/status.md)
 says what is built, what is in flight and what comes next.
 
-**Current milestone: M4 done; M5 is next.** Do not build later milestones early.
+**Current milestone: M5, in parts (ADR 24).** Do not build later milestones early.
 
 ## Commands
 
@@ -20,6 +20,9 @@ says what is built, what is in flight and what comes next.
   first. `scripts/demo-m3.sh --check` starts and checks everything without model calls.
 - `make demo-m4`: M4's demo (ADR 23): the simulated caller's recorded call → a confirmed Spec →
   a PR. Cartesia credits and models: ask first. `scripts/demo-m4.sh --check` makes no calls.
+- `make cluster`: the local k3d cluster (ADR 24, 25), on top of `make up`. `make cluster-check`
+  tests Pod Security and the NetworkPolicies; `kubectl`/`helm` are in `.tools/bin`, with
+  `KUBECONFIG=.work/kubeconfig`.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
 - `make evals`: Expander and Classifier evals on local models. Needs `make up classifier-up`.
 - `make eval-developer`: baseline vs. pipeline with real coding models. Costs money: ask first.

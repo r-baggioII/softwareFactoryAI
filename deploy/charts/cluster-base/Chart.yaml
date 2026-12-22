@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cluster-base
+description: Namespaces, Pod Security, default-deny NetworkPolicies and the Compose services the cluster reaches (ADR 24)
+type: application
+version: 0.1.0

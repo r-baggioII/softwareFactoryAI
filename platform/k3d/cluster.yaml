@@ -1,0 +1,32 @@
+# The local cluster (ADR 24): one k3s node in Docker, on Compose's network so it can reach
+# the services that stay in Compose. `scripts/cluster.sh up` creates it.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: sfai
+servers: 1
+agents: 0
+image: rancher/k3s:v1.37.4-k3s1@sha256:df13d70f3ae9f8b4fc60516ef6c78d6f7da7367e41016611ed9a7f2e9b804f9a
+network: sfai_default
+kubeAPI:
+  host: 127.0.0.1
+  hostIP: 127.0.0.1
+  hostPort: "16443"
+options:
+  k3d:
+    wait: true
+    timeout: 180s
+    disableLoadbalancer: true
+  k3s:
+    extraArgs:
+      # No Traefik and no ServiceLB: nothing is exposed until a part needs it. k3s's own
+      # network policy controller (kube-router) enforces the NetworkPolicies.
+      - arg: --disable=traefik
+        nodeFilters: [server:*]
+      - arg: --disable=servicelb
+        nodeFilters: [server:*]
+  runtime:
+    serversMemory: 9g
+  kubeconfig:
+    updateDefaultKubeconfig: false
+    switchCurrentContext: false
