@@ -1,0 +1,19 @@
+# Images: `scripts/cluster.sh gateways` imports them into k3d and sets the tags (each build
+# gets its own tag, so a new build rolls the pods).
+images:
+  litellm: litellm/litellm:v1.114.0
+  gitProxy: sfai/git-proxy:dev
+  mcp: sfai/mcp:dev
+
+# Set from the chart's file by the script (--set-file): platform/litellm/config.yaml.
+litellmConfig: ""
+
+# Compose services, under the names Compose uses, so config and URLs stay the same.
+composeAliases: [postgres, redis, langfuse-web, classifier, embedder]
+
+resources:
+  litellm: {requests: {cpu: 200m, memory: 768Mi}, limits: {cpu: "2", memory: 1536Mi}}
+  gitProxy: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: "1", memory: 512Mi}}
+  mcp: {requests: {cpu: 50m, memory: 192Mi}, limits: {cpu: "1", memory: 384Mi}}
+
+gitProxyStorage: 2Gi

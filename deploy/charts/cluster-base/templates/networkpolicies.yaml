@@ -53,7 +53,8 @@ metadata:
   name: allow-internet
   namespace: gateways
 spec:
-  podSelector: {}
+  podSelector:
+    matchLabels: {sfai.dev/internet: "true"}
   policyTypes: [Egress]
   egress:
     - to:
@@ -62,5 +63,31 @@ spec:
             except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16, 100.64.0.0/10]
     {{- range .Values.gatewaysPrivateEgress }}
     - to:
-        - ipBlock: {cidr: {{ . }}}
+        - ipBlock: {cidr: {{ .cidr }}}
+      ports:
+        - {protocol: TCP, port: {{ .port }}}
     {{- end }}
+{{- range $ns := include "cluster-base.namespaces" . | fromJsonArray }}
+{{- $zone := ternary "sandboxes" $ns (hasPrefix "sandboxes-" $ns) }}
+{{- with index $.Values.gatewayAccess $zone }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gateways
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    {{- range . }}
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: gateways}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: {{ .app }}}
+      ports:
+        - {protocol: TCP, port: {{ .port }}}
+    {{- end }}
+{{- end }}
+{{- end }}

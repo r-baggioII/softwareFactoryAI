@@ -30,6 +30,19 @@ externalAccess:
   voice: [langfuse-web]
   observability: [langfuse-web]
 
-# Only `gateways` reaches the internet (spec §14): any address but private ranges.
-# Private ranges a gateway needs (the owner's GPU server for LiteLLM) are added here.
+# Only pods in `gateways` labelled sfai.dev/internet=true (LiteLLM, the Git proxy) reach the
+# internet (spec §14): any address but private ranges. Private addresses they need (the
+# owner's GPU server, for LiteLLM) are added here as {cidr, port}; scripts/cluster.sh adds the
+# one in REMOTE_LLM_URL.
 gatewaysPrivateEgress: []
+
+# Which zone may call which gateway, and on which port (the gateways chart opens the other
+# side). Sandboxes reach git only; the Git proxy's admin port is the platform's.
+gatewayAccess:
+  sandboxes:
+    - {app: litellm, port: 4000}
+    - {app: git-proxy, port: 8080}
+    - {app: mcp, port: 8080}
+  platform:
+    - {app: litellm, port: 4000}
+    - {app: git-proxy, port: 8081}

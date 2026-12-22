@@ -1,0 +1,11 @@
+{{- range .Values.composeAliases }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ . }}
+  namespace: gateways
+spec:
+  type: ExternalName
+  externalName: {{ . }}.external.svc.cluster.local
+{{- end }}

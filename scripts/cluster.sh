@@ -2,6 +2,7 @@
 # The local cluster (ADR 24).
 #   scripts/cluster.sh up     create (or start) k3d's cluster `sfai` and apply cluster-base
 #   scripts/cluster.sh sync   re-apply cluster-base, with the Compose containers' current IPs
+#   scripts/cluster.sh gateways  build, import and deploy LiteLLM, the Git proxy and MCP (ADR 26)
 #   scripts/cluster.sh down   delete the cluster (Compose and its data are untouched)
 # Needs `make up` (the cluster joins Compose's network) and scripts/fetch-k8s-tools.sh.
 set -euo pipefail
@@ -31,12 +32,94 @@ yq_keys() {  # the keys of `external:` in the chart's values, without a YAML too
     | sed -nE 's/^  ([a-z-]+):.*/\1/p'
 }
 
+env_value() {  # NAME [default]: a value from .env, never printed
+  ( set -a; . ./.env; set +a; v=${!1:-${2:-}}; printf '%s' "$v" )
+}
+
+private_egress_values() {  # LiteLLM's GPU server (REMOTE_LLM_URL), when it is a private address
+  local out=.work/cluster-private-egress.yaml url hostport host port
+  url=$(env_value REMOTE_LLM_URL http://10.147.20.188:8081/v1)
+  hostport=${url#*://}; hostport=${hostport%%/*}
+  host=${hostport%:*}; port=${hostport##*:}
+  [ "$port" = "$hostport" ] && port=80
+  if [[ $host =~ ^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
+    printf 'gatewaysPrivateEgress:\n  - {cidr: %s/32, port: %s}\n' "$host" "$port" > "$out"
+  else
+    echo "gatewaysPrivateEgress: []" > "$out"
+  fi
+  echo "$out"
+}
+
 sync() {
-  local values
+  local values private
   values=$(external_values)
+  private=$(private_egress_values)
   helm upgrade --install cluster-base deploy/charts/cluster-base --namespace default \
-    -f "$values" --wait > /dev/null
+    -f "$values" -f "$private" --wait > /dev/null
   say "cluster-base applied (Compose IPs: $values)"
+}
+
+import_image() {  # image: tag it by its id, import it into the node once; prints the tag
+  local image=$1 id tagged
+  id=$(docker image inspect -f '{{.Id}}' "$image" | cut -d: -f2 | cut -c1-12)
+  tagged="${image%:*}:id-$id"
+  docker tag "$image" "$tagged"
+  if ! docker exec "k3d-$name-server-0" crictl inspecti "docker.io/$tagged" > /dev/null 2>&1; then
+    k3d image import -c "$name" "$tagged" > /dev/null
+  fi
+  echo "$tagged"
+}
+
+secret() {  # name, then KEY=VALUE lines on stdin: a Secret in gateways, values never printed
+  local file
+  file=$(mktemp); chmod 600 "$file"
+  cat > "$file"
+  kubectl -n gateways create secret generic "$1" --from-env-file="$file" --dry-run=client -o yaml \
+    | kubectl apply -f - > /dev/null
+  rm -f "$file"
+}
+
+gateways() {
+  say "building the Git proxy's and MCP's images"
+  docker compose build -q git-proxy mcp
+  local litellm git_proxy mcp
+  litellm=$(import_image litellm/litellm:v1.114.0)
+  git_proxy=$(import_image sfai/git-proxy:dev)
+  mcp=$(import_image sfai/mcp:dev)
+  say "images in the cluster: $litellm, $git_proxy, $mcp"
+  (
+    set -a; . ./.env; set +a
+    secret litellm <<ENV
+GEMINI_API_KEY=${GEMINI_API_KEY:?}
+GROQ_API_KEY=${GROQ_API_KEY:-}
+REMOTE_LLM_URL=${REMOTE_LLM_URL:-http://10.147.20.188:8081/v1}
+REMOTE_LLM_API_KEY=${REMOTE_LLM_API_KEY:-none}
+NVIDIA_NIM_API_KEY=${NVIDIA_NIM_API_KEY:-}
+LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:?}
+LITELLM_SALT_KEY=${LITELLM_SALT_KEY:?}
+DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD:?}@postgres:5432/litellm
+LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:?}
+LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:?}
+ENV
+    secret git-proxy <<ENV
+SFAI_GIT_PROXY_ADMIN_TOKEN=${SFAI_GIT_PROXY_ADMIN_TOKEN:?}
+SFAI_GIT_PROXY_GITHUB_TOKEN=${SFAI_GITHUB_TOKEN:-}
+ENV
+    secret mcp <<ENV
+SFAI_DATABASE_URL=postgresql+psycopg://sfai:sfai@postgres:5432/sfai
+SFAI_MCP_TOKEN_SECRET=${SFAI_MCP_TOKEN_SECRET:?}
+SFAI_LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:?}
+SFAI_GIT_PROXY_ADMIN_TOKEN=${SFAI_GIT_PROXY_ADMIN_TOKEN:?}
+SFAI_LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY:-}
+SFAI_LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY:-}
+ENV
+  )
+  say "secrets litellm, git-proxy, mcp written in gateways"
+  helm upgrade --install gateways deploy/charts/gateways --namespace default \
+    --set-file litellmConfig=platform/litellm/config.yaml \
+    --set "images.litellm=$litellm,images.gitProxy=$git_proxy,images.mcp=$mcp" \
+    --wait --timeout 6m > /dev/null
+  say "gateways ready: litellm, git-proxy, mcp in namespace gateways"
 }
 
 case ${1:-} in
@@ -58,6 +141,7 @@ case ${1:-} in
     say "ready: KUBECONFIG=$KUBECONFIG (${cpus} CPUs, 9 GB)"
     ;;
   sync) sync ;;
+  gateways) sync; gateways ;;
   down)
     exists && k3d cluster delete "$name"
     rm -f "$KUBECONFIG"

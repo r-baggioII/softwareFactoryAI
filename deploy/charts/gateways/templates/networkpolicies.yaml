@@ -1,0 +1,50 @@
+# Who may reach each gateway, and on which port. The callers' own egress is opened in
+# cluster-base (zone by zone); both sides must allow a connection.
+{{- $sandboxes := dict "namespaceSelector" (dict "matchLabels" (dict "sfai.dev/zone" "sandboxes")) }}
+{{- $platform := dict "namespaceSelector" (dict "matchLabels" (dict "sfai.dev/zone" "platform")) }}
+{{- $mcp := dict "podSelector" (dict "matchLabels" (dict "app.kubernetes.io/name" "mcp")) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: litellm-ingress, namespace: gateways}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: litellm}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{{ toJson $sandboxes }}, {{ toJson $platform }}, {{ toJson $mcp }}]
+      ports: [{port: 4000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: git-proxy-ingress, namespace: gateways}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: git-proxy}}
+  policyTypes: [Ingress]
+  ingress:
+    # Sandboxes: git only. The admin port registers runs and opens PRs: platform and MCP.
+    - from: [{{ toJson $sandboxes }}]
+      ports: [{port: 8080}]
+    - from: [{{ toJson $platform }}, {{ toJson $mcp }}]
+      ports: [{port: 8081}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mcp-ingress, namespace: gateways}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: mcp}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{{ toJson $sandboxes }}]
+      ports: [{port: 8080}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: mcp-egress, namespace: gateways}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: mcp}}
+  policyTypes: [Egress]
+  egress:
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: litellm}}}]
+      ports: [{port: 4000}]
+    - to: [{podSelector: {matchLabels: {app.kubernetes.io/name: git-proxy}}}]
+      ports: [{port: 8081}]

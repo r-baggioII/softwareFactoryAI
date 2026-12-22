@@ -137,6 +137,18 @@ def create_app(settings: Settings | None = None, github: GitHub | None = None) -
         if not hmac.compare_digest(authorization.encode(), expected.encode()):
             raise HTTPException(401, "admin token required")
 
+    @app.middleware("http")
+    async def one_surface_per_port(request: Request, call_next):  # type: ignore[no-untyped-def]
+        """With an admin port, git is served only on `port` and the rest only on the admin
+        port: a caller that can reach one port cannot use the other's endpoints."""
+        admin_port = conf().admin_port
+        if admin_port is not None and request.url.path != "/healthz":
+            server = request.scope.get("server") or (None, None)
+            on_admin = server[1] == admin_port
+            if request.url.path.startswith("/git/") == on_admin:
+                return Response(status_code=404)
+        return await call_next(request)
+
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}

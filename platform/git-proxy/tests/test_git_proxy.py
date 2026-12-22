@@ -330,3 +330,37 @@ def test_file_is_for_admins_only(proxy) -> None:
         headers={"Authorization": "Bearer x"},
     )  # fmt: skip
     assert response.status_code == 401
+
+
+def test_with_an_admin_port_each_surface_answers_on_its_own_port(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    settings = Settings(
+        admin_token=ADMIN, data_dir=tmp_path, rules_file=RULES, port=8080, admin_port=8081
+    )
+    app = create_app(settings, GitHub("gh-token", "https://github.invalid"))
+    admin = {"Authorization": f"Bearer {ADMIN}"}
+    on_git = TestClient(app, base_url="http://git-proxy:8080")
+    on_admin = TestClient(app, base_url="http://git-proxy:8081")
+
+    # The admin endpoints are not there on the git port, even with the admin token.
+    assert on_git.delete(f"/runs/{uuid4()}", headers=admin).status_code == 404
+    assert on_admin.delete(f"/runs/{uuid4()}", headers=admin).status_code == 204
+    # Git is not there on the admin port.
+    path = f"/git/{REPO}.git/info/refs?service=git-upload-pack"
+    assert on_admin.get(path).status_code == 404
+    assert on_git.get(path).status_code == 401  # reached the route: no run token
+    # Health on both, for the probes.
+    assert on_git.get("/healthz").status_code == on_admin.get("/healthz").status_code == 200
+
+
+def test_without_an_admin_port_one_port_serves_both(tmp_path) -> None:
+    from fastapi.testclient import TestClient
+
+    settings = Settings(admin_token=ADMIN, data_dir=tmp_path, rules_file=RULES)
+    app = create_app(settings, GitHub("gh-token", "https://github.invalid"))
+    client = TestClient(app, base_url="http://git-proxy:8080")
+    assert (
+        client.delete(f"/runs/{uuid4()}", headers={"Authorization": f"Bearer {ADMIN}"}).status_code
+        == 204
+    )

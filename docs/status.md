@@ -1,7 +1,7 @@
 # Project status
 
-Last updated 2026-12-22: M4 done (ADR 23). M5 in progress (plan: ADR 24): part 1, the
-cluster's base, is built (ADR 25).
+Last updated 2026-12-22: M4 done (ADR 23). M5 in progress (plan: ADR 24): parts 1–2, the
+cluster's base and the gateways in it, are built (ADR 25, 26).
 Read this with [PROJECT_SPEC.md](../PROJECT_SPEC.md) and the [ADRs](adr/), which win where
 they differ from the spec.
 
@@ -14,7 +14,7 @@ they differ from the spec.
 | M2 Developer pipeline and evals | Done: see the results below and ADR 9 |
 | M3 Orchestrator, QA Agent, MCP | Done: Dev → QA fails → Dev → QA passes → PR ready in one trace (`make demo-m3`, ADR 18) |
 | M4 Portal and voice | Done: a recorded call → a confirmed Spec → PR #5 ready, in one trace (`make demo-m4`, ADR 23) |
-| M5 Kubernetes and hardening | In progress, in parts (ADR 24): 1. the cluster's base done (ADR 25); 2. the gateways next |
+| M5 Kubernetes and hardening | In progress, in parts (ADR 24): 1–2 done (the cluster's base, the gateways); 3. sandboxes next |
 | M6 Autonomy | Not started |
 
 ## What exists
@@ -309,7 +309,19 @@ into it; Postgres, Redis, Langfuse, Keycloak, Temporal and the local models stay
    containers' IPs (`make cluster-sync` after a container is recreated), reachable only from
    the namespaces listed for each; internet egress for `gateways` only.
    `make cluster-check` proves it with throwaway pods (21 checks, passed).
-2. **Next: the gateways** (LiteLLM, the Git proxy, MCP) in the cluster.
+2. **The gateways: done (ADR 26).** `make cluster-gateways` builds and imports the images
+   and deploys chart `deploy/charts/gateways`: LiteLLM, the Git proxy and MCP in `gateways`,
+   each `restricted` with a read-only root, their Secrets written from `.env` (nothing
+   printed), Compose's names as ExternalName Services so configuration is unchanged. The Git
+   proxy now serves git on 8080 and admin on 8081 when `SFAI_GIT_PROXY_ADMIN_PORT` is set
+   (Compose keeps one port): sandboxes reach LiteLLM, MCP and git only; the platform reaches
+   LiteLLM and admin only; internet only for LiteLLM and the Git proxy. `make cluster-check`
+   has 32 checks (passed). Checked by hand on local models: LiteLLM answers `classifier` and
+   `embedding`; the Git proxy mirrors whiteabord and serves a run's clone. **Not verified:**
+   LiteLLM in the cluster reaching the GPU server (`medium`) over ZeroTier: the server was
+   off; one `medium` call when it is on settles it. Compose's copies of the three stay for
+   the Docker path.
+3. **Next: sandboxes** (Agent Sandbox, gVisor, `KubeSandbox`, quotas, Kueue).
 
 ## How to work here
 

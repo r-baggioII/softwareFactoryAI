@@ -1,0 +1,5 @@
+apiVersion: v2
+name: gateways
+description: LiteLLM, the Git proxy and the MCP servers in namespace gateways, the only one with secrets and internet egress (ADR 24, 26)
+type: application
+version: 0.1.0

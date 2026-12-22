@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     upstream_url: str = "https://github.com/{repo}.git"
     # How sandboxes reach this service.
     public_url: str = "http://git-proxy:8080"
+    # Sandboxes' git traffic is served on `port`. With `admin_port` set, the admin endpoints
+    # are served only there and the git endpoints only on `port`, so a network policy can let
+    # sandboxes reach git and nothing else (ADR 26). Unset, one port serves both (Compose).
+    port: int = 8080
+    admin_port: int | None = None
     data_dir: Path = Path("/data")
     rules_file: Path = Path(__file__).parents[2] / "rules.yaml"
     max_push_bytes: int = 50 * 1024 * 1024

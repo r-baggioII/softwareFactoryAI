@@ -3,7 +3,7 @@ UV := .tools/bin/uv
 RUN := set -a && . ./.env && set +a &&
 COMPOSE := docker compose
 
-.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify voice web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 demo-m4 k8s-tools cluster cluster-sync cluster-check cluster-down schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
+.PHONY: help bootstrap up down classifier-up migrate seed api token audit-verify voice web web-e2e intake orchestrator developer-agent qa-agent agents demo demo-m1 demo-m3 demo-m4 k8s-tools cluster cluster-sync cluster-gateways cluster-check cluster-down schemas lint typecheck test check sandbox-image dataset-check evals eval-developer eval-qa eval-intake
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -89,6 +89,9 @@ cluster: k8s-tools ## Create or start the local k3d cluster and apply cluster-ba
 
 cluster-sync: ## Re-apply cluster-base after Compose containers were recreated (new IPs)
 	./scripts/cluster.sh sync
+
+cluster-gateways: ## Build, import and deploy LiteLLM, the Git proxy and MCP in the cluster (ADR 26)
+	./scripts/cluster.sh gateways
 
 cluster-check: ## Check Pod Security and the NetworkPolicies with test pods (no models)
 	./scripts/cluster-check.sh

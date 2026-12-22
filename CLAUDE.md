@@ -20,7 +20,8 @@ says what is built, what is in flight and what comes next.
   first. `scripts/demo-m3.sh --check` starts and checks everything without model calls.
 - `make demo-m4`: M4's demo (ADR 23): the simulated caller's recorded call → a confirmed Spec →
   a PR. Cartesia credits and models: ask first. `scripts/demo-m4.sh --check` makes no calls.
-- `make cluster`: the local k3d cluster (ADR 24, 25), on top of `make up`. `make cluster-check`
+- `make cluster`: the local k3d cluster (ADR 24, 25), on top of `make up`; `make cluster-gateways`
+  deploys LiteLLM, the Git proxy and MCP in it (ADR 26). `make cluster-check`
   tests Pod Security and the NetworkPolicies; `kubectl`/`helm` are in `.tools/bin`, with
   `KUBECONFIG=.work/kubeconfig`.
 - `make dataset-check`: replays the eval tasks. Needs `make sandbox-image`.
